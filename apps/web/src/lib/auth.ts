@@ -56,7 +56,11 @@ export class ApiError extends Error {
 }
 
 const configuredApiUrl = import.meta.env.VITE_API_URL
-export const API_URL = String(configuredApiUrl || (import.meta.env.PROD ? '/api' : 'http://localhost:3000')).replace(/\/+$/, '')
+// En production, always use the same-origin Netlify proxy. This keeps auth
+// cookies first-party and avoids browsers blocking cross-site refresh cookies.
+export const API_URL = import.meta.env.PROD
+  ? '/api'
+  : String(configuredApiUrl || 'http://localhost:3000').replace(/\/+$/, '')
 
 /** Résout les URL d'images historiques (/uploads) et les URL publiques Supabase. */
 export function assetUrl(path: string | null | undefined): string | null {
