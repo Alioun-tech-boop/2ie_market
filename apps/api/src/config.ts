@@ -22,6 +22,7 @@ const frontendUrls = [...new Set([
   ...(process.env.FRONTEND_URLS ?? '').split(','),
   'https://2ie-market-app.netlify.app',
   'https://2ie-market-bf.netlify.app',
+  'https://2ie-market-v2.netlify.app',
 ].map((value) => value.trim()).filter(Boolean).map((value) => {
   try { return new URL(value).origin } catch { return null }
 }).filter((value): value is string => value !== null))]
