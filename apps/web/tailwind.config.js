@@ -5,17 +5,17 @@ export default {
     extend: {
       colors: {
         brand: {
-          50: '#F2F6FF',
-          100: '#E6EEFF',
-          200: '#CBD9FF',
-          300: '#A6BFFF',
-          400: '#7A9CF7',
-          500: '#4F76DA',
-          600: '#2F56B8',
-          700: '#1E3F91',
-          800: '#163274',
-          900: '#122A5E',
-          950: '#0C1B3D',
+          50: '#F5F5F5',
+          100: '#E5E5E5',
+          200: '#D4D4D4',
+          300: '#A3A3A3',
+          400: '#737373',
+          500: '#525252',
+          600: '#404040',
+          700: '#262626',
+          800: '#171717',
+          900: '#0A0A0A',
+          950: '#000000',
         },
         accent: {
           50: '#FFF7ED',
@@ -43,9 +43,9 @@ export default {
         '3xl': '2rem',
       },
       boxShadow: {
-        soft: '0 2px 10px rgba(18, 42, 94, 0.05)',
-        card: '0 1px 2px rgba(15, 23, 42, 0.03), 0 8px 24px rgba(18, 42, 94, 0.05)',
-        lift: '0 18px 45px rgba(18, 42, 94, 0.12)',
+        soft: '0 2px 10px rgba(0, 0, 0, 0.05)',
+        card: '0 1px 2px rgba(0, 0, 0, 0.03), 0 8px 24px rgba(0, 0, 0, 0.05)',
+        lift: '0 18px 45px rgba(0, 0, 0, 0.12)',
       },
       transitionTimingFunction: {
         premium: 'cubic-bezier(0.22, 1, 0.36, 1)',
@@ -74,7 +74,7 @@ export default {
         'toast-in': 'toast-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both',
       },
       backgroundImage: {
-        'dot-grid': 'radial-gradient(rgba(18, 42, 94, 0.10) 1px, transparent 1px)',
+        'dot-grid': 'radial-gradient(rgba(0, 0, 0, 0.10) 1px, transparent 1px)',
       },
     },
   },
