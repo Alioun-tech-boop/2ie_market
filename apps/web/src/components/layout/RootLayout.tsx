@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { Outlet, useLocation, useNavigate } from '@tanstack/react-router'
 import { usePlatform } from '../../context/PlatformContext'
 import { defaultSearchState } from '../../lib/market'
-import { Header } from './Header'
 import { MobileBottomNav, type MobileTab } from './MobileBottomNav'
 
 export function RootLayout() {
@@ -37,7 +36,6 @@ export function RootLayout() {
           {platform.maintenanceMessage}
         </div>
       )}
-      <Header onFocusSearch={openSearch} />
       <Outlet />
       <MobileBottomNav active={activeTab} onChange={handleTab} />
     </div>
