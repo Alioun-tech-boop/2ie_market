@@ -130,9 +130,11 @@ export default function ListingPage() {
   }
 
   async function handleShare() {
+    const currentListing = listing
+    if (!currentListing) return
     const url = window.location.href
     try {
-      if (navigator.share) await navigator.share({ title: listing.title, text: `Découvrez ${listing.title} sur 2iE Market`, url })
+      if (navigator.share) await navigator.share({ title: currentListing.title, text: `Découvrez ${currentListing.title} sur 2iE Market`, url })
       else {
         await navigator.clipboard.writeText(url)
         showToast({ tone: 'success', title: 'Lien copié', description: 'Vous pouvez partager cette annonce.' })
