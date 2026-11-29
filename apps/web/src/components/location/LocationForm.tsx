@@ -60,6 +60,7 @@ export function LocationForm({
             <select
               id="location-site"
               value={value.site}
+              aria-invalid={Boolean(errorFor('site'))}
               onChange={(event) => update('site', event.target.value as Site)}
               onBlur={() => setTouched((current) => ({ ...current, site: true }))}
               disabled={disabled}
@@ -116,6 +117,7 @@ export function LocationForm({
             <select
               id="location-floor"
               value={value.floor}
+              aria-invalid={Boolean(errorFor('floor'))}
               onChange={(event) => update('floor', Number(event.target.value))}
               onBlur={() => setTouched((current) => ({ ...current, floor: true }))}
               disabled={disabled}
