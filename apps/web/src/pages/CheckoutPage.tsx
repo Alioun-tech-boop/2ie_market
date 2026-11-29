@@ -162,7 +162,7 @@ export default function CheckoutPage() {
         const orderUrl = new URL('/tableau-de-bord', window.location.origin)
         orderUrl.searchParams.set('section', 'orders')
         orderUrl.searchParams.set('orderId', order.id)
-        const itemLines = order.items.map((item) => `• ${item.quantity} × ${item.title}`).join('\\n')
+        const itemLines = order.items.map((item) => `• ${item.quantity} × ${item.title}`).join('\n')
         const message = [
           'Bonjour ! Vous avez reçu une nouvelle commande sur 2iE Market.',
           `Commande : ${order.orderNumber}`,
@@ -172,7 +172,7 @@ export default function CheckoutPage() {
           '',
           'Ouvrez ce lien pour consulter et accepter la commande :',
           orderUrl.toString(),
-        ].filter(Boolean).join('\\n')
+        ].filter(Boolean).join('\n')
         return {
           label: order.merchant.name,
           orderNumber: order.orderNumber,
