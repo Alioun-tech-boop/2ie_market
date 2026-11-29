@@ -2,13 +2,12 @@ import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { prisma } from '../lib/prisma'
 import { HttpError } from '../lib/errors'
-import { readMultipart } from '../lib/multipart'
 import { signedPrivateImageUrl, storePrivateImage } from '../lib/images'
 import { authenticate } from '../middlewares/authenticate'
 import { authorize } from '../middlewares/authorize'
 
 const idParam = z.object({ id: z.string().uuid() })
-const PRICE = 1000
+const PRICE = 500
 
 function addOneMonth(from: Date): Date {
   const next = new Date(from)
@@ -53,41 +52,25 @@ export async function subscriptionRoutes(app: FastifyInstance) {
     if (!store || store.approvalStatus !== 'APPROVED') {
       throw new HttpError(403, 'MERCHANT_NOT_APPROVED', 'Votre boutique doit être validée avant le renouvellement.')
     }
-    const { files } = await readMultipart(request, 1)
-    const proof = files[0]
-    if (!proof) throw new HttpError(400, 'PAYMENT_PROOF_REQUIRED', 'Téléversez la preuve de paiement de 1 000 FCFA.')
-    const existing = await prisma.merchantSubscriptionPayment.findFirst({
-      where: { storeId: store.id, status: 'PENDING' },
-      select: { id: true },
-    })
-    if (existing) throw new HttpError(409, 'SUBSCRIPTION_PAYMENT_PENDING', 'Votre preuve est déjà en cours de vérification.')
-    const proofPath = await storePrivateImage(proof.buffer, proof.mimetype)
     const payment = await prisma.$transaction(async (tx) => {
-      // Verrou PostgreSQL par boutique : deux envois simultanés ne peuvent
-      // pas créer deux renouvellements en attente.
       await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${store.id}, 0))`
       const pending = await tx.merchantSubscriptionPayment.findFirst({
         where: { storeId: store.id, status: 'PENDING' },
-        select: { id: true },
+        select: { id: true, submittedAt: true },
       })
-      if (pending) {
-        throw new HttpError(409, 'SUBSCRIPTION_PAYMENT_PENDING', 'Votre preuve est déjà en cours de vérification.')
-      }
+      if (pending) throw new HttpError(409, 'SUBSCRIPTION_PAYMENT_PENDING', 'Votre demande de renouvellement est déjà en attente de validation.')
       return tx.merchantSubscriptionPayment.create({
-        data: { storeId: store.id, amount: PRICE, proofPath },
+        data: { storeId: store.id, amount: PRICE },
         select: { id: true, submittedAt: true },
       })
     })
     const admins = await prisma.user.findMany({ where: { role: 'ADMIN', status: 'ACTIVE' }, select: { id: true } })
-    if (admins.length) {
-      await prisma.notification.createMany({
-        data: admins.map(({ id }) => ({
-          userId: id,
-          type: 'SUBSCRIPTION_PAYMENT_SUBMITTED',
-          payload: { storeId: store.id, paymentId: payment.id, amount: PRICE },
-        })),
-      })
-    }
+    if (admins.length) await prisma.notification.createMany({
+      data: admins.map(({ id }) => ({
+        userId: id, type: 'SUBSCRIPTION_PAYMENT_SUBMITTED',
+        payload: { storeId: store.id, paymentId: payment.id, amount: PRICE, channel: 'WHATSAPP' },
+      })),
+    })
     return reply.code(201).send({ ok: true, submittedAt: payment.submittedAt.toISOString() })
   })
 
@@ -114,7 +97,7 @@ export async function subscriptionRoutes(app: FastifyInstance) {
         amount: payment.amount,
         status: payment.status,
         submittedAt: payment.submittedAt.toISOString(),
-        proofUrl: await signedPrivateImageUrl(payment.proofPath),
+        proofUrl: payment.proofPath ? await signedPrivateImageUrl(payment.proofPath) : null,
         store: {
           id: payment.store.id,
           name: payment.store.name,
