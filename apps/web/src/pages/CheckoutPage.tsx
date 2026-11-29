@@ -155,11 +155,11 @@ export default function CheckoutPage() {
         (order) => typeof order.merchant?.phone === 'string' && order.merchant.phone.trim(),
       )
       const whatsappLinks = sellerOrders.map((order) => {
-        const phone = (order.merchant.phone ?? '').replace(/\\D/g, '')
+        const phone = (order.merchant.phone ?? '').replace(/\D/g, '')
         const orderUrl = new URL('/tableau-de-bord', window.location.origin)
         orderUrl.searchParams.set('section', 'orders')
         orderUrl.searchParams.set('orderId', order.id)
-        const itemLines = order.items.map((item) => `• ${item.quantity} × ${item.title}`).join('\\n')
+        const itemLines = order.items.map((item) => `• ${item.quantity} × ${item.title}`).join('\n')
         const message = [
           'Bonjour ! Vous avez reçu une nouvelle commande sur 2iE Market.',
           `Commande : ${order.orderNumber}`,
