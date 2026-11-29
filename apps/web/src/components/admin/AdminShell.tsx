@@ -63,19 +63,19 @@ export function AdminShell({
           </div>
         </div>
 
-        <nav aria-label="Sections d'administration" className="mt-4 grid grid-cols-2 gap-1 sm:grid-cols-4 lg:mt-7 lg:flex lg:flex-col">
+        <nav aria-label="Sections d'administration" className="mt-4 flex max-w-full gap-1 overflow-x-auto overscroll-x-contain pb-2 [scrollbar-width:thin] lg:mt-7 lg:flex-col lg:overflow-visible lg:pb-0">
           {items.map((item) => {
             const Icon = item.icon
             const selected = item.id === active
             return (
               <button key={item.id} type="button" onClick={() => onSelect(item.id)} aria-current={selected ? 'page' : undefined}
                 className={cn(
-                  'flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition-colors',
+                  'flex min-h-10 shrink-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition-colors lg:w-full',
                   selected ? 'bg-white text-slate-950 shadow-soft' : 'text-slate-300 hover:bg-white/10 hover:text-white',
                 )}
               >
                 <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span className="whitespace-nowrap">{item.label}</span>
+                <span className="whitespace-nowrap lg:whitespace-normal">{item.label}</span>
                 {typeof item.badge === 'number' && item.badge > 0 && (
                   <span
                     className={cn(
