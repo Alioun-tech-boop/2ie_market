@@ -85,7 +85,7 @@ export const registerSchema = z
       .transform((value) => value.toLowerCase()),
     password: z
       .string()
-      .min(12, 'Le mot de passe doit contenir au moins 12 caractères.')
+      .min(8, 'Le mot de passe doit contenir au moins 8 caractères.')
       .max(128)
       .regex(/[a-z]/, 'Ajoutez au moins une minuscule.')
       .regex(/[A-Z]/, 'Ajoutez au moins une majuscule.')
@@ -114,7 +114,7 @@ export const registerSchema = z
 
 export const loginSchema = z.object({
   email: z.string().trim().email('Adresse e-mail invalide.').transform((value) => value.toLowerCase()),
-  password: z.string().min(1, 'Le mot de passe est obligatoire.'),
+  password: z.string().min(8, 'Le mot de passe doit contenir au moins 8 caractères.'),
 })
 
 export const updateProfileSchema = z
