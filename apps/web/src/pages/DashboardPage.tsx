@@ -94,7 +94,7 @@ export default function DashboardPage() {
   const [busyId, setBusyId] = useState<string | null>(null)
   const [activeSection, setActiveSection] = useState<(typeof DASHBOARD_SECTIONS)[number]>(() => {
     const requested = new URLSearchParams(window.location.search).get('section')
-    return requested && isDashboardSection(requested) ? requested : 'overview'
+    return requested && isDashboardSection(requested) ? requested : 'orders'
   })
   const [statusFilter, setStatusFilter] = useState<OrderStatus | ''>('')
   const [listingFilter, setListingFilter] = useState<ListingStatus | 'ALL'>('ALL')
