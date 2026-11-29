@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { CategoriesSection } from '../components/sections/CategoriesSection'
+import { HomeDiscoverySection } from '../components/sections/HomeDiscoverySection'
 import { HeroSection } from '../components/sections/HeroSection'
 import { PopularProductsSection } from '../components/sections/PopularProductsSection'
 import { useToast } from '../components/ui/Toast'
@@ -96,6 +97,7 @@ export default function HomePage() {
         onSubmit={() => goSearch({ q: query, site })}
         onBrowse={() => goSearch()}
       />
+      <HomeDiscoverySection listings={[...popular, ...recent]} onSeeAll={() => goSearch({ sort: 'popular' })} />
       <CategoriesSection
         categories={categories}
         loading={loading}
