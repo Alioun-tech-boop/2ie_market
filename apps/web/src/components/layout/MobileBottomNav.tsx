@@ -47,7 +47,7 @@ export function MobileBottomNav({
       <div className="mx-auto grid max-w-lg grid-cols-6">
         {items.map((item) => {
           const Icon = item.icon
-          const isActive = isCurrent(item.id)
+          const isActive = isCurrent(item.id) || (pathname === '/' && active === item.id)
           return (
             <button key={item.id} type="button" onClick={() => handle(item.id)} aria-label={item.label} title={item.label}
               className="flex min-w-0 flex-col items-center gap-1 rounded-2xl py-1.5 text-white/55 transition-colors" aria-current={isActive ? 'page' : undefined}>
