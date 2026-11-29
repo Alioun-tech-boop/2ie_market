@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
-import { CheckCircle2, ExternalLink, FileImage, RefreshCw, XCircle } from 'lucide-react'
+import { CheckCircle2, RefreshCw, XCircle } from 'lucide-react'
 import { useToast } from '../ui/Toast'
-import { ApiError, assetUrl } from '../../lib/auth'
+import { ApiError } from '../../lib/auth'
 import { adminApi, type MerchantApplication } from '../../lib/admin'
 
 export function AdminMerchantApplicationsPanel() {
@@ -65,8 +65,8 @@ export function AdminMerchantApplicationsPanel() {
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-sm font-bold text-slate-900">Frais d’ouverture : 1 000 FCFA</p>
-          <p className="mt-1 text-xs text-slate-500">Vérifiez la preuve de paiement et les informations du candidat avant toute activation.</p>
+          <p className="text-sm font-bold text-slate-900">Demandes de création de boutiques</p>
+          <p className="mt-1 text-xs text-slate-500">Examinez les informations du candidat avant toute activation.</p>
         </div>
         <button type="button" onClick={() => void load()} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">
           <RefreshCw className="h-3.5 w-3.5" /> Actualiser
@@ -80,7 +80,6 @@ export function AdminMerchantApplicationsPanel() {
           <p className="mt-1 text-xs text-slate-500">Les nouvelles inscriptions vendeurs apparaîtront ici.</p>
         </div>
       ) : applications.map((application) => {
-        const proofUrl = assetUrl(application.paymentProofUrl)
         const busy = busyId === application.id
         return (
           <article key={application.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
@@ -94,7 +93,6 @@ export function AdminMerchantApplicationsPanel() {
                 </div>
                 <p className="mt-1 text-xs text-slate-500">Demande du {new Date(application.createdAt).toLocaleString('fr-FR')}</p>
               </div>
-              <span className="rounded-xl bg-slate-100 px-3 py-2 text-sm font-black text-slate-900">1 000 FCFA</span>
             </div>
 
             <div className="mt-4 grid gap-4 md:grid-cols-2">
@@ -106,12 +104,8 @@ export function AdminMerchantApplicationsPanel() {
                 <p className="pt-2 leading-relaxed">{application.description}</p>
               </div>
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                <p className="mb-2 flex items-center gap-2 text-xs font-bold text-slate-800"><FileImage className="h-4 w-4" /> Justificatif de paiement</p>
-                {proofUrl ? (
-                  <a href={proofUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 text-xs font-bold text-brand-700 underline">
-                    Consulter la preuve <ExternalLink className="h-3.5 w-3.5" />
-                  </a>
-                ) : <p className="text-xs text-rose-600">Aucune preuve enregistrée.</p>}
+                <p className="text-xs font-bold text-slate-800">Validation administrative</p>
+                <p className="mt-2 text-xs text-slate-600">Aucun justificatif de paiement n’est demandé à la création du compte vendeur.</p>
                 {application.reviewNote && <p className="mt-2 text-xs text-rose-700">Motif précédent : {application.reviewNote}</p>}
               </div>
             </div>
