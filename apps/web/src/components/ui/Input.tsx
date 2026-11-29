@@ -1,4 +1,4 @@
-import { useId, type InputHTMLAttributes } from 'react'
+import { useEffect, useId, useRef, type InputHTMLAttributes } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '../../lib/cn'
 
@@ -12,6 +12,16 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
 export function Input({ label, icon: Icon, hint, error, className, id, ...props }: InputProps) {
   const generatedId = useId()
   const inputId = id ?? generatedId
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (!error || !inputRef.current) return
+    const form = inputRef.current.closest('form')
+    const firstInvalid = form?.querySelector<HTMLElement>('[aria-invalid="true"]')
+    if (firstInvalid !== inputRef.current) return
+    firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    firstInvalid.focus({ preventScroll: true })
+  }, [error])
   const describedBy = error ? `${inputId}-error` : hint ? `${inputId}-hint` : undefined
 
   return (
@@ -26,6 +36,7 @@ export function Input({ label, icon: Icon, hint, error, className, id, ...props 
           <Icon className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden="true" />
         )}
         <input
+          ref={inputRef}
           id={inputId}
           aria-invalid={Boolean(error)}
           aria-describedby={describedBy}
