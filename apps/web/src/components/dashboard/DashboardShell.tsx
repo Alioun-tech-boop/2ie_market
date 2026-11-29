@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { useNavigate } from '@tanstack/react-router'
-import { LogOut } from 'lucide-react'
+import { LogOut, Settings } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { cn } from '../../lib/cn'
 
@@ -50,6 +50,17 @@ export function DashboardShell({
           </div>
           <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:shrink-0 sm:justify-end">
             {action}
+            {items.some((item) => item.id === 'settings' || item.id === 'parametres') && (
+              <button
+                type="button"
+                onClick={() => onSelect(items.some((item) => item.id === 'settings') ? 'settings' : 'parametres')}
+                aria-label="Ouvrir les paramètres"
+                title="Paramètres"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-white text-ink transition-colors hover:bg-canvas focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/20"
+              >
+                <Settings className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
             <button
               type="button"
               onClick={() => void handleLogout()}
