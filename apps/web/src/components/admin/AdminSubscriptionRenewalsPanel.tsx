@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
-import { AlertTriangle, CheckCircle2, ExternalLink, FileImage, RefreshCw, XCircle } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, ExternalLink, RefreshCw, XCircle } from 'lucide-react'
 import { useToast } from '../ui/Toast'
-import { ApiError, assetUrl } from '../../lib/auth'
+import { ApiError } from '../../lib/auth'
 import { adminApi, type OverdueSubscription, type SubscriptionRenewal } from '../../lib/admin'
 
 export function AdminSubscriptionRenewalsPanel() {
@@ -30,7 +30,7 @@ export function AdminSubscriptionRenewalsPanel() {
   async function decide(payment: SubscriptionRenewal, decision: 'APPROVE' | 'REJECT') {
     const note = notes[payment.id]?.trim() ?? ''
     if (decision === 'REJECT' && !note) {
-      showToast({ tone: 'accent', title: 'Motif obligatoire', description: 'Indiquez pourquoi la preuve est refusée.' })
+      showToast({ tone: 'accent', title: 'Motif obligatoire', description: 'Indiquez pourquoi la demande est refusée.' })
       return
     }
     setBusyId(payment.id)
@@ -38,10 +38,10 @@ export function AdminSubscriptionRenewalsPanel() {
       await adminApi.decideSubscriptionRenewal(payment.id, decision, note || undefined)
       showToast({
         tone: 'success',
-        title: decision === 'APPROVE' ? 'Abonnement renouvelé' : 'Preuve refusée',
+        title: decision === 'APPROVE' ? 'Abonnement renouvelé' : 'Demande refusée',
         description: decision === 'APPROVE'
           ? 'Un mois supplémentaire a été accordé et la boutique réactivée si le compte est actif.'
-          : 'Le vendeur a été informé et pourra transmettre une nouvelle preuve.',
+          : 'Le vendeur a été informé et pourra soumettre une nouvelle demande après régularisation.',
       })
       await load()
     } catch (error) {
@@ -59,8 +59,8 @@ export function AdminSubscriptionRenewalsPanel() {
     <section className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-sm font-bold text-slate-900">Renouvellement mensuel : 1 000 FCFA</p>
-          <p className="mt-1 text-xs text-slate-500">Contrôlez chaque justificatif avant de prolonger l’abonnement d’un mois.</p>
+          <p className="text-sm font-bold text-slate-900">Renouvellement mensuel : 500 FCFA</p>
+          <p className="mt-1 text-xs text-slate-500">Vérifiez le paiement reçu sur WhatsApp avant de prolonger l’abonnement d’un mois.</p>
         </div>
         <button type="button" onClick={() => void load()} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">
           <RefreshCw className="h-3.5 w-3.5" /> Actualiser
@@ -90,19 +90,18 @@ export function AdminSubscriptionRenewalsPanel() {
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
           <CheckCircle2 className="mx-auto h-8 w-8 text-emerald-500" />
           <p className="mt-3 text-sm font-bold text-slate-900">Aucun renouvellement à vérifier</p>
-          <p className="mt-1 text-xs text-slate-500">Les preuves transmises par les vendeurs apparaîtront ici.</p>
+          <p className="mt-1 text-xs text-slate-500">Les demandes envoyées après contact WhatsApp apparaîtront ici.</p>
         </div>
       ) : renewals.map((payment) => {
-        const proof = assetUrl(payment.proofUrl)
-        const busy = busyId === payment.id
+                const busy = busyId === payment.id
         return (
           <article key={payment.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h3 className="text-base font-extrabold text-slate-950">{payment.store.name}</h3>
-                <p className="mt-1 text-xs text-slate-500">Preuve reçue le {new Date(payment.submittedAt).toLocaleString('fr-FR')}</p>
+                <p className="mt-1 text-xs text-slate-500">Demande reçue le {new Date(payment.submittedAt).toLocaleString('fr-FR')}</p>
               </div>
-              <span className="rounded-xl bg-amber-50 px-3 py-2 text-sm font-black text-amber-800">1 000 FCFA · En attente</span>
+              <span className="rounded-xl bg-amber-50 px-3 py-2 text-sm font-black text-amber-800">500 FCFA · En attente</span>
             </div>
             <div className="mt-3 grid gap-3 text-xs text-slate-600 sm:grid-cols-2">
               <div>
@@ -112,8 +111,9 @@ export function AdminSubscriptionRenewalsPanel() {
                 <p className="mt-2">Échéance actuelle : {payment.store.expiresAt ? new Date(payment.store.expiresAt).toLocaleDateString('fr-FR') : 'Non définie'}</p>
               </div>
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                <p className="mb-2 flex items-center gap-2 font-bold text-slate-800"><FileImage className="h-4 w-4" /> Justificatif privé</p>
-                {proof ? <a href={proof} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 font-bold text-brand-700 underline">Consulter la preuve <ExternalLink className="h-3.5 w-3.5" /></a> : <p className="text-rose-600">Preuve inaccessible.</p>}
+                <p className="font-bold text-slate-800">Paiement à vérifier</p>
+                <p className="mt-1">Confirmez le paiement auprès du support WhatsApp : +226 01 70 83 23.</p>
+                {payment.proofUrl && <a href={payment.proofUrl} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-2 font-bold text-brand-700 underline">Ancien justificatif <ExternalLink className="h-3.5 w-3.5" /></a>}
               </div>
             </div>
             <div className="mt-4 border-t border-slate-100 pt-4">
