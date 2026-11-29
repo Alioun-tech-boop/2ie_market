@@ -63,6 +63,10 @@ export default function CheckoutPage() {
   const [formError, setFormError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const submittedRef = useRef(false)
+  const [orderConfirmation, setOrderConfirmation] = useState<{
+    reference: string
+    whatsappLinks: Array<{ label: string; orderNumber: string; url: string }>
+  } | null>(null)
 
   // Seuls les modes acceptés par toutes les boutiques du panier sont proposés.
   const availableModes = cart.groups.reduce<DeliveryMode[]>(
@@ -148,9 +152,39 @@ export default function CheckoutPage() {
         description: `Référence ${reference} — le vendeur reçoit une notification et peut gérer la commande depuis son espace.`,
       })
 
+      // Prépare un lien par vendeur. L'ouverture doit venir d'un clic utilisateur :
+      // les popups déclenchés après l'appel API sont souvent bloqués par les navigateurs.
+      const sellerOrders = (result?.group?.orders ?? []).filter(
+        (order) => typeof order.merchant?.phone === 'string' && order.merchant.phone.trim(),
+      )
+      const whatsappLinks = sellerOrders.map((order) => {
+        const phone = (order.merchant.phone ?? '').replace(/\\D/g, '')
+        const orderUrl = new URL('/tableau-de-bord', window.location.origin)
+        orderUrl.searchParams.set('section', 'orders')
+        orderUrl.searchParams.set('orderId', order.id)
+        const itemLines = order.items.map((item) => `• ${item.quantity} × ${item.title}`).join('\n')
+        const message = [
+          'Bonjour ! Vous avez reçu une nouvelle commande sur 2iE Market.',
+          `Commande : ${order.orderNumber}`,
+          `Boutique : ${order.merchant.name}`,
+          itemLines,
+          `Total : ${formatPrice(order.totalCents)}`,
+          '',
+          'Ouvrez ce lien pour consulter et accepter la commande :',
+          orderUrl.toString(),
+        ].filter(Boolean).join('\n')
+        return {
+          label: order.merchant.name,
+          orderNumber: order.orderNumber,
+          url: `https://wa.me/${phone}?text=${encodeURIComponent(message)}`,
+        }
+      })
+
+      setOrderConfirmation({ reference, whatsappLinks })
+
       // La mise à jour du panier est secondaire : elle ne doit pas empêcher l'accès au suivi.
       await refresh().catch(() => undefined)
-      await navigate({ to: '/panier' })
+      return
     } catch (cause) {
       submittedRef.current = false
       if (cause instanceof ApiError) {
@@ -162,6 +196,53 @@ export default function CheckoutPage() {
     } finally {
       setSubmitting(false)
     }
+  }
+
+  if (orderConfirmation) {
+    return (
+      <main className="min-h-[calc(100vh-4rem)] bg-canvas py-14">
+        <div className="container-premium max-w-2xl">
+          <Card className="p-6 sm:p-8">
+            <div className="flex items-center gap-3">
+              <CheckCircle2 className="h-8 w-8 text-emerald-600" />
+              <div>
+                <h1 className="text-2xl font-extrabold text-brand-900">Commande confirmée</h1>
+                <p className="mt-1 text-sm text-ink-muted">Référence : {orderConfirmation.reference}</p>
+              </div>
+            </div>
+            <p className="mt-5 text-sm text-ink-muted">
+              Votre commande est enregistrée. Appuyez sur le bouton WhatsApp correspondant pour transmettre
+              directement le récapitulatif au vendeur. Le message contient le lien pour consulter et accepter la commande.
+            </p>
+            {orderConfirmation.whatsappLinks.length > 0 ? (
+              <div className="mt-6 space-y-3">
+                {orderConfirmation.whatsappLinks.map((link) => (
+                  <a
+                    key={link.orderNumber}
+                    href={link.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex min-h-12 items-center justify-center rounded-xl bg-[#25D366] px-4 py-3 text-sm font-extrabold text-white transition hover:brightness-95"
+                  >
+                    Envoyer à {link.label} sur WhatsApp
+                  </a>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+                Aucun numéro WhatsApp n'est renseigné sur le compte vendeur. La notification interne de la commande reste disponible dans son espace vendeur.
+              </p>
+            )}
+            <Link
+              to="/commandes"
+              className="mt-6 inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-line px-4 py-3 text-sm font-bold text-ink hover:bg-canvas"
+            >
+              Consulter mes commandes
+            </Link>
+          </Card>
+        </div>
+      </main>
+    )
   }
 
   if (loading) {
@@ -209,7 +290,7 @@ export default function CheckoutPage() {
           <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-accent-600">Dernière étape</p>
           <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-brand-900">Confirmer la commande</h1>
           <p className="mt-2 max-w-2xl text-sm text-ink-muted">
-            Vérifiez vos coordonnées et le détail par boutique. Votre commande est confirmée automatiquement et chaque vendeur reçoit une notification.
+            Vérifiez vos coordonnées et le détail par boutique. Votre commande est enregistrée automatiquement. WhatsApp s’ouvre pour vous permettre d’envoyer le récapitulatif à chaque vendeur.
           </p>
         </div>
 
@@ -449,7 +530,7 @@ export default function CheckoutPage() {
                 Confirmer la commande
               </Button>
               <p className="mt-3 text-center text-[11px] leading-relaxed text-ink-muted">
-                Votre commande est confirmée automatiquement. Chaque vendeur reçoit une notification et peut l'annuler à tout moment depuis son espace.
+                Après confirmation, WhatsApp s’ouvrira avec un message prêt à envoyer à chaque vendeur. Vous devrez appuyer sur Envoyer dans WhatsApp.
               </p>
             </Card>
           </aside>

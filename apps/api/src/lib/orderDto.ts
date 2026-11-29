@@ -10,7 +10,7 @@ export type { DeliveryMode, ListingType, OrderStatus, Site }
 
 export const orderInclude = Prisma.validator<Prisma.OrderInclude>()({
   items: true,
-  store: { include: { location: true } },
+  store: { include: { location: true, owner: { select: { phoneE164: true } } } },
   orderGroup: true,
   meetingPoint: true,
 })
@@ -74,6 +74,7 @@ export interface OrderDto {
     slug: string
     logoUrl: string | null
     site: Site
+    phone: string | null
   }
   items: OrderItemDto[]
 }
@@ -154,6 +155,7 @@ export function toOrderDto(order: OrderRecord): OrderDto {
       slug: order.store.slug,
       logoUrl: order.store.logoUrl,
       site: order.store.location.site,
+      phone: order.store.owner.phoneE164,
     },
     items: order.items.map((item) => ({
       listingId: item.listingId,

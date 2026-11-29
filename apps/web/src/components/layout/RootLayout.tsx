@@ -1,5 +1,6 @@
 import { Outlet, useLocation } from '@tanstack/react-router'
 import { usePlatform } from '../../context/PlatformContext'
+import { Header } from './Header'
 import { MobileBottomNav } from './MobileBottomNav'
 
 export function RootLayout() {
@@ -18,6 +19,9 @@ export function RootLayout() {
 
   return (
     <div className="min-h-screen bg-[#fcfcfd] pb-24 md:pb-0">
+      <div className="sticky top-0 z-50 hidden border-b border-line/80 bg-white/95 shadow-sm backdrop-blur md:block">
+        <Header />
+      </div>
       {platform.maintenanceMessage && (
         <div className="border-b border-accent-200 bg-accent-50 px-4 py-2.5 text-center text-xs font-semibold text-accent-800">
           {platform.maintenanceMessage}
