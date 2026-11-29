@@ -1,28 +1,32 @@
 import { useState } from 'react'
 import { Outlet, useLocation, useNavigate } from '@tanstack/react-router'
+import { useAuth } from '../../context/AuthContext'
 import { usePlatform } from '../../context/PlatformContext'
 import { defaultSearchState } from '../../lib/market'
 import { MobileBottomNav, type MobileTab } from './MobileBottomNav'
 
 export function RootLayout() {
   const { platform } = usePlatform()
+  const { user } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const [activeTab, setActiveTab] = useState<MobileTab>('home')
 
-  function openSearch() {
-    void navigate({ to: '/recherche', search: defaultSearchState })
-  }
-
   function handleTab(tab: MobileTab) {
     setActiveTab(tab)
     if (tab === 'home') void navigate({ to: '/' })
-    else if (tab === 'search') openSearch()
+    else if (tab === 'search') void navigate({ to: '/recherche', search: defaultSearchState })
     else if (tab === 'favorites') void navigate({ to: '/favoris' })
     else if (tab === 'cart') void navigate({ to: '/panier' })
+    else if (tab === 'orders') {
+      if (user?.store) void navigate({ to: '/tableau-de-bord', search: { section: 'orders' } })
+      else void navigate({ to: '/commandes' })
+    } else if (tab === 'profile') {
+      void navigate({ to: user ? '/profil' : '/connexion' })
+    }
   }
 
-  // L’administration dispose d’une coque distincte : aucun header, footer ni navigation publique.
+  // L’administration conserve une coque distincte, sans navigation publique client.
   if (location.pathname.startsWith('/admin')) {
     return (
       <div className="min-h-screen bg-slate-950">
