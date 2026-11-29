@@ -1,57 +1,68 @@
-import { useLocation } from '@tanstack/react-router'
+import { Link, useLocation } from '@tanstack/react-router'
 import { Grid2X2, Heart, Home, Package, ShoppingCart, UserRound } from 'lucide-react'
+import { useAuth } from '../../context/AuthContext'
+import { useCart } from '../../context/CartContext'
 import { cn } from '../../lib/cn'
+import { defaultSearchState } from '../../lib/market'
 
 const items = [
-  { id: 'home', label: 'Accueil', icon: Home },
-  { id: 'search', label: 'Explorer', icon: Grid2X2 },
-  { id: 'favorites', label: 'Favoris', icon: Heart },
-  { id: 'cart', label: 'Panier', icon: ShoppingCart },
-  { id: 'orders', label: 'Commandes', icon: Package },
-  { id: 'profile', label: 'Profil', icon: UserRound },
+  { id: 'home', label: 'Accueil', icon: Home, to: '/' as const },
+  { id: 'search', label: 'Explorer', icon: Grid2X2, to: '/recherche' as const },
+  { id: 'favorites', label: 'Favoris', icon: Heart, to: '/favoris' as const },
+  { id: 'cart', label: 'Panier', icon: ShoppingCart, to: '/panier' as const },
+  { id: 'orders', label: 'Commandes', icon: Package, to: '/commandes' as const },
+  { id: 'profile', label: 'Profil', icon: UserRound, to: '/profil' as const },
 ] as const
 
-export type MobileTab = (typeof items)[number]['id']
+function currentTab(pathname: string) {
+  if (pathname === '/') return 'home'
+  if (pathname.startsWith('/recherche')) return 'search'
+  if (pathname.startsWith('/favoris')) return 'favorites'
+  if (pathname.startsWith('/panier') || pathname.startsWith('/commande/nouvelle')) return 'cart'
+  if (pathname.startsWith('/commandes') || pathname.startsWith('/commande/')) return 'orders'
+  if (pathname.startsWith('/tableau-de-bord')) return 'orders'
+  if (pathname.startsWith('/profil') || pathname.startsWith('/connexion') || pathname.startsWith('/inscription')) return 'profile'
+  return null
+}
 
-export function MobileBottomNav({
-  active,
-  onChange,
-}: {
-  active: MobileTab
-  onChange: (tab: MobileTab) => void
-}) {
+export function MobileBottomNav() {
   const pathname = useLocation({ select: (location) => location.pathname })
-
-  function isCurrent(tab: MobileTab) {
-    if (tab === 'home') return pathname === '/'
-    if (tab === 'search') return pathname === '/recherche'
-    if (tab === 'favorites') return pathname.startsWith('/favoris')
-    if (tab === 'cart') return pathname.startsWith('/panier') || pathname.startsWith('/commande/nouvelle')
-    if (tab === 'orders') return pathname.startsWith('/commandes') || (pathname.startsWith('/commande/') && !pathname.startsWith('/commande/nouvelle')) || pathname.startsWith('/tableau-de-bord')
-    return pathname.startsWith('/profil') || pathname.startsWith('/connexion')
-  }
+  const { user } = useAuth()
+  const { itemCount } = useCart()
+  const active = currentTab(pathname)
 
   return (
-    <nav className="pointer-events-auto fixed inset-x-2 bottom-2 z-[9999] isolate rounded-[1.5rem] bg-black px-1 pb-[env(safe-area-inset-bottom)] pt-2 shadow-[0_16px_38px_rgba(15,23,42,0.25)] md:hidden" aria-label="Navigation principale">
-      <div className="mx-auto grid max-w-lg grid-cols-6">
+    <nav
+      className="fixed inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-40 isolate rounded-2xl border border-white/10 bg-black px-1.5 pb-1.5 pt-2 shadow-[0_16px_38px_rgba(15,23,42,0.28)] md:hidden"
+      aria-label="Navigation principale"
+    >
+      <div className="mx-auto grid max-w-lg grid-cols-6 gap-0.5">
         {items.map((item) => {
           const Icon = item.icon
-          const isActive = isCurrent(item.id) || (pathname === '/' && active === item.id)
+          const selected = active === item.id
+          const to = item.id === 'orders' && user?.store ? '/tableau-de-bord' : item.id === 'profile' && !user ? '/connexion' : item.to
           return (
-            <button
+            <Link
               key={item.id}
-              type="button"
-              onClick={() => onChange(item.id)}
-              aria-label={item.label}
-              title={item.label}
-              className="pointer-events-auto relative z-[10000] flex min-w-0 touch-manipulation cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl py-1.5 text-white transition-colors"
-              aria-current={isActive ? 'page' : undefined}
+              to={to}
+              search={item.id === 'search' ? defaultSearchState : undefined}
+              aria-label={item.id === 'cart' && itemCount > 0 ? `Panier, ${itemCount} articles` : item.label}
+              aria-current={selected ? 'page' : undefined}
+              className={cn(
+                'relative flex min-w-0 touch-manipulation flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-1.5 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black',
+                selected ? 'text-white' : 'text-white/75 hover:text-white',
+              )}
             >
-              <span className={cn('flex h-9 w-10 items-center justify-center rounded-2xl text-white transition-all duration-200', isActive && 'bg-white !text-black shadow-sm')}>
-                <Icon className="h-[18px] w-[18px]" strokeWidth={isActive ? 2.4 : 1.9} />
+              <span className={cn('relative flex h-8 w-9 items-center justify-center rounded-xl transition-colors', selected && 'bg-white text-black')}>
+                <Icon className="h-[18px] w-[18px]" strokeWidth={selected ? 2.4 : 1.9} aria-hidden="true" />
+                {item.id === 'cart' && itemCount > 0 && (
+                  <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-white px-1 text-[9px] font-extrabold text-black ring-2 ring-black">
+                    {itemCount > 99 ? '99+' : itemCount}
+                  </span>
+                )}
               </span>
-              <span className={cn('whitespace-nowrap text-[10px] font-bold leading-tight', isActive ? 'text-white' : 'text-white/90')}>{item.label}</span>
-            </button>
+              <span className="max-w-full truncate text-[9px] font-bold leading-tight">{item.label}</span>
+            </Link>
           )
         })}
       </div>
