@@ -123,12 +123,18 @@ function publicErrorMessage(code: string, status: number): string {
 
 export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
   const isFormData = options.body instanceof FormData
+  // Ne pas annoncer application/json pour les POST/DELETE sans corps :
+  // Fastify rejette un JSON vide avant même d'atteindre la route (favoris,
+  // suppression d'annonce, déconnexion, etc.).
+  const headers = new Headers(options.headers)
+  headers.set('Accept', 'application/json')
+  if (!isFormData && options.body !== undefined && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json')
+  }
   const request = () => fetch(`${API_URL}/v1${path}`, {
     ...options,
     credentials: 'include',
-    headers: isFormData
-      ? options.headers
-      : { 'Content-Type': 'application/json', ...options.headers },
+    headers,
   })
 
   let response = await request()
