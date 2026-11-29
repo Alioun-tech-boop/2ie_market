@@ -7,6 +7,7 @@ import CartPage from './pages/CartPage'
 import CheckoutPage from './pages/CheckoutPage'
 import DashboardPage from './pages/DashboardPage'
 import HomePage from './pages/HomePage'
+import FavoritesPage from './pages/FavoritesPage'
 import ListingPage from './pages/ListingPage'
 import LoginPage from './pages/LoginPage'
 import OrderDetailPage from './pages/OrderDetailPage'
@@ -136,6 +137,15 @@ const editListingRoute = createRoute({
     </RequireAuth>
   ),
 })
+const favoritesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/favoris',
+  component: () => (
+    <RequireAuth roles={ALL_ROLES}>
+      <FavoritesPage />
+    </RequireAuth>
+  ),
+})
 const cartRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/panier',
@@ -198,6 +208,7 @@ export const routeTree = rootRoute.addChildren([
   dashboardRoute,
   publishRoute,
   editListingRoute,
+  favoritesRoute,
   cartRoute,
   checkoutRoute,
   ordersRoute,
