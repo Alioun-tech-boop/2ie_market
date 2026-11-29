@@ -18,6 +18,8 @@ export function RootLayout() {
     setActiveTab(tab)
     if (tab === 'home') void navigate({ to: '/' })
     else if (tab === 'search') openSearch()
+    else if (tab === 'favorites') void navigate({ to: '/favoris' })
+    else if (tab === 'cart') void navigate({ to: '/panier' })
   }
 
   // L’administration dispose d’une coque distincte : aucun header, footer ni navigation publique.
