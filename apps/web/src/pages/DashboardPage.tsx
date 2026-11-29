@@ -92,6 +92,8 @@ export default function DashboardPage() {
   const [data, setData] = useState<MerchantDashboard | null>(null)
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState<string | null>(null)
+  const requestedOrderId = new URLSearchParams(window.location.search).get('orderId')
+  const [highlightedOrderId, setHighlightedOrderId] = useState<string | null>(requestedOrderId)
   const [activeSection, setActiveSection] = useState<(typeof DASHBOARD_SECTIONS)[number]>(() => {
     const requested = new URLSearchParams(window.location.search).get('section')
     return requested && isDashboardSection(requested) ? requested : 'orders'
@@ -116,6 +118,12 @@ export default function DashboardPage() {
   useEffect(() => {
     void load()
   }, [load])
+
+  useEffect(() => {
+    if (loading || !requestedOrderId || !data?.orders.some((order) => order.id === requestedOrderId)) return
+    const target = document.getElementById(`merchant-order-${requestedOrderId}`)
+    target?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }, [loading, data, requestedOrderId])
 
   // Une nouvelle commande reçue en SSE rafraîchit immédiatement les commandes
   // et le compteur « en attente » du tableau de bord.
@@ -507,7 +515,7 @@ export default function DashboardPage() {
             <>
               <div className="grid gap-4 lg:grid-cols-2">
                 {data.orders.map((order) => (
-                  <article key={order.id} className="rounded-2xl border border-line bg-white p-5 shadow-soft">
+                  <article id={`merchant-order-${order.id}`} key={order.id} className={cn('rounded-2xl border bg-white p-5 shadow-soft transition-colors', highlightedOrderId === order.id ? 'border-brand-500 ring-2 ring-brand-200' : 'border-line')}>
                     <div className="flex items-start justify-between gap-3">
                       <div>
                         <p className="text-sm font-bold text-ink">{order.orderNumber}</p>
