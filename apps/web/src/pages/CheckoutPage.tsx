@@ -137,7 +137,8 @@ export default function CheckoutPage() {
           title: 'Commande enregistrée',
           description: 'Votre commande a été créée, mais sa référence de suivi est momentanément indisponible. Retrouvez-la dans « Mes commandes ».',
         })
-        await navigate({ to: '/commandes' })
+        await refresh().catch(() => undefined)
+        await navigate({ to: '/panier' })
         return
       }
 
@@ -148,12 +149,8 @@ export default function CheckoutPage() {
       })
 
       // La mise à jour du panier est secondaire : elle ne doit pas empêcher l'accès au suivi.
-      void refresh().catch(() => undefined)
-      await navigate({
-        to: '/commande/$reference',
-        params: { reference },
-        search: { created: true },
-      })
+      await refresh().catch(() => undefined)
+      await navigate({ to: '/panier' })
     } catch (cause) {
       submittedRef.current = false
       if (cause instanceof ApiError) {
