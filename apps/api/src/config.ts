@@ -32,7 +32,7 @@ export const config = {
   secureCookies,
   uploadsDir: join(here, '..', 'uploads'),
   // Le service role key reste exclusivement côté API ; ne jamais l'exposer au frontend.
-  supabaseUrl: process.env.SUPABASE_URL?.replace(/\\/+$/, '') ?? '',
+  supabaseUrl: process.env.SUPABASE_URL?.replace(/\/+$/, '') ?? '',
   supabaseServiceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY ?? '',
   supabaseStorageBucket: process.env.SUPABASE_STORAGE_BUCKET ?? '2ie-market-media',
   supabasePrivateBucket: process.env.SUPABASE_PRIVATE_BUCKET ?? '2ie-market-private',
