@@ -35,7 +35,11 @@ export default function LoginPage() {
     try {
       const user = await login({ email, password })
       showToast({ tone: 'success', title: `Bon retour, ${user.firstName} !`, description: 'Vous êtes connecté.' })
-      await navigate({ to: '/', replace: true })
+      if (user.role === 'ADMIN') await navigate({ to: '/admin', replace: true })
+      else if (user.role === 'MERCHANT' && user.store?.approvalStatus === 'APPROVED') {
+        await navigate({ to: '/tableau-de-bord', search: { section: 'orders' }, replace: true })
+      } else if (user.role === 'MERCHANT') await navigate({ to: '/profil', replace: true })
+      else await navigate({ to: '/', replace: true })
     } catch (cause) {
       if (cause instanceof ApiError) {
         setFieldErrors(cause.issues?.fieldErrors ?? {})
