@@ -3,7 +3,6 @@ import { Grid2X2, Heart, Home, Package, ShoppingCart, UserRound } from 'lucide-r
 import { useAuth } from '../../context/AuthContext'
 import { useCart } from '../../context/CartContext'
 import { cn } from '../../lib/cn'
-import { defaultSearchState } from '../../lib/market'
 
 const items = [
   { id: 'home', label: 'Accueil', icon: Home, to: '/' as const },
@@ -45,7 +44,6 @@ export function MobileBottomNav() {
             <Link
               key={item.id}
               to={to}
-              search={item.id === 'search' ? defaultSearchState : undefined}
               aria-label={item.id === 'cart' && itemCount > 0 ? `Panier, ${itemCount} articles` : item.label}
               aria-current={selected ? 'page' : undefined}
               className={cn(
