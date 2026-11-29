@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { prisma } from '../lib/prisma'
 import { HttpError } from '../lib/errors'
-import { signedPrivateImageUrl, storePrivateImage } from '../lib/images'
+import { signedPrivateImageUrl } from '../lib/images'
 import { authenticate } from '../middlewares/authenticate'
 import { authorize } from '../middlewares/authorize'
 
