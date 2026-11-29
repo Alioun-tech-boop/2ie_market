@@ -15,9 +15,7 @@ export function Header({ onFocusSearch }: { onFocusSearch?: () => void }) {
   const { itemCount } = useCart()
   const { unreadCount } = useNotifications()
   const navigate = useNavigate()
-  const [menuOpen, setMenuOpen] = useState(false)
-  const [settingsOpen, setSettingsOpen] = useState(false)
-  const [notificationsOpen, setNotificationsOpen] = useState(false)
+  const [openPanel, setOpenPanel] = useState<'shortcuts' | 'notifications' | 'account' | null>(null)
 
   function handleSearch() {
     if (onFocusSearch) onFocusSearch()
@@ -25,7 +23,7 @@ export function Header({ onFocusSearch }: { onFocusSearch?: () => void }) {
   }
 
   async function handleLogout() {
-    setMenuOpen(false)
+    setOpenPanel(null)
     try {
       await logout()
     } finally {
@@ -34,7 +32,7 @@ export function Header({ onFocusSearch }: { onFocusSearch?: () => void }) {
   }
 
   return (
-    <header className="relative z-40 bg-transparent">
+    <header className="relative z-50 bg-transparent">
       <div className="container-premium flex h-14 min-w-0 items-center justify-between gap-2 sm:gap-3 lg:h-16">
         <Link to="/" aria-label="2ie Market — accueil" className="shrink-0">
           <Logo />
@@ -54,14 +52,14 @@ export function Header({ onFocusSearch }: { onFocusSearch?: () => void }) {
           <div className="relative">
             <button
               type="button"
-              onClick={() => setSettingsOpen((open) => !open)}
+              onClick={() => setOpenPanel((open) => open === 'shortcuts' ? null : 'shortcuts')}
               aria-label="Paramètres et raccourcis"
-              aria-expanded={settingsOpen}
+              aria-expanded={openPanel === 'shortcuts'}
               className="flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-white text-ink-muted transition-colors hover:border-brand-300 hover:text-brand-700"
             >
               <Settings className="h-4 w-4" />
             </button>
-            {settingsOpen && (
+            {openPanel === 'shortcuts' && (
               <>
                 <button type="button" aria-label="Fermer les paramètres" className="fixed inset-0 z-40 cursor-default" onClick={() => setSettingsOpen(false)} />
                 <div className="absolute right-0 top-full z-50 mt-2 w-[min(19rem,calc(100vw-1.5rem))] rounded-2xl border border-line bg-white p-2 shadow-lift">
@@ -72,7 +70,7 @@ export function Header({ onFocusSearch }: { onFocusSearch?: () => void }) {
                     { label: 'Voir les services', href: '/recherche?type=SERVICE' },
                     { label: 'Mon profil', href: '/profil' },
                     { label: 'Mes commandes', href: user?.store ? '/tableau-de-bord?section=orders' : '/commandes' },
-                    { label: 'Mes favoris', href: '/espace-client?section=favoris' },
+                    { label: 'Mes favoris', href: '/favoris' },
                     ...(user?.store ? [{ label: 'Tableau de bord', href: '/tableau-de-bord' }, { label: 'Publier une annonce', href: '/publier' }, { label: 'Ma boutique', href: user.store ? `/boutique/${user.store.slug}` : '/profil' }] : []),
                     ...(user?.role === 'ADMIN' ? [{ label: 'Administration', href: '/admin' }] : []),
                     ...(!user ? [{ label: 'Connexion', href: '/connexion' }, { label: 'Créer un compte', href: '/inscription' }] : []),
@@ -90,9 +88,9 @@ export function Header({ onFocusSearch }: { onFocusSearch?: () => void }) {
             <div className="relative">
               <button
                 type="button"
-                onClick={() => setNotificationsOpen((open) => !open)}
+                onClick={() => setOpenPanel((open) => open === 'notifications' ? null : 'notifications')}
                 aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} non lue${unreadCount > 1 ? 's' : ''}` : ''}`}
-                aria-expanded={notificationsOpen}
+                aria-expanded={openPanel === 'notifications'}
                 className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-white text-ink-muted transition-colors hover:border-brand-300 hover:text-brand-700 lg:border-transparent lg:bg-transparent"
               >
                 <Bell className="h-4 w-4" />
@@ -103,7 +101,7 @@ export function Header({ onFocusSearch }: { onFocusSearch?: () => void }) {
                 )}
               </button>
 
-              {notificationsOpen && (
+              {openPanel === 'notifications' && (
                 <>
                   <button
                     type="button"
@@ -148,16 +146,16 @@ export function Header({ onFocusSearch }: { onFocusSearch?: () => void }) {
             <div className="relative">
               <button
                 type="button"
-                onClick={() => setMenuOpen((open) => !open)}
+                onClick={() => setOpenPanel((open) => open === 'account' ? null : 'account')}
                 className="flex items-center gap-2 rounded-xl border border-line bg-white p-1 pr-2 transition-colors hover:border-brand-300"
-                aria-expanded={menuOpen}
+                aria-expanded={openPanel === 'account'}
                 aria-label="Ouvrir le menu du compte"
               >
                 <Avatar name={`${user.firstName} ${user.lastName}`} src={assetUrl(user.profilePhotoUrl)} tone={user.store ? 'blue' : 'violet'} size="sm" />
                 <ChevronDown className="hidden h-4 w-4 text-ink-soft sm:block" />
               </button>
 
-              {menuOpen && (
+              {openPanel === 'account' && (
                 <button
                   type="button"
                   aria-label="Fermer le menu"
@@ -165,7 +163,7 @@ export function Header({ onFocusSearch }: { onFocusSearch?: () => void }) {
                   onClick={() => setMenuOpen(false)}
                 />
               )}
-              {menuOpen && (
+              {openPanel === 'account' && (
                 <div className="absolute right-0 top-full z-50 mt-2 w-60 rounded-2xl border border-line bg-white p-2 shadow-lift">
                   <div className="border-b border-line px-3 py-2.5">
                     <p className="truncate text-sm font-bold text-ink">{user.firstName} {user.lastName}</p>
@@ -197,7 +195,7 @@ export function Header({ onFocusSearch }: { onFocusSearch?: () => void }) {
                     <LayoutDashboard className="h-4 w-4" /> {user.store ? 'Mon espace vendeur' : 'Mon espace client'}
                   </button>
                   <a
-                    href="/espace-client?section=favoris"
+                    href="/favoris"
                     onClick={() => setMenuOpen(false)}
                     className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-muted hover:bg-brand-50 hover:text-brand-800"
                   >
