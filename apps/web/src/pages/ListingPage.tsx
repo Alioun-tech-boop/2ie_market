@@ -9,6 +9,7 @@ import {
   Minus,
   Package,
   Plus,
+  Share2,
   ShoppingCart,
   Store as StoreIcon,
 } from 'lucide-react'
@@ -120,10 +121,30 @@ export default function ListingPage() {
         title: 'Ajouté au panier',
         description: `« ${listing!.title} » · quantité ${Math.min(quantity, maxQuantity)}`,
       })
+      await navigate({ to: '/panier' })
     } catch {
       // Le contexte du panier affiche déjà la notification d'erreur.
     } finally {
       setAdding(false)
+    }
+  }
+
+  async function handleShare() {
+    const url = window.location.href
+    try {
+      if (navigator.share) await navigator.share({ title: listing.title, text: `Découvrez ${listing.title} sur 2iE Market`, url })
+      else {
+        await navigator.clipboard.writeText(url)
+        showToast({ tone: 'success', title: 'Lien copié', description: 'Vous pouvez partager cette annonce.' })
+      }
+    } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') return
+      try {
+        await navigator.clipboard.writeText(url)
+        showToast({ tone: 'success', title: 'Lien copié', description: 'Vous pouvez partager cette annonce.' })
+      } catch {
+        showToast({ tone: 'info', title: 'Partage indisponible', description: 'Copiez le lien depuis la barre d’adresse.' })
+      }
     }
   }
 
@@ -135,7 +156,13 @@ export default function ListingPage() {
             className="inline-flex h-10 items-center gap-2 rounded-full border border-black/10 bg-white px-4 text-xs font-bold text-ink shadow-sm">
             <ArrowLeft className="h-4 w-4" /> Boutique {listing.store.name}
           </Link>
-          <FavoriteButton listing={listing} className="h-10 w-10 rounded-full border border-black/10 bg-white shadow-sm" />
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={() => void handleShare()} aria-label="Partager cette annonce" title="Partager"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-black/10 bg-white text-black shadow-sm transition hover:bg-neutral-100">
+              <Share2 className="h-4 w-4" />
+            </button>
+            <FavoriteButton listing={listing} compact className="h-10 w-10 rounded-full border border-black/10 bg-white shadow-sm" />
+          </div>
         </div>
       </div>
 
