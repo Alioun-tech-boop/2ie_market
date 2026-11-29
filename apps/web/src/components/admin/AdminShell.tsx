@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { ExternalLink, LogOut, ShieldCheck } from 'lucide-react'
+import { ExternalLink, LogOut, Settings, ShieldCheck } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { usePlatform } from '../../context/PlatformContext'
 import { cn } from '../../lib/cn'
@@ -114,6 +114,15 @@ export function AdminShell({
               <h1 className="mt-1.5 text-2xl font-extrabold tracking-tight text-slate-950 lg:text-3xl">{title}</h1>
               <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-slate-500">{description}</p>
             </div>
+            <button
+              type="button"
+              onClick={() => onSelect('settings')}
+              aria-label="Ouvrir les paramètres"
+              title="Paramètres"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-400/20"
+            >
+              <Settings className="h-4 w-4" aria-hidden="true" />
+            </button>
             {action}
           </div>
         </header>
