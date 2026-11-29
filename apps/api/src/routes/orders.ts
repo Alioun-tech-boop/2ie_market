@@ -130,7 +130,7 @@ export async function orderRoutes(app: FastifyInstance) {
         where: { id: input.meetingPointId! },
         select: { id: true, label: true, isActive: true, site: true },
       })
-      if (!point || !point.isActive || point.site !== input.site) {
+      if (!point || !point.isActive) {
         throw new HttpError(400, 'MEETING_POINT_INVALID', 'Ce point de rendez-vous n’est pas disponible.')
       }
       meetingPoint = { id: point.id, label: point.label }
