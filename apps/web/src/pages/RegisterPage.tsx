@@ -1,6 +1,6 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { AlertCircle, ArrowRight, LockKeyhole, Mail, Phone, Store, UserRound } from 'lucide-react'
+import { AlertCircle, ArrowRight, Eye, EyeOff, LockKeyhole, Mail, Phone, Store, UserRound } from 'lucide-react'
 import { AuthShell } from '../components/layout/AuthShell'
 import { LocationForm, type LocationValue } from '../components/location/LocationForm'
 import { Button } from '../components/ui/Button'
@@ -28,6 +28,8 @@ export default function RegisterPage() {
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  const formRef = useRef<HTMLFormElement>(null)
   const [location, setLocation] = useState<LocationValue>(initialLocation)
   const [storeName, setStoreName] = useState('')
   const [description, setDescription] = useState('')
@@ -39,6 +41,13 @@ export default function RegisterPage() {
   const [acceptManagement, setAcceptManagement] = useState(false)
 
   const errorOf = (field: string) => fieldErrors[field]?.[0]
+
+  useEffect(() => {
+    const firstInvalid = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')
+    if (!firstInvalid) return
+    firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    firstInvalid.focus({ preventScroll: true })
+  }, [fieldErrors])
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
@@ -91,7 +100,7 @@ export default function RegisterPage() {
         </p>
       }
     >
-      <form onSubmit={handleSubmit} className="space-y-6" noValidate>
+      <form ref={formRef} onSubmit={handleSubmit} className="space-y-6" noValidate>
         {generalError && (
           <div className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -144,7 +153,12 @@ export default function RegisterPage() {
           <Input id="register-email" label="Adresse e-mail" type="email" icon={Mail} autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="vous@exemple.com" error={errorOf('email')} required />
           <div className="grid gap-4 sm:grid-cols-2">
             <Input label="Téléphone" type="tel" icon={Phone} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="06 12 34 56 78" error={errorOf('phone')} required />
-            <Input label="Mot de passe" type="password" icon={LockKeyhole} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="12 caractères minimum" error={errorOf('password')} hint="Majuscule, minuscule et chiffre requis." required />
+            <div className="relative">
+              <Input label="Mot de passe" type={showPassword ? "text" : "password"} icon={LockKeyhole} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="8 caractères minimum" minLength={8} error={errorOf('password')} hint="8 caractères minimum, avec majuscule, minuscule et chiffre." className="pr-12" required />
+              <button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"} className="absolute right-3 top-[38px] rounded-lg p-2 text-ink-muted hover:bg-canvas focus:outline-none focus:ring-2 focus:ring-brand-500">
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
           </div>
         </div>
 
@@ -167,11 +181,12 @@ export default function RegisterPage() {
               </label>
               <textarea
                 id="register-description"
+                aria-invalid={Boolean(errorOf('description'))}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 rows={3}
                 placeholder="Ce que vous vendez et ce qui rend votre boutique spéciale…"
-                className="w-full resize-none rounded-xl border border-line bg-white px-4 py-3 text-sm text-ink outline-none transition-all placeholder:text-ink-soft focus:border-brand-400 focus:ring-4 focus:ring-brand-500/10"
+                className={cn("w-full resize-none rounded-xl border bg-white px-4 py-3 text-sm text-ink outline-none transition-all placeholder:text-ink-soft focus:border-brand-400 focus:ring-4 focus:ring-brand-500/10", errorOf('description') ? "border-rose-400" : "border-line")}
               />
               {errorOf('description') && <p className="mt-1.5 text-xs font-medium text-rose-600">{errorOf('description')}</p>}
             </div>
@@ -181,9 +196,9 @@ export default function RegisterPage() {
         <section className="space-y-3 rounded-2xl border border-line bg-canvas p-4" aria-labelledby="legal-consent-title">
           <h2 id="legal-consent-title" className="text-sm font-extrabold text-ink">Documents à lire et accepter</h2>
           <p className="text-xs leading-relaxed text-ink-muted">L’inscription nécessite votre accord explicite pour chacun de ces documents. Vous pouvez les consulter avant de cocher les cases.</p>
-          <label className="flex items-start gap-3 text-sm text-ink"><input type="checkbox" checked={acceptPrivacy} onChange={(e) => setAcceptPrivacy(e.target.checked)} required className="mt-1 h-4 w-4 accent-brand-700" /><span>J’ai lu et j’accepte la <a className="font-bold text-brand-700 underline" href="/legal/confidentialite" target="_blank" rel="noreferrer">politique de confidentialité</a>.</span></label>
-          <label className="flex items-start gap-3 text-sm text-ink"><input type="checkbox" checked={acceptTerms} onChange={(e) => setAcceptTerms(e.target.checked)} required className="mt-1 h-4 w-4 accent-brand-700" /><span>J’ai lu et j’accepte les <a className="font-bold text-brand-700 underline" href="/legal/utilisation" target="_blank" rel="noreferrer">règles d’utilisation</a>.</span></label>
-          <label className="flex items-start gap-3 text-sm text-ink"><input type="checkbox" checked={acceptManagement} onChange={(e) => setAcceptManagement(e.target.checked)} required className="mt-1 h-4 w-4 accent-brand-700" /><span>J’ai lu et j’accepte la <a className="font-bold text-brand-700 underline" href="/legal/gestion" target="_blank" rel="noreferrer">politique de gestion et d’autorisation</a>.</span></label>
+          <label className="flex items-start gap-3 text-sm text-ink"><input id="accept-privacy" aria-invalid={Boolean(errorOf('acceptPrivacy'))} type="checkbox" checked={acceptPrivacy} onChange={(e) => setAcceptPrivacy(e.target.checked)} required className="mt-1 h-4 w-4 accent-brand-700" /><span>J’ai lu et j’accepte la <a className="font-bold text-brand-700 underline" href="/legal/confidentialite" target="_blank" rel="noreferrer">politique de confidentialité</a>.</span></label>
+          <label className="flex items-start gap-3 text-sm text-ink"><input id="accept-terms" aria-invalid={Boolean(errorOf('acceptTerms'))} type="checkbox" checked={acceptTerms} onChange={(e) => setAcceptTerms(e.target.checked)} required className="mt-1 h-4 w-4 accent-brand-700" /><span>J’ai lu et j’accepte les <a className="font-bold text-brand-700 underline" href="/legal/utilisation" target="_blank" rel="noreferrer">règles d’utilisation</a>.</span></label>
+          <label className="flex items-start gap-3 text-sm text-ink"><input id="accept-management" aria-invalid={Boolean(errorOf('acceptManagement'))} type="checkbox" checked={acceptManagement} onChange={(e) => setAcceptManagement(e.target.checked)} required className="mt-1 h-4 w-4 accent-brand-700" /><span>J’ai lu et j’accepte la <a className="font-bold text-brand-700 underline" href="/legal/gestion" target="_blank" rel="noreferrer">politique de gestion et d’autorisation</a>.</span></label>
           {(!acceptPrivacy || !acceptTerms || !acceptManagement) && <p className="text-xs font-semibold text-rose-700">Les trois accords sont obligatoires pour créer le compte.</p>}
         </section>
 
