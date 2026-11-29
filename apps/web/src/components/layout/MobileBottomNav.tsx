@@ -43,14 +43,14 @@ export function MobileBottomNav({
   }
 
   return (
-    <nav className="fixed inset-x-2 bottom-2 z-40 rounded-[1.5rem] bg-black px-1 pb-[env(safe-area-inset-bottom)] pt-2 shadow-[0_16px_38px_rgba(15,23,42,0.25)] md:hidden" aria-label="Navigation principale">
+    <nav className="pointer-events-auto fixed inset-x-2 bottom-2 z-[100] isolate rounded-[1.5rem] bg-black px-1 pb-[env(safe-area-inset-bottom)] pt-2 shadow-[0_16px_38px_rgba(15,23,42,0.25)] md:hidden" aria-label="Navigation principale">
       <div className="mx-auto grid max-w-lg grid-cols-6">
         {items.map((item) => {
           const Icon = item.icon
           const isActive = isCurrent(item.id) || (pathname === '/' && active === item.id)
           return (
             <button key={item.id} type="button" onClick={() => handle(item.id)} aria-label={item.label} title={item.label}
-              className="flex min-w-0 flex-col items-center justify-center gap-1 rounded-2xl py-1.5 text-white transition-colors" aria-current={isActive ? 'page' : undefined}>
+              className="pointer-events-auto relative z-[101] flex min-w-0 touch-manipulation flex-col items-center justify-center gap-1 rounded-2xl py-1.5 text-white transition-colors" aria-current={isActive ? 'page' : undefined}>
               <span className={cn('flex h-9 w-10 items-center justify-center rounded-2xl text-white transition-all duration-200', isActive && 'bg-white !text-black shadow-sm')}>
                 <Icon className="h-[18px] w-[18px]" strokeWidth={isActive ? 2.4 : 1.9} />
               </span>
