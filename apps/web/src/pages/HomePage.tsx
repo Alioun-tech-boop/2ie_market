@@ -5,6 +5,7 @@ import { HomeDiscoverySection } from '../components/sections/HomeDiscoverySectio
 import { HeroSection } from '../components/sections/HeroSection'
 import { PopularProductsSection } from '../components/sections/PopularProductsSection'
 import { useToast } from '../components/ui/Toast'
+import { useAuth } from '../context/AuthContext'
 import type { SiteFilter } from '../components/ui/SearchBar'
 import {
   defaultSearchState,
@@ -17,6 +18,7 @@ import {
 export default function HomePage() {
   const navigate = useNavigate()
   const { showToast } = useToast()
+  const { status, user } = useAuth()
   const [query, setQuery] = useState('')
   const [site, setSite] = useState<SiteFilter>('ALL')
   const [categories, setCategories] = useState<PublicCategory[]>([])
@@ -26,6 +28,17 @@ export default function HomePage() {
   const [loading, setLoading] = useState(() => {
     try { return !window.localStorage.getItem('2ie-market-home-v1') } catch { return true }
   })
+
+  useEffect(() => {
+    if (status !== 'authenticated' || !user) return
+    if (user.role === 'ADMIN') {
+      void navigate({ to: '/admin', replace: true })
+    } else if (user.role === 'MERCHANT' && user.store?.approvalStatus === 'APPROVED') {
+      void navigate({ to: '/tableau-de-bord', search: { section: 'orders' }, replace: true })
+    } else if (user.role === 'MERCHANT') {
+      void navigate({ to: '/profil', replace: true })
+    }
+  }, [status, user, navigate])
 
   useEffect(() => {
     let active = true
