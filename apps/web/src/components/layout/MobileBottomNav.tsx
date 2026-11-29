@@ -39,7 +39,12 @@ export function MobileBottomNav() {
         {items.map((item) => {
           const Icon = item.icon
           const selected = active === item.id
-          const to = item.id === 'orders' && user?.store ? '/tableau-de-bord' : item.id === 'profile' && !user ? '/connexion' : item.to
+          const isApprovedMerchant = user?.role === 'MERCHANT' && user.store?.approvalStatus === 'APPROVED'
+          const to = item.id === 'orders' && isApprovedMerchant
+            ? '/tableau-de-bord'
+            : item.id === 'profile' && !user
+              ? '/connexion'
+              : item.to
           return (
             <Link
               key={item.id}
