@@ -61,7 +61,7 @@ export function Header({ onFocusSearch }: { onFocusSearch?: () => void }) {
             </button>
             {openPanel === 'shortcuts' && (
               <>
-                <button type="button" aria-label="Fermer les paramètres" className="fixed inset-0 z-40 cursor-default" onClick={() => setSettingsOpen(false)} />
+                <button type="button" aria-label="Fermer les paramètres" className="fixed inset-0 z-40 cursor-default" onClick={() => setOpenPanel(null)} />
                 <div className="absolute right-0 top-full z-50 mt-2 w-[min(19rem,calc(100vw-1.5rem))] rounded-2xl border border-line bg-white p-2 shadow-lift">
                   <p className="px-3 py-2 text-xs font-extrabold uppercase tracking-wide text-ink-soft">Accès rapides</p>
                   {[
@@ -75,7 +75,7 @@ export function Header({ onFocusSearch }: { onFocusSearch?: () => void }) {
                     ...(user?.role === 'ADMIN' ? [{ label: 'Administration', href: '/admin' }] : []),
                     ...(!user ? [{ label: 'Connexion', href: '/connexion' }, { label: 'Créer un compte', href: '/inscription' }] : []),
                   ].map((item) => (
-                    <a key={item.href} href={item.href} onClick={() => setSettingsOpen(false)} className="block rounded-xl px-3 py-2.5 text-sm font-medium text-ink-muted transition-colors hover:bg-brand-50 hover:text-brand-800">
+                    <a key={item.href} href={item.href} onClick={() => setOpenPanel(null)} className="block rounded-xl px-3 py-2.5 text-sm font-medium text-ink-muted transition-colors hover:bg-brand-50 hover:text-brand-800">
                       {item.label}
                     </a>
                   ))}
@@ -107,11 +107,11 @@ export function Header({ onFocusSearch }: { onFocusSearch?: () => void }) {
                     type="button"
                     aria-label="Fermer les notifications"
                     className="fixed inset-0 z-40 cursor-default"
-                    onClick={() => setNotificationsOpen(false)}
+                    onClick={() => setOpenPanel(null)}
                   />
                   <div
                     className="absolute right-0 top-full z-50 mt-2 w-[min(23rem,calc(100vw-2rem))] rounded-2xl border border-line bg-white p-2 shadow-lift"
-                    onClick={() => setNotificationsOpen(false)}
+                    onClick={() => setOpenPanel(null)}
                   >
                     <NotificationsPanel limit={3} />
                     <a
