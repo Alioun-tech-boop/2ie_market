@@ -91,6 +91,7 @@ async function refreshSessionOnce(): Promise<boolean> {
 
 function publicErrorMessage(code: string, status: number): string {
   const messages: Record<string, string> = {
+    INVALID_CREDENTIALS: 'Adresse e-mail ou mot de passe incorrect.',
     UNAUTHENTICATED: 'Votre session a expiré. Connectez-vous à nouveau.',
     INVALID_SESSION: 'Votre session a expiré. Connectez-vous à nouveau.',
     INVALID_REFRESH_TOKEN: 'Votre session a expiré. Connectez-vous à nouveau.',
