@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from '@tanstack/react-router'
+import { Link, useLocation, useNavigate } from '@tanstack/react-router'
 import { Bell, ChevronDown, Heart, LayoutDashboard, LogOut, Package, Plus, Search, Settings, ShieldCheck, ShoppingCart, Store, UserRound } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useCart } from '../../context/CartContext'
@@ -15,6 +15,7 @@ export function Header({ onFocusSearch }: { onFocusSearch?: () => void }) {
   const { itemCount } = useCart()
   const { unreadCount } = useNotifications()
   const navigate = useNavigate()
+  const pathname = useLocation({ select: (location) => location.pathname })
   const [openPanel, setOpenPanel] = useState<'shortcuts' | 'notifications' | 'account' | null>(null)
 
   function handleSearch() {
@@ -38,6 +39,13 @@ export function Header({ onFocusSearch }: { onFocusSearch?: () => void }) {
           <Logo />
         </Link>
 
+
+        <nav aria-label="Navigation principale" className="hidden min-w-0 flex-1 items-center justify-center gap-1 md:flex">
+          <Link to="/" aria-current={pathname === '/' ? 'page' : undefined} className={`rounded-xl px-2.5 py-2 text-xs font-bold transition-colors lg:px-3 lg:text-sm ${pathname === '/' ? 'bg-brand-50 text-brand-800' : 'text-ink-muted hover:bg-brand-50 hover:text-brand-800'}`}>Accueil</Link>
+          <Link to="/recherche" aria-current={pathname.startsWith('/recherche') ? 'page' : undefined} className={`rounded-xl px-2.5 py-2 text-xs font-bold transition-colors lg:px-3 lg:text-sm ${pathname.startsWith('/recherche') ? 'bg-brand-50 text-brand-800' : 'text-ink-muted hover:bg-brand-50 hover:text-brand-800'}`}>Explorer</Link>
+          <Link to="/favoris" aria-current={pathname.startsWith('/favoris') ? 'page' : undefined} className={`rounded-xl px-2.5 py-2 text-xs font-bold transition-colors lg:px-3 lg:text-sm ${pathname.startsWith('/favoris') ? 'bg-brand-50 text-brand-800' : 'text-ink-muted hover:bg-brand-50 hover:text-brand-800'}`}>Favoris</Link>
+          <Link to={user?.store ? '/tableau-de-bord' : '/commandes'} aria-current={pathname.startsWith('/commandes') || pathname.startsWith('/tableau-de-bord') ? 'page' : undefined} className={`rounded-xl px-2.5 py-2 text-xs font-bold transition-colors lg:px-3 lg:text-sm ${pathname.startsWith('/commandes') || pathname.startsWith('/tableau-de-bord') ? 'bg-brand-50 text-brand-800' : 'text-ink-muted hover:bg-brand-50 hover:text-brand-800'}`}>{user?.store ? 'Espace vendeur' : 'Commandes'}</Link>
+        </nav>
 
         <div className="flex min-w-0 shrink-0 items-center gap-1.5 sm:gap-2">
           <button
