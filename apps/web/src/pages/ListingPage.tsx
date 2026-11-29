@@ -318,7 +318,7 @@ export default function ListingPage() {
           </div>
         </section>
       </div>
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-black/10 bg-white/95 px-4 py-3 shadow-[0_-8px_30px_rgba(0,0,0,0.10)] backdrop-blur lg:hidden">
+      <div className="fixed inset-x-0 bottom-[5.5rem] z-30 border-t border-black/10 bg-white/95 px-4 py-3 shadow-[0_-8px_30px_rgba(0,0,0,0.10)] backdrop-blur lg:hidden">
         <div className="mx-auto flex max-w-xl items-center gap-3">
           <div className="min-w-0 flex-1">
             <p className="truncate text-[10px] font-semibold uppercase tracking-wide text-neutral-500">Prix total</p>
