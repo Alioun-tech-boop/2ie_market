@@ -1,32 +1,13 @@
-import { useState } from 'react'
-import { Outlet, useLocation, useNavigate } from '@tanstack/react-router'
-import { useAuth } from '../../context/AuthContext'
+import { Outlet, useLocation } from '@tanstack/react-router'
 import { usePlatform } from '../../context/PlatformContext'
-import { defaultSearchState } from '../../lib/market'
-import { MobileBottomNav, type MobileTab } from './MobileBottomNav'
+import { MobileBottomNav } from './MobileBottomNav'
 
 export function RootLayout() {
   const { platform } = usePlatform()
-  const { user } = useAuth()
-  const navigate = useNavigate()
   const location = useLocation()
-  const [activeTab, setActiveTab] = useState<MobileTab>('home')
 
-  function handleTab(tab: MobileTab) {
-    setActiveTab(tab)
-    if (tab === 'home') void navigate({ to: '/' })
-    else if (tab === 'search') void navigate({ to: '/recherche', search: defaultSearchState })
-    else if (tab === 'favorites') void navigate({ to: '/favoris' })
-    else if (tab === 'cart') void navigate({ to: '/panier' })
-    else if (tab === 'orders') {
-      if (user?.store) void navigate({ to: '/tableau-de-bord', search: { section: 'orders' } })
-      else void navigate({ to: '/commandes' })
-    } else if (tab === 'profile') {
-      void navigate({ to: user ? '/profil' : '/connexion' })
-    }
-  }
-
-  // L’administration conserve une coque distincte, sans navigation publique client.
+  // L'administration utilise sa propre navigation et ne doit jamais afficher
+  // la barre publique par-dessus la console.
   if (location.pathname.startsWith('/admin')) {
     return (
       <div className="min-h-screen bg-slate-950">
@@ -43,7 +24,7 @@ export function RootLayout() {
         </div>
       )}
       <Outlet />
-      <MobileBottomNav active={activeTab} onChange={handleTab} />
+      <MobileBottomNav />
     </div>
   )
 }
