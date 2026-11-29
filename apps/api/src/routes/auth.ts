@@ -78,35 +78,27 @@ async function rotateRefresh(reply: FastifyReply, token: string): Promise<SelfUs
     include: { user: true },
   })
 
-  if (!record || record.revokedAt || record.expiresAt <= new Date() || record.user.status !== 'ACTIVE') {
+  const now = new Date()
+  if (!record || record.revokedAt || record.expiresAt <= now || record.user.status !== 'ACTIVE') {
     clearAuthCookies(reply)
     return null
   }
 
-  const rotated = newRefreshToken()
-  const now = new Date()
-  // Rotation atomique : deux requêtes simultanées ne peuvent pas réutiliser le même refresh token.
-  const claimed = await prisma.$transaction(async (tx) => {
-    const result = await tx.refreshToken.updateMany({
-      where: { id: record.id, revokedAt: null, expiresAt: { gt: now } },
-      data: { revokedAt: now },
-    })
-    if (result.count !== 1) return false
-    await tx.refreshToken.create({
-      data: {
-        userId: record.userId,
-        tokenHash: hashRefreshToken(rotated),
-        expiresAt: new Date(now.getTime() + REFRESH_TTL_MS),
-      },
-    })
-    return true
+  // Keep the refresh token stable during its lifetime. Rotating it on every
+  // request caused concurrent tabs/session probes to invalidate one another:
+  // one request won the rotation while another cleared the newly-issued cookies.
+  // The token remains random, HTTP-only, stored only as a hash, and revocable.
+  const renewed = await prisma.refreshToken.updateMany({
+    where: { id: record.id, revokedAt: null, expiresAt: { gt: now } },
+    data: { expiresAt: new Date(now.getTime() + REFRESH_TTL_MS) },
   })
 
-  if (!claimed) {
+  if (renewed.count !== 1) {
     clearAuthCookies(reply)
     return null
   }
-  setAuthCookies(reply, signAccessToken(record.userId), rotated)
+
+  setAuthCookies(reply, signAccessToken(record.userId), token)
   return currentUserDto(record.userId)
 }
 
