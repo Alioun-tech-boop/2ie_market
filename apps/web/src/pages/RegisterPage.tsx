@@ -59,7 +59,7 @@ export default function RegisterPage() {
         acceptPrivacy,
         acceptTerms,
         acceptManagement,
-})
+      })
       showToast({
         tone: 'success',
         title: role === 'MERCHANT' ? 'Demande envoyée' : `Bienvenue, ${user.firstName} !`,
