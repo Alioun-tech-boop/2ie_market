@@ -114,7 +114,9 @@ export const registerSchema = z
 
 export const loginSchema = z.object({
   email: z.string().trim().email('Adresse e-mail invalide.').transform((value) => value.toLowerCase()),
-  password: z.string().min(8, 'Le mot de passe doit contenir au moins 8 caractères.'),
+  // À la connexion, accepter les mots de passe historiques : la règle de
+  // complexité (8 caractères) ne s'applique qu'à la création du compte.
+  password: z.string().min(1, 'Saisissez votre mot de passe.'),
 })
 
 export const updateProfileSchema = z
