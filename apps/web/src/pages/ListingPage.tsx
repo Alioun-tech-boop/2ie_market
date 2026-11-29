@@ -128,20 +128,22 @@ export default function ListingPage() {
   }
 
   return (
-    <main className="container-premium py-8 lg:py-12">
-      <Link
-        to="/boutique/$slug"
-        params={{ slug: listing.store.slug }}
-        className="inline-flex items-center gap-2 text-xs font-semibold text-ink-muted hover:text-brand-700"
-      >
-        <ArrowLeft className="h-3.5 w-3.5" /> Voir la boutique {listing.store.name}
-      </Link>
+    <main className="min-h-screen bg-neutral-50 pb-24 lg:pb-12">
+      <div className="container-premium pt-4">
+        <div className="flex items-center justify-between gap-3">
+          <Link to="/boutique/$slug" params={{ slug: listing.store.slug }}
+            className="inline-flex h-10 items-center gap-2 rounded-full border border-black/10 bg-white px-4 text-xs font-bold text-ink shadow-sm">
+            <ArrowLeft className="h-4 w-4" /> Boutique {listing.store.name}
+          </Link>
+          <FavoriteButton listing={listing} className="h-10 w-10 rounded-full border border-black/10 bg-white shadow-sm" />
+        </div>
+      </div>
 
-      <div className="mt-6 grid gap-8 lg:grid-cols-[1.15fr_0.85fr] lg:gap-12">
+      <div className="mx-auto mt-4 grid max-w-6xl gap-0 px-0 lg:grid-cols-[1.05fr_0.95fr] lg:gap-8 lg:px-6">
         <section aria-label="Photos de l'annonce">
-          <div className="overflow-hidden rounded-3xl border border-line bg-brand-50">
+          <div className="relative overflow-hidden bg-neutral-950 lg:rounded-[30px]">
             {mainPhoto ? (
-              <img src={mainPhoto} alt={listing.title} className="aspect-[4/3] w-full object-cover" />
+              <img src={mainPhoto} alt={listing.title} className="aspect-[4/3] max-h-[570px] w-full object-contain sm:aspect-[16/10] lg:aspect-[4/5]" />
             ) : (
               <div className="flex aspect-[4/3] items-center justify-center text-brand-300">
                 <ImageOff className="h-12 w-12" aria-hidden="true" />
@@ -167,7 +169,7 @@ export default function ListingPage() {
           )}
         </section>
 
-        <section>
+        <section className="relative z-10 -mt-5 rounded-t-[30px] bg-white px-5 pb-7 pt-7 shadow-[0_-12px_40px_rgba(0,0,0,0.08)] sm:px-7 lg:mt-0 lg:rounded-[30px] lg:border lg:border-black/5 lg:shadow-sm">
           <div className="flex flex-wrap items-center gap-2">
             {listing.isFeatured && <Badge tone="accent" dot>À la une</Badge>}
             <Badge tone="brand">{typeLabels[listing.type]}</Badge>
@@ -177,11 +179,14 @@ export default function ListingPage() {
             </Badge>
           </div>
 
-          <h1 className="mt-4 text-2xl font-extrabold tracking-tight text-ink lg:text-3xl">{listing.title}</h1>
-          <div className="mt-4">
-            <Price cents={listing.priceCents} size="lg" />
-            <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-ink-soft">Réf. {listing.reference}</p>
+          <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
+            <h1 className="min-w-0 flex-1 text-2xl font-black tracking-tight text-black lg:text-3xl">{listing.title}</h1>
+            <div className="shrink-0 text-right">
+              <Price cents={listing.priceCents} size="lg" />
+              <p className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-ink-soft">Prix affiché</p>
+            </div>
           </div>
+          <p className="mt-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-soft">Réf. {listing.reference}</p>
 
           <div className="mt-6 rounded-2xl border border-line bg-white p-5">
             <h2 className="text-sm font-bold text-ink">Description</h2>
@@ -239,7 +244,7 @@ export default function ListingPage() {
             </div>
           )}
 
-          <div className="mt-5 rounded-2xl border border-brand-100 bg-brand-50 p-5">
+          <div className="mt-5 rounded-2xl border border-black/10 bg-neutral-50 p-5">
             <h2 className="text-sm font-bold text-ink">Coordonnées du commerçant</h2>
             <div className="mt-3 flex items-center gap-3">
               <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl bg-brand-800 text-sm font-bold text-white">
@@ -303,7 +308,6 @@ export default function ListingPage() {
               >
                 {available ? 'Ajouter au panier' : 'Indisponible'}
               </Button>
-              <FavoriteButton listing={listing} className="h-11 w-full sm:col-span-2" />
             </div>
             <div className="mt-3 text-center">
               <ReportListingButton listingId={listing.id} />
@@ -313,6 +317,18 @@ export default function ListingPage() {
             </p>
           </div>
         </section>
+      </div>
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-black/10 bg-white/95 px-4 py-3 shadow-[0_-8px_30px_rgba(0,0,0,0.10)] backdrop-blur lg:hidden">
+        <div className="mx-auto flex max-w-xl items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[10px] font-semibold uppercase tracking-wide text-neutral-500">Prix total</p>
+            <p className="truncate text-base font-black text-black">{formatPrice(listing.priceCents * Math.min(quantity, maxQuantity))}</p>
+          </div>
+          <Button variant="accent" disabled={!available} loading={adding} onClick={() => void handleAdd()}
+            iconLeft={<ShoppingCart className="h-4 w-4" />}>
+            {available ? 'Commander' : 'Indisponible'}
+          </Button>
+        </div>
       </div>
     </main>
   )
