@@ -93,7 +93,7 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState<string | null>(null)
   const requestedOrderId = new URLSearchParams(window.location.search).get('orderId')
-  const [highlightedOrderId, setHighlightedOrderId] = useState<string | null>(requestedOrderId)
+  const [highlightedOrderId] = useState<string | null>(requestedOrderId)
   const [activeSection, setActiveSection] = useState<(typeof DASHBOARD_SECTIONS)[number]>(() => {
     const requested = new URLSearchParams(window.location.search).get('section')
     return requested && isDashboardSection(requested) ? requested : 'orders'
