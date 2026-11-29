@@ -63,6 +63,10 @@ export default function CheckoutPage() {
   const [formError, setFormError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const submittedRef = useRef(false)
+  const [orderConfirmation, setOrderConfirmation] = useState<{
+    reference: string
+    whatsappLinks: Array<{ label: string; orderNumber: string; url: string }>
+  } | null>(null)
 
   // Seuls les modes acceptés par toutes les boutiques du panier sont proposés.
   const availableModes = cart.groups.reduce<DeliveryMode[]>(
@@ -148,18 +152,17 @@ export default function CheckoutPage() {
         description: `Référence ${reference} — le vendeur reçoit une notification et peut gérer la commande depuis son espace.`,
       })
 
-      // Ouvre WhatsApp pour chaque vendeur avec le détail de sa sous-commande.
-      // Le lien wa.me utilise le numéro du compte vendeur : le numéro business 2iE Market
-      // ne peut pas être défini comme expéditeur avec une simple redirection.
+      // Prépare un lien par vendeur. L'ouverture doit venir d'un clic utilisateur :
+      // les popups déclenchés après l'appel API sont souvent bloqués par les navigateurs.
       const sellerOrders = (result?.group?.orders ?? []).filter(
         (order) => typeof order.merchant?.phone === 'string' && order.merchant.phone.trim(),
       )
       const whatsappLinks = sellerOrders.map((order) => {
-        const phone = (order.merchant.phone ?? '').replace(/\D/g, '')
+        const phone = (order.merchant.phone ?? '').replace(/\\D/g, '')
         const orderUrl = new URL('/tableau-de-bord', window.location.origin)
         orderUrl.searchParams.set('section', 'orders')
         orderUrl.searchParams.set('orderId', order.id)
-        const itemLines = order.items.map((item) => `• ${item.quantity} × ${item.title}`).join('\n')
+        const itemLines = order.items.map((item) => `• ${item.quantity} × ${item.title}`).join('\\n')
         const message = [
           'Bonjour ! Vous avez reçu une nouvelle commande sur 2iE Market.',
           `Commande : ${order.orderNumber}`,
@@ -170,21 +173,18 @@ export default function CheckoutPage() {
           'Ouvrez ce lien pour consulter et accepter la commande :',
           orderUrl.toString(),
         ].filter(Boolean).join('\\n')
-        return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`
+        return {
+          label: order.merchant.name,
+          orderNumber: order.orderNumber,
+          url: `https://wa.me/${phone}?text=${encodeURIComponent(message)}`,
+        }
       })
 
-      // Une commande peut être répartie entre plusieurs vendeurs.
-      // Chaque conversation est ouverte séparément ; si le navigateur bloque les fenêtres,
-      // les notifications internes restent disponibles dans l'espace vendeur.
-      if (whatsappLinks.length === 1) {
-        window.open(whatsappLinks[0], '_blank', 'noopener,noreferrer')
-      } else if (whatsappLinks.length > 1) {
-        whatsappLinks.forEach((url) => window.open(url, '_blank', 'noopener,noreferrer'))
-      }
+      setOrderConfirmation({ reference, whatsappLinks })
 
       // La mise à jour du panier est secondaire : elle ne doit pas empêcher l'accès au suivi.
       await refresh().catch(() => undefined)
-      await navigate({ to: '/panier' })
+      return
     } catch (cause) {
       submittedRef.current = false
       if (cause instanceof ApiError) {
@@ -196,6 +196,53 @@ export default function CheckoutPage() {
     } finally {
       setSubmitting(false)
     }
+  }
+
+  if (orderConfirmation) {
+    return (
+      <main className="min-h-[calc(100vh-4rem)] bg-canvas py-14">
+        <div className="container-premium max-w-2xl">
+          <Card className="p-6 sm:p-8">
+            <div className="flex items-center gap-3">
+              <CheckCircle2 className="h-8 w-8 text-emerald-600" />
+              <div>
+                <h1 className="text-2xl font-extrabold text-brand-900">Commande confirmée</h1>
+                <p className="mt-1 text-sm text-ink-muted">Référence : {orderConfirmation.reference}</p>
+              </div>
+            </div>
+            <p className="mt-5 text-sm text-ink-muted">
+              Votre commande est enregistrée. Appuyez sur le bouton WhatsApp correspondant pour transmettre
+              directement le récapitulatif au vendeur. Le message contient le lien pour consulter et accepter la commande.
+            </p>
+            {orderConfirmation.whatsappLinks.length > 0 ? (
+              <div className="mt-6 space-y-3">
+                {orderConfirmation.whatsappLinks.map((link) => (
+                  <a
+                    key={link.orderNumber}
+                    href={link.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex min-h-12 items-center justify-center rounded-xl bg-[#25D366] px-4 py-3 text-sm font-extrabold text-white transition hover:brightness-95"
+                  >
+                    Envoyer à {link.label} sur WhatsApp
+                  </a>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+                Aucun numéro WhatsApp n'est renseigné sur le compte vendeur. La notification interne de la commande reste disponible dans son espace vendeur.
+              </p>
+            )}
+            <Link
+              to="/commandes"
+              className="mt-6 inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-line px-4 py-3 text-sm font-bold text-ink hover:bg-canvas"
+            >
+              Consulter mes commandes
+            </Link>
+          </Card>
+        </div>
+      </main>
+    )
   }
 
   if (loading) {
