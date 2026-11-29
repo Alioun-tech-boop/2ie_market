@@ -99,8 +99,6 @@ function publicErrorMessage(code: string, status: number): string {
     MERCHANT_REJECTED: 'Votre demande vendeur a été refusée. Contactez l’administration.',
     MERCHANT_NOT_APPROVED: 'Cette fonction sera accessible après validation de votre compte vendeur.',
     SUBSCRIPTION_EXPIRED: 'Votre abonnement vendeur est expiré. Renouvelez-le pour réactiver votre boutique.',
-    SUBSCRIPTION_PAYMENT_PENDING: 'Votre preuve de renouvellement est déjà en cours de vérification.',
-    PAYMENT_PROOF_REQUIRED: 'La preuve de paiement des frais vendeur de 1 000 FCFA est obligatoire.',
     STORAGE_SIGN_FAILED: 'Le justificatif de paiement est temporairement inaccessible. Réessayez.',
     ORIGIN_FORBIDDEN: 'Cette action n’a pas pu être effectuée. Actualisez la page puis réessayez.',
     LISTING_NOT_FOUND: 'Cette annonce n’est plus disponible.',
@@ -181,15 +179,8 @@ export const authApi = {
   refresh: () => api<UserResponse>('/auth/refresh', { method: 'POST' }),
   login: (payload: LoginPayload) =>
     api<UserResponse>('/auth/login', { method: 'POST', body: JSON.stringify(payload) }),
-  register: (payload: RegisterPayload, paymentProof?: File) => {
-    if (!paymentProof) {
-      return api<UserResponse>('/auth/register', { method: 'POST', body: JSON.stringify(payload) })
-    }
-    const form = new FormData()
-    form.append('payload', JSON.stringify(payload))
-    form.append('photos', paymentProof)
-    return api<UserResponse>('/auth/register', { method: 'POST', body: form })
-  },
+  register: (payload: RegisterPayload) =>
+    api<UserResponse>('/auth/register', { method: 'POST', body: JSON.stringify(payload) }),
   logout: () => api<{ ok: boolean }>('/auth/logout', { method: 'POST' }),
   updateProfile: (payload: {
     firstName?: string
