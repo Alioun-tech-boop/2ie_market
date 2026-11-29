@@ -276,7 +276,9 @@ export async function merchantRoutes(app: FastifyInstance) {
     return { listing: toMerchantListing(await ownedListing(request.user!.id, id)) }
   })
 
-  app.delete('/me/listings/:id', guard, async (request) => {
+  // La suppression doit rester possible même si l'abonnement est expiré :
+  // on vérifie l'identité et la propriété de l'annonce, pas l'accès commercial.
+  app.delete('/me/listings/:id', { preHandler: [authenticate, authorize('MERCHANT')] }, async (request) => {
     const { id } = idParam.parse(request.params)
     await ownedListing(request.user!.id, id)
 
