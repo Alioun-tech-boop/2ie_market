@@ -93,7 +93,7 @@ export function AdminSubscriptionRenewalsPanel() {
           <p className="mt-1 text-xs text-slate-500">Les demandes envoyées après contact WhatsApp apparaîtront ici.</p>
         </div>
       ) : renewals.map((payment) => {
-                const busy = busyId === payment.id
+        const busy = busyId === payment.id
         return (
           <article key={payment.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
@@ -101,7 +101,7 @@ export function AdminSubscriptionRenewalsPanel() {
                 <h3 className="text-base font-extrabold text-slate-950">{payment.store.name}</h3>
                 <p className="mt-1 text-xs text-slate-500">Demande reçue le {new Date(payment.submittedAt).toLocaleString('fr-FR')}</p>
               </div>
-              <span className="rounded-xl bg-amber-50 px-3 py-2 text-sm font-black text-amber-800">500 FCFA · En attente</span>
+              <span className="rounded-xl bg-amber-50 px-3 py-2 text-sm font-black text-amber-800">{payment.amount.toLocaleString('fr-FR')} FCFA · En attente</span>
             </div>
             <div className="mt-3 grid gap-3 text-xs text-slate-600 sm:grid-cols-2">
               <div>
@@ -124,7 +124,7 @@ export function AdminSubscriptionRenewalsPanel() {
                 onChange={(event) => setNotes((current) => ({ ...current, [payment.id]: event.target.value }))}
                 rows={2}
                 maxLength={500}
-                placeholder="Précisez le motif si la preuve n’est pas valide…"
+                placeholder="Précisez le motif si le paiement n’est pas confirmé…"
                 className="w-full resize-y rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs text-slate-800 outline-none focus:border-brand-500"
               />
               <div className="mt-3 flex flex-wrap justify-end gap-2">
