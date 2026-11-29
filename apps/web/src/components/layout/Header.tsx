@@ -160,7 +160,7 @@ export function Header({ onFocusSearch }: { onFocusSearch?: () => void }) {
                   type="button"
                   aria-label="Fermer le menu"
                   className="fixed inset-0 z-40 cursor-default"
-                  onClick={() => setMenuOpen(false)}
+                  onClick={() => setOpenPanel(null)}
                 />
               )}
               {openPanel === 'account' && (
@@ -174,14 +174,14 @@ export function Header({ onFocusSearch }: { onFocusSearch?: () => void }) {
                   </div>
                   <button
                     type="button"
-                    onClick={() => { setMenuOpen(false); void navigate({ to: '/profil' }) }}
+                    onClick={() => { setOpenPanel(null); void navigate({ to: '/profil' }) }}
                     className="mt-1 flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-muted hover:bg-brand-50 hover:text-brand-800"
                   >
                     <UserRound className="h-4 w-4" /> Mon profil
                   </button>
                   <button
                     type="button"
-                    onClick={() => { setMenuOpen(false); void navigate(user.store ? { to: '/tableau-de-bord', search: { section: 'orders' } } : { to: '/commandes' }) }}
+                    onClick={() => { setOpenPanel(null); void navigate(user.store ? { to: '/tableau-de-bord', search: { section: 'orders' } } : { to: '/commandes' }) }}
                     className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-muted hover:bg-brand-50 hover:text-brand-800"
                   >
                     <Package className="h-4 w-4" /> {user.store ? 'Mes commandes vendeur' : 'Mes commandes'}
@@ -189,14 +189,14 @@ export function Header({ onFocusSearch }: { onFocusSearch?: () => void }) {
 
                   <button
                     type="button"
-                    onClick={() => { setMenuOpen(false); void navigate(user.store ? { to: '/tableau-de-bord' } : { to: '/espace-client' }) }}
+                    onClick={() => { setOpenPanel(null); void navigate(user.store ? { to: '/tableau-de-bord' } : { to: '/espace-client' }) }}
                     className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-muted hover:bg-brand-50 hover:text-brand-800"
                   >
                     <LayoutDashboard className="h-4 w-4" /> {user.store ? 'Mon espace vendeur' : 'Mon espace client'}
                   </button>
                   <a
                     href="/favoris"
-                    onClick={() => setMenuOpen(false)}
+                    onClick={() => setOpenPanel(null)}
                     className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-muted hover:bg-brand-50 hover:text-brand-800"
                   >
                     <Heart className="h-4 w-4" /> Mes favoris
@@ -205,14 +205,14 @@ export function Header({ onFocusSearch }: { onFocusSearch?: () => void }) {
                     <>
                       <button
                         type="button"
-                        onClick={() => { setMenuOpen(false); void navigate({ to: '/tableau-de-bord' }) }}
+                        onClick={() => { setOpenPanel(null); void navigate({ to: '/tableau-de-bord' }) }}
                         className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-muted hover:bg-brand-50 hover:text-brand-800"
                       >
                         <LayoutDashboard className="h-4 w-4" /> Tableau de bord
                       </button>
                       <button
                         type="button"
-                        onClick={() => { setMenuOpen(false); void navigate({ to: '/publier', search: { kind: 'product' } }) }}
+                        onClick={() => { setOpenPanel(null); void navigate({ to: '/publier', search: { kind: 'product' } }) }}
                         className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-muted hover:bg-brand-50 hover:text-brand-800"
                       >
                         <Plus className="h-4 w-4" /> Publier une annonce
@@ -220,7 +220,7 @@ export function Header({ onFocusSearch }: { onFocusSearch?: () => void }) {
                       <button
                         type="button"
                         onClick={() => {
-                          setMenuOpen(false)
+                          setOpenPanel(null)
                           if (user.store) void navigate({ to: '/boutique/$slug', params: { slug: user.store.slug } })
                         }}
                         className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-muted hover:bg-brand-50 hover:text-brand-800"
@@ -232,7 +232,7 @@ export function Header({ onFocusSearch }: { onFocusSearch?: () => void }) {
                   {user.role === 'ADMIN' && (
                     <button
                       type="button"
-                      onClick={() => { setMenuOpen(false); void navigate({ to: '/admin' }) }}
+                      onClick={() => { setOpenPanel(null); void navigate({ to: '/admin' }) }}
                       className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-muted hover:bg-brand-50 hover:text-brand-800"
                     >
                       <ShieldCheck className="h-4 w-4" /> Administration
@@ -240,7 +240,7 @@ export function Header({ onFocusSearch }: { onFocusSearch?: () => void }) {
                   )}
                   <button
                     type="button"
-                    onClick={() => { setMenuOpen(false); void navigate({ to: '/profil' }) }}
+                    onClick={() => { setOpenPanel(null); void navigate({ to: '/profil' }) }}
                     className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-muted hover:bg-brand-50 hover:text-brand-800 lg:hidden"
                   >
                     <LayoutDashboard className="h-4 w-4" /> Mon espace
