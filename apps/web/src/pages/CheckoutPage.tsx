@@ -148,6 +148,40 @@ export default function CheckoutPage() {
         description: `Référence ${reference} — le vendeur reçoit une notification et peut gérer la commande depuis son espace.`,
       })
 
+      // Ouvre WhatsApp pour chaque vendeur avec le détail de sa sous-commande.
+      // Le lien wa.me utilise le numéro du compte vendeur : le numéro business 2iE Market
+      // ne peut pas être défini comme expéditeur avec une simple redirection.
+      const sellerOrders = (result?.group?.orders ?? []).filter(
+        (order) => typeof order.merchant?.phone === 'string' && order.merchant.phone.trim(),
+      )
+      const whatsappLinks = sellerOrders.map((order) => {
+        const phone = (order.merchant.phone ?? '').replace(/\\D/g, '')
+        const orderUrl = new URL('/tableau-de-bord', window.location.origin)
+        orderUrl.searchParams.set('section', 'orders')
+        orderUrl.searchParams.set('orderId', order.id)
+        const itemLines = order.items.map((item) => `• ${item.quantity} × ${item.title}`).join('\\n')
+        const message = [
+          'Bonjour ! Vous avez reçu une nouvelle commande sur 2iE Market.',
+          `Commande : ${order.orderNumber}`,
+          `Boutique : ${order.merchant.name}`,
+          itemLines,
+          `Total : ${formatPrice(order.totalCents)}`,
+          '',
+          'Ouvrez ce lien pour consulter et accepter la commande :',
+          orderUrl.toString(),
+        ].filter(Boolean).join('\\n')
+        return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`
+      })
+
+      // Une commande peut être répartie entre plusieurs vendeurs.
+      // Chaque conversation est ouverte séparément ; si le navigateur bloque les fenêtres,
+      // les notifications internes restent disponibles dans l'espace vendeur.
+      if (whatsappLinks.length === 1) {
+        window.open(whatsappLinks[0], '_blank', 'noopener,noreferrer')
+      } else if (whatsappLinks.length > 1) {
+        whatsappLinks.forEach((url) => window.open(url, '_blank', 'noopener,noreferrer'))
+      }
+
       // La mise à jour du panier est secondaire : elle ne doit pas empêcher l'accès au suivi.
       await refresh().catch(() => undefined)
       await navigate({ to: '/panier' })
@@ -209,7 +243,7 @@ export default function CheckoutPage() {
           <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-accent-600">Dernière étape</p>
           <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-brand-900">Confirmer la commande</h1>
           <p className="mt-2 max-w-2xl text-sm text-ink-muted">
-            Vérifiez vos coordonnées et le détail par boutique. Votre commande est confirmée automatiquement et chaque vendeur reçoit une notification.
+            Vérifiez vos coordonnées et le détail par boutique. Votre commande est enregistrée automatiquement. WhatsApp s’ouvre pour vous permettre d’envoyer le récapitulatif à chaque vendeur.
           </p>
         </div>
 
@@ -449,7 +483,7 @@ export default function CheckoutPage() {
                 Confirmer la commande
               </Button>
               <p className="mt-3 text-center text-[11px] leading-relaxed text-ink-muted">
-                Votre commande est confirmée automatiquement. Chaque vendeur reçoit une notification et peut l'annuler à tout moment depuis son espace.
+                Après confirmation, WhatsApp s’ouvrira avec un message prêt à envoyer à chaque vendeur. Vous devrez appuyer sur Envoyer dans WhatsApp.
               </p>
             </Card>
           </aside>
