@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { ArrowRight, MapPin, Store } from 'lucide-react'
 import { assetUrl } from '../../lib/auth'
-import type { Listing, StoreSummary } from '../../lib/market'
+import type { Listing } from '../../lib/market'
 
 function imageFor(listing: Listing) {
   return assetUrl(listing.photos[0]?.url ?? listing.photos[0]?.thumbUrl)
