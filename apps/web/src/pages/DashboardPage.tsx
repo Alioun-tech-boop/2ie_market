@@ -548,7 +548,7 @@ export default function DashboardPage() {
                             Bât. {order.client.buildingNumber ?? '—'} · Chambre {order.client.roomNumber ?? '—'} · Étage {order.client.floor ?? '—'}
                           </p>
                         )}
-                        {order.client.locationRef && <p className="flex items-center gap-1 text-[11px] text-ink-muted"><MapPin className="h-3 w-3" /> {order.client.locationRef}</p>}
+                        {order.client.locationRef && <p className="flex items-center gap-1 text-sm font-semibold text-ink-muted"><MapPin className="h-3 w-3" /> {order.client.locationRef}</p>}
                         {order.meetingPointLabel && <p className="mt-2 text-sm font-bold text-ink">RDV : {order.meetingPointLabel}</p>}
                         {order.clientNote && <p className="mt-3 rounded-xl bg-amber-100 px-3 py-2.5 text-sm leading-relaxed text-amber-900"><span className="font-bold">Instructions :</span> {order.clientNote}</p>}
                       </div>
