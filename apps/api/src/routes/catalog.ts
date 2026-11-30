@@ -154,25 +154,24 @@ export async function catalogRoutes(app: FastifyInstance) {
 
     const where: Prisma.ListingWhereInput = {
       status: 'PUBLISHED',
-      OR: establishmentId
-        ? [{ visibility: 'ALL' }, { visibility: 'ESTABLISHMENT', store: { establishmentId } }]
-        : [{ visibility: 'ALL' }],
+      AND: [
+        establishmentId
+          ? { OR: [{ visibility: 'ALL' }, { visibility: 'ESTABLISHMENT', store: { establishmentId } }] }
+          : { visibility: 'ALL' },
+        ...(q ? [{
+          OR: [
+            { title: { contains: q, mode: 'insensitive' as const } },
+            { description: { contains: q, mode: 'insensitive' as const } },
+            { store: { name: { contains: q, mode: 'insensitive' as const } } },
+          ],
+        }] : []),
+      ],
       store: {
         isActive: true,
         approvalStatus: 'APPROVED',
         owner: { is: { status: 'ACTIVE' } },
         ...(site ? { location: { is: { site } } } : {}),
-        ...(establishmentId ? { establishmentId } : {}),
       },
-      ...(q
-        ? {
-            OR: [
-              { title: { contains: q, mode: 'insensitive' as const } },
-              { description: { contains: q, mode: 'insensitive' as const } },
-              { store: { name: { contains: q, mode: 'insensitive' as const } } },
-            ],
-          }
-        : {}),
       ...(category ? { category: { is: { slug: category } } } : {}),
       ...(type
         ? {
