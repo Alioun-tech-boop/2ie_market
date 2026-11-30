@@ -94,7 +94,7 @@ export async function merchantRoutes(app: FastifyInstance) {
     const { status } = dashboardQuery.parse(request.query ?? {})
     const store = await prisma.store.findUnique({
       where: { ownerId: request.user!.id },
-      select: { id: true },
+      select: { id: true, establishmentId: true },
     })
     if (!store) throw new HttpError(404, 'STORE_NOT_FOUND', 'Boutique introuvable.')
 
@@ -185,6 +185,9 @@ export async function merchantRoutes(app: FastifyInstance) {
       options: parseJsonField(fields.options, []),
     })
     await assertCategory(data.categoryId)
+    if (data.visibility === 'ESTABLISHMENT' && !store.establishmentId) {
+      throw new HttpError(400, 'ESTABLISHMENT_VISIBILITY_UNAVAILABLE', 'Un compte non étudiant ne peut publier que pour tous.')
+    }
 
     const optimized = await Promise.all(
       files.map(async (file, index) => ({
@@ -199,6 +202,9 @@ export async function merchantRoutes(app: FastifyInstance) {
         storeId: store.id,
         categoryId: data.categoryId,
         type: data.type,
+        visibility: data.visibility,
+        deliveryEnabled: data.deliveryEnabled,
+        deliveryFeeCents: data.deliveryEnabled ? data.deliveryFeeCents ?? 0 : null,
         title: data.title,
         slug: slugifyListing(data.title),
         description: data.description,
@@ -234,6 +240,10 @@ export async function merchantRoutes(app: FastifyInstance) {
     const { id } = idParam.parse(request.params)
     const current = await ownedListing(request.user!.id, id)
     const data = updateListingSchema.parse(request.body)
+    if (data.visibility === 'ESTABLISHMENT') {
+      const owner = await prisma.user.findUnique({ where: { id: request.user!.id }, select: { establishmentId: true } })
+      if (!owner?.establishmentId) throw new HttpError(400, 'ESTABLISHMENT_VISIBILITY_UNAVAILABLE', 'Un compte non étudiant ne peut publier que pour tous.')
+    }
 
     // Une annonce conservée dans une catégorie archivée reste modifiable tant
     // que le commerçant ne la déplace pas vers une autre catégorie.
