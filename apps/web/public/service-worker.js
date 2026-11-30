@@ -1,4 +1,4 @@
-const FALLBACK_ICON = '/favicon.ico'
+const FALLBACK_ICON = '/studify-icon.svg'
 
 self.addEventListener('push', (event) => {
   let payload = {}
