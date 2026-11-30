@@ -220,7 +220,7 @@ function toAdminUserDetail(user: AdminUserRecord, listingCount: number, reportsR
           name: user.store.name,
           slug: user.store.slug,
           isActive: user.store.isActive,
-          site: user.store.location.site,
+          site: user.store.location?.site ?? null,
           createdAt: user.store.createdAt.toISOString(),
         }
       : null,
@@ -246,7 +246,7 @@ function toAdminListing(listing: AdminListingRecord) {
       name: listing.store.name,
       slug: listing.store.slug,
       isActive: listing.store.isActive,
-      site: listing.store.location.site,
+      site: listing.store.location?.site ?? null,
     },
     photo: photo ? { url: photo.url, thumbUrl: photo.thumbUrl ?? photo.url } : null,
     reports: listing._count.reports,
@@ -277,7 +277,7 @@ function toAdminOrderGroup(group: AdminOrderGroupRecord) {
         id: order.store.id,
         name: order.store.name,
         slug: order.store.slug,
-        site: order.store.location.site,
+        site: order.store.location?.site ?? null,
       },
     })),
   }
