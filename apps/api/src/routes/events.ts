@@ -54,12 +54,17 @@ async function canViewEvent(event: { visibility: 'PUBLIC' | 'ESTABLISHMENT'; est
 
 async function representativeFor(userId: string) {
   return prisma.establishment.findFirst({
-    where: { representativeUserId: userId, isActive: true },
+    where: { representativeUserId: userId, isActive: true, users: { some: { id: userId, status: 'ACTIVE' } } },
     select: { id: true, name: true },
   })
 }
 
 export async function eventRoutes(app: FastifyInstance) {
+  app.get('/me/event-representation', { preHandler: authenticate }, async (request) => {
+    const establishment = await representativeFor(request.user!.id)
+    return { establishment }
+  })
+
   // Public events are visible to everyone; school-only events require membership.
   app.get('/events', async (request) => {
     const userId = await optionalUserId(request)
