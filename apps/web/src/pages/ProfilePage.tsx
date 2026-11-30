@@ -76,7 +76,7 @@ export default function ProfilePage() {
       setFirstName(next.firstName)
       setLastName(next.lastName)
       setPhone(next.phone)
-      setLocation(next.location)
+      if (next.location) setLocation(next.location)
       if (next.store) {
         setStoreName(next.store.name)
         setDescription(next.store.description)
@@ -179,7 +179,7 @@ export default function ProfilePage() {
         {user.role === 'MERCHANT' && user.store?.approvalStatus === 'APPROVED' && <MerchantSubscriptionCard />}
 
         <div className="flex gap-1 overflow-x-auto rounded-2xl border border-line bg-white p-1.5 scrollbar-none">
-          {tabs.filter((item) => !item.merchantOnly || (user.role === 'MERCHANT' && user.store?.approvalStatus === 'APPROVED')).map((item) => {
+          {tabs.filter((item) => (item.id !== 'localisation' || Boolean(user.location)) && (!item.merchantOnly || (user.role === 'MERCHANT' && user.store?.approvalStatus === 'APPROVED'))).map((item) => {
             const Icon = item.icon
             return (
               <button
