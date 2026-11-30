@@ -515,11 +515,11 @@ export default function DashboardPage() {
             <>
               <div className="grid gap-4 lg:grid-cols-2">
                 {data.orders.map((order) => (
-                  <article id={`merchant-order-${order.id}`} key={order.id} className={cn('rounded-2xl border bg-white p-5 shadow-soft transition-colors', highlightedOrderId === order.id ? 'border-brand-500 ring-2 ring-brand-200' : 'border-line')}>
+                  <article id={`merchant-order-${order.id}`} key={order.id} className={cn('rounded-2xl border bg-white p-5 shadow-soft transition-all duration-300 sm:p-6', highlightedOrderId === order.id ? 'border-brand-500 ring-4 ring-brand-200 shadow-lift' : 'border-line')}>
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <p className="text-sm font-bold text-ink">{order.orderNumber}</p>
-                        <p className="mt-0.5 text-xs text-ink-muted">
+                        <p className="text-base font-extrabold tracking-tight text-ink sm:text-lg">{order.orderNumber}</p>
+                        <p className="mt-1 text-sm font-medium text-ink-muted">
                           {new Date(order.createdAt).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })}
                           {order.groupReference && ` · ${order.groupReference}`}
                         </p>
@@ -527,34 +527,35 @@ export default function DashboardPage() {
                       <Badge tone={orderStatusTones[order.status]} dot>{orderStatusLabels[order.status]}</Badge>
                     </div>
 
-                    <div className="mt-4 space-y-2 rounded-xl bg-canvas p-3">
+                    <div className="mt-4 space-y-3 rounded-2xl border border-line bg-canvas p-4 sm:p-5">
                       {order.items.map((item, index) => (
-                        <div key={index} className="flex items-start justify-between gap-3 text-xs">
-                          <span className="text-ink-muted">{item.quantity} × {item.title}</span>
-                          <span className="font-semibold text-ink">{formatPrice(item.lineTotalCents)}</span>
+                        <div key={index} className="flex items-start justify-between gap-3 text-sm sm:text-base">
+                          <span className="min-w-0 font-semibold leading-relaxed text-ink">{item.quantity} × {item.title}</span>
+                          <span className="shrink-0 font-bold text-ink">{formatPrice(item.lineTotalCents)}</span>
                         </div>
                       ))}
-                      <div className="flex justify-between border-t border-line pt-2 text-sm font-bold text-brand-900"><span>Total</span><span>{formatPrice(order.totalCents)}</span></div>
+                      <div className="flex justify-between border-t-2 border-line pt-3 text-base font-extrabold text-brand-900 sm:text-lg"><span>Total</span><span>{formatPrice(order.totalCents)}</span></div>
                     </div>
 
-                    <div className="mt-4 flex items-center justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="truncate text-xs font-bold text-ink">{order.client.name}</p>
-                        <p className="mt-0.5 text-[11px] text-ink-muted">Tél. : {order.client.phone}</p>
-                        <p className="mt-0.5 text-[11px] text-ink-muted">{siteLabel(order.client.site)}</p>
+                    <div className="mt-4 rounded-2xl border-2 border-brand-100 bg-brand-50/70 p-4 sm:p-5">
+                      <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-brand-800"><UserRound className="h-4 w-4" /> Identité du client</div>
+                      <div className="mt-2 min-w-0">
+                        <p className="break-words text-lg font-extrabold leading-tight text-slate-950 sm:text-xl">{order.client.name}</p>
+                        <p className="mt-2 text-base font-bold text-brand-900">Tél. : {order.client.phone || 'Non renseigné'}</p>
+                        <p className="mt-1 text-sm font-semibold text-ink-muted">{siteLabel(order.client.site)}</p>
                         {(order.client.buildingNumber || order.client.roomNumber || order.client.floor !== undefined) && (
-                          <p className="mt-0.5 text-[11px] text-ink-muted">
+                          <p className="mt-2 text-sm font-semibold text-ink-muted">
                             Bât. {order.client.buildingNumber ?? '—'} · Chambre {order.client.roomNumber ?? '—'} · Étage {order.client.floor ?? '—'}
                           </p>
                         )}
-                        {order.client.locationRef && <p className="flex items-center gap-1 text-[11px] text-ink-muted"><MapPin className="h-3 w-3" /> {order.client.locationRef}</p>}
-                        {order.meetingPointLabel && <p className="mt-0.5 text-[11px] text-ink-muted">RDV : {order.meetingPointLabel}</p>}
-                        {order.clientNote && <p className="mt-2 rounded-lg bg-accent-50 px-2 py-1.5 text-[11px] leading-relaxed text-accent-700"><span className="font-bold">Instructions :</span> {order.clientNote}</p>}
+                        {order.client.locationRef && <p className="flex items-center gap-1 text-sm font-semibold text-ink-muted"><MapPin className="h-3 w-3" /> {order.client.locationRef}</p>}
+                        {order.meetingPointLabel && <p className="mt-2 text-sm font-bold text-ink">RDV : {order.meetingPointLabel}</p>}
+                        {order.clientNote && <p className="mt-3 rounded-xl bg-amber-100 px-3 py-2.5 text-sm leading-relaxed text-amber-900"><span className="font-bold">Instructions :</span> {order.clientNote}</p>}
                       </div>
                     </div>
 
-                    <div className="mt-4 border-t border-line pt-3">
-                      <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-ink-soft">Faire évoluer la commande</p>
+                    <div className="mt-4 border-t border-line pt-4">
+                      <p className="mb-3 text-xs font-extrabold uppercase tracking-wide text-ink-soft">Faire évoluer la commande</p>
                       {nextStatuses(order.status).length === 0 ? (
                         <p className="text-[11px] text-ink-muted">Statut final : {orderStatusLabels[order.status]}. Aucune autre étape disponible.</p>
                       ) : (

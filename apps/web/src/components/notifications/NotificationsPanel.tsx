@@ -6,6 +6,7 @@ import {
   CreditCard,
   CheckCheck,
   CheckCircle2,
+  BellRing,
   Clock3,
   ShoppingBag,
   type LucideIcon,
@@ -44,22 +45,22 @@ function NotificationRow({ item }: { item: NotificationDto }) {
       onClick={() => {
         if (!item.read) void markRead(item.id)
       }}
-      className={`flex gap-3 rounded-xl border p-3 transition-colors ${
+      className={`flex gap-3 rounded-2xl border p-4 transition-colors ${
         item.read
           ? 'border-line bg-white hover:bg-brand-50/50'
-          : 'border-brand-100 bg-brand-50/60 hover:bg-brand-50'
+          : 'border-brand-300 bg-brand-50 shadow-sm ring-1 ring-brand-100 hover:bg-brand-100'
       }`}
     >
-      <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-brand-700 ring-1 ring-inset ring-brand-100">
+      <span className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-brand-700 ring-1 ring-inset ring-brand-100">
         <Icon className="h-4 w-4" aria-hidden="true" />
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-bold text-ink">{item.title}</span>
+          <span className="text-base font-extrabold text-ink">{item.title}</span>
           {!item.read && <span className="h-2 w-2 rounded-full bg-accent-500" aria-label="Non lue" />}
         </span>
-        <span className="mt-1 block text-xs leading-relaxed text-ink-muted">{item.message}</span>
-        <span className="mt-2 inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-ink-soft">
+        <span className="mt-1 block text-sm leading-relaxed text-ink-muted">{item.message}</span>
+        <span className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide text-ink-soft">
           <Clock3 className="h-3 w-3" aria-hidden="true" />
           {dateFormatter.format(new Date(item.createdAt))}
         </span>
@@ -69,18 +70,25 @@ function NotificationRow({ item }: { item: NotificationDto }) {
 }
 
 export function NotificationsPanel({ limit = 8 }: { limit?: number }) {
-  const { notifications, unreadCount, loading, markAllRead } = useNotifications()
+  const { notifications, unreadCount, loading, markAllRead, notificationPermission, requestNotificationPermission } = useNotifications()
   const visible = notifications.slice(0, limit)
 
   return (
     <section className="rounded-2xl border border-line bg-white p-5 shadow-card">
-      <header className="mb-4 flex items-center justify-between gap-3">
+      <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-bold text-ink">Notifications</h2>
           <p className="mt-1 text-xs text-ink-muted">
             {unreadCount > 0 ? `${unreadCount} non lue${unreadCount > 1 ? 's' : ''}` : 'Tout est à jour'}
           </p>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+        {notificationPermission !== 'granted' && notificationPermission !== 'unsupported' && (
+          <button type="button" onClick={() => void requestNotificationPermission()} className="inline-flex items-center gap-1.5 rounded-xl border border-accent-200 bg-accent-50 px-3 py-2 text-xs font-extrabold text-accent-800 hover:bg-accent-100">
+            <BellRing className="h-4 w-4" /> Activer les alertes
+          </button>
+        )}
+        {notificationPermission === 'granted' && <span className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-700"><CheckCircle2 className="h-4 w-4" /> Alertes système actives</span>}
         {unreadCount > 0 && (
           <button
             type="button"
@@ -91,6 +99,7 @@ export function NotificationsPanel({ limit = 8 }: { limit?: number }) {
             Tout marquer
           </button>
         )}
+        </div>
       </header>
 
       {loading ? (

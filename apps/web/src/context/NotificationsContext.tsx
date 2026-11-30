@@ -19,6 +19,8 @@ interface NotificationsContextValue {
   refresh: () => Promise<void>
   markRead: (id: string) => Promise<void>
   markAllRead: () => Promise<void>
+  notificationPermission: NotificationPermission | 'unsupported'
+  requestNotificationPermission: () => Promise<void>
 }
 
 const NotificationsContext = createContext<NotificationsContextValue | null>(null)
@@ -32,6 +34,8 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   const seenIds = useRef(new Set<string>())
   const requestVersion = useRef(0)
   const audioContext = useRef<AudioContext | null>(null)
+  const initialized = useRef(false)
+  const [notificationPermission, setNotificationPermission] = useState<NotificationPermission | 'unsupported'>(() => typeof window !== 'undefined' && 'Notification' in window ? window.Notification.permission : 'unsupported')
 
   useEffect(() => {
     const unlock = () => {
@@ -67,28 +71,67 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     } catch { /* Son facultatif. */ }
   }, [])
 
+
+  const announceNotification = useCallback((incoming: NotificationDto) => {
+    const urgent = incoming.type === 'NEW_ORDER' || incoming.type === 'ORDER_PLACED' || incoming.type === 'ORDER_STATUS'
+    playOrderAlert()
+    try { if ('vibrate' in navigator) navigator.vibrate(urgent ? [180, 90, 180, 90, 320] : [120, 70, 120]) } catch { /* Vibration facultative. */ }
+    showToast({
+      title: urgent ? '🔔 ' + incoming.title.toUpperCase() : incoming.title,
+      description: incoming.message,
+      tone: urgent ? 'urgent' : 'info',
+      duration: urgent ? 20000 : 9000,
+      href: incoming.href,
+      urgent,
+    })
+    try {
+      if ('Notification' in window && window.Notification.permission === 'granted') {
+        const browserAlert = new window.Notification(incoming.title, { body: incoming.message, tag: '2ie-market-' + incoming.id, requireInteraction: urgent })
+        browserAlert.onclick = () => {
+          window.focus()
+          window.location.assign(incoming.href)
+          browserAlert.close()
+        }
+      }
+    } catch { /* Dépend des autorisations de l'appareil. */ }
+  }, [playOrderAlert, showToast])
+
+  const requestNotificationPermission = useCallback(async () => {
+    if (!('Notification' in window)) { setNotificationPermission('unsupported'); return }
+    try {
+      const permission = await window.Notification.requestPermission()
+      setNotificationPermission(permission)
+      if (permission === 'granted') showToast({ title: 'Alertes activées', description: 'Les alertes système de 2iE Market sont autorisées sur cet appareil.', tone: 'success' })
+    } catch { setNotificationPermission(window.Notification.permission) }
+  }, [showToast])
+
   const refresh = useCallback(async () => {
     const version = ++requestVersion.current
     if (status !== 'authenticated') {
       setNotifications([])
       seenIds.current.clear()
+      initialized.current = false
       setUnreadCount(0)
       setLoading(false)
       return
     }
-    setLoading(true)
+    if (!initialized.current) setLoading(true)
     try {
       const data = await notificationsApi.list()
       if (version !== requestVersion.current) return
+      if (initialized.current) {
+        data.notifications.filter((item) => !seenIds.current.has(item.id)).reverse().forEach(announceNotification)
+      }
       setNotifications(data.notifications)
       seenIds.current = new Set(data.notifications.map((item) => item.id))
+      initialized.current = true
       setUnreadCount(data.unreadCount)
     } catch {
       // Une perte réseau ne doit jamais casser la navigation.
     } finally {
       if (version === requestVersion.current) setLoading(false)
     }
-  }, [status])
+  }, [status, announceNotification])
 
   useEffect(() => {
     if (status !== 'authenticated') {
@@ -113,12 +156,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         seenIds.current.add(incoming.id)
         setNotifications((current) => [incoming, ...current].slice(0, 50))
         if (!incoming.read) setUnreadCount((count) => count + 1)
-        if (incoming.type === 'NEW_ORDER') {
-          playOrderAlert()
-          showToast({ title: `🔔 NOUVELLE COMMANDE · ${incoming.title}`, description: incoming.message, tone: 'success', duration: 12000 })
-        } else if (incoming.type !== 'ORDER_PLACED') {
-          showToast({ title: incoming.title, description: incoming.message, tone: 'info' })
-        }
+        announceNotification(incoming)
       } catch {
         // Message SSE ignoré s'il est mal formé.
       }
@@ -135,15 +173,18 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     source.addEventListener('notification', onNotification as EventListener)
     source.addEventListener('ready', onReady as EventListener)
     // Relecture périodique : filet de sécurité si le flux SSE est coupé par un proxy.
-    const fallback = window.setInterval(() => void refresh(), 90_000)
+    const fallback = window.setInterval(() => { if (document.visibilityState === 'visible') void refresh() }, 15_000)
+    const onVisible = () => { if (document.visibilityState === 'visible') void refresh() }
+    document.addEventListener('visibilitychange', onVisible)
 
     return () => {
       source.removeEventListener('notification', onNotification as EventListener)
       source.removeEventListener('ready', onReady as EventListener)
       source.close()
       window.clearInterval(fallback)
+      document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [status, refresh, showToast, playOrderAlert])
+  }, [status, refresh, announceNotification])
 
   const markRead = useCallback(async (id: string) => {
     try {
@@ -169,8 +210,8 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo(
-    () => ({ notifications, unreadCount, loading, refresh, markRead, markAllRead }),
-    [notifications, unreadCount, loading, refresh, markRead, markAllRead],
+    () => ({ notifications, unreadCount, loading, refresh, markRead, markAllRead, notificationPermission, requestNotificationPermission }),
+    [notifications, unreadCount, loading, refresh, markRead, markAllRead, notificationPermission, requestNotificationPermission],
   )
 
   return <NotificationsContext.Provider value={value}>{children}</NotificationsContext.Provider>
