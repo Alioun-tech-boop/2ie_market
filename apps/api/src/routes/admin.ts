@@ -85,7 +85,8 @@ const adminWriteGuard = {
 
 const adminUserInclude = {
   location: true,
-  store: { include: { location: true } },
+  establishment: true,
+  store: { include: { location: true, establishment: true } },
   _count: {
     select: { orders: true, orderGroups: true, reviews: true, favorites: true, reports: true },
   },
