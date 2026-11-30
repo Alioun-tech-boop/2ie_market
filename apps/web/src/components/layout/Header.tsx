@@ -28,11 +28,14 @@ export function Header({ onFocusSearch }: { onFocusSearch?: () => void }) {
   }, [])
 
   useEffect(() => {
-    setSelectedEstablishmentId(user?.establishment?.id ?? 'ALL')
+    const initial = user?.establishment?.id ?? (typeof window !== 'undefined' ? window.localStorage.getItem('studify-establishment-id') : null) ?? 'ALL'
+    setSelectedEstablishmentId(initial)
+    if (typeof window !== 'undefined') window.localStorage.setItem('studify-establishment-id', initial)
   }, [user?.establishment?.id])
 
   function chooseEstablishment(id: string) {
     setSelectedEstablishmentId(id)
+    if (typeof window !== 'undefined') window.localStorage.setItem('studify-establishment-id', id)
     setOpenPanel(null)
     setEstablishmentQuery('')
     void navigate({ to: '/recherche', search: (previous) => ({ ...previous, establishmentId: id === 'ALL' ? '' : id, page: 1 }) })
