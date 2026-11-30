@@ -27,8 +27,7 @@ export function Footer({ onInfo }: { onInfo: (message: string) => void }) {
           <div>
             <Logo />
             <p className="mt-5 max-w-sm text-sm leading-relaxed text-ink-muted">
-              La marketplace de la communauté 2iE. Achetez, vendez et échangez entre étudiants,
-              simplement et en toute confiance.
+              La marketplace des établissements d’enseignement supérieur du Burkina Faso. Achetez, vendez et échangez entre étudiants et communautés, simplement et en toute confiance.
             </p>
             <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
               <SiteChip site="KAMBOINSIN" />
@@ -66,7 +65,7 @@ export function Footer({ onInfo }: { onInfo: (message: string) => void }) {
         </div>
 
         <div className="mt-12 flex flex-col gap-3 border-t border-line pt-6 text-xs text-ink-soft sm:flex-row sm:items-center sm:justify-between">
-          <p>© 2026 {platform.name}. Conçu pour la communauté de l'école.</p>
+          <p>© 2026 {platform.name}. La marketplace de votre communauté.</p>
           <p>Aucun paiement en ligne — remise en main propre ou point de rendez-vous.</p>
         </div>
       </div>
