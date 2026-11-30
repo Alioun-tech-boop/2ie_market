@@ -26,7 +26,7 @@ export default function RegisterPage() {
 
   const [role, setRole] = useState<'CLIENT' | 'MERCHANT'>('CLIENT')
   const [isStudent, setIsStudent] = useState(true)
-  const [establishmentId, setEstablishmentId] = useState(TWO_IE_ESTABLISHMENT_ID)
+  const [establishmentId, setEstablishmentId] = useState<string>(TWO_IE_ESTABLISHMENT_ID)
   const [establishments, setEstablishments] = useState<Establishment[]>([])
   const [establishmentSearch, setEstablishmentSearch] = useState('Institut International d’Ingénierie de l’Eau et de l’Environnement (2iE)')
   const [establishmentMenuOpen, setEstablishmentMenuOpen] = useState(false)
