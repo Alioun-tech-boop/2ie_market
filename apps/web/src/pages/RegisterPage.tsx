@@ -51,7 +51,7 @@ export default function RegisterPage() {
   const errorOf = (field: string) => fieldErrors[field]?.[0]
   const selectedEstablishment = establishments.find((item) => item.id === establishmentId)
   const is2ie = isStudent && establishmentId === DEFAULT_ESTABLISHMENT_ID
-  const filteredEstablishments = establishments.filter((item) => (item.name + ' ' + (item.acronym ?? '') + ' ' + (item.city ?? '')).toLowerCase().includes(establishmentSearch.toLowerCase())).slice(0, 30)
+  const filteredEstablishments = establishments.filter((item) => (item.name + ' ' + (item.acronym ?? '') + ' ' + (item.city ?? '')).toLowerCase().includes(establishmentSearch.toLowerCase()))
 
   useEffect(() => {
     let active = true
