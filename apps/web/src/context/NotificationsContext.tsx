@@ -20,10 +20,20 @@ interface NotificationsContextValue {
   markRead: (id: string) => Promise<void>
   markAllRead: () => Promise<void>
   notificationPermission: NotificationPermission | 'unsupported'
-  enableSystemNotifications: () => Promise<NotificationPermission | 'unsupported'>
+  pushSupported: boolean
+  pushEnabled: boolean
+  enablePushNotifications: () => Promise<NotificationPermission | 'unsupported'>
+  disablePushNotifications: () => Promise<void>
 }
 
 const NotificationsContext = createContext<NotificationsContextValue | null>(null)
+
+function decodeVapidKey(value: string): Uint8Array {
+  const normalized = value.replace(/-/g, '+').replace(/_/g, '/')
+  const padded = normalized + '='.repeat((4 - normalized.length % 4) % 4)
+  const raw = window.atob(padded)
+  return Uint8Array.from(raw, (character) => character.charCodeAt(0))
+}
 
 export function NotificationsProvider({ children }: { children: ReactNode }) {
   const { status } = useAuth()
@@ -34,6 +44,8 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermission | 'unsupported'>(() =>
     typeof window !== 'undefined' && 'Notification' in window ? window.Notification.permission : 'unsupported',
   )
+  const [pushSupported] = useState(() => typeof window !== 'undefined' && window.isSecureContext && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window)
+  const [pushEnabled, setPushEnabled] = useState(false)
   const seenIds = useRef(new Set<string>())
   const requestVersion = useRef(0)
   const audioContext = useRef<AudioContext | null>(null)
@@ -53,15 +65,65 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     return () => { window.removeEventListener('pointerdown', unlock); window.removeEventListener('keydown', unlock) }
   }, [])
 
-  const enableSystemNotifications = useCallback(async (): Promise<NotificationPermission | 'unsupported'> => {
-    if (typeof window === 'undefined' || !('Notification' in window)) {
+  const enablePushNotifications = useCallback(async (): Promise<NotificationPermission | 'unsupported'> => {
+    if (!pushSupported) {
       setNotificationPermission('unsupported')
       return 'unsupported'
     }
     const permission = await window.Notification.requestPermission()
     setNotificationPermission(permission)
+    if (permission !== 'granted') return permission
+
+    const registration = await navigator.serviceWorker.register('/service-worker.js')
+    await navigator.serviceWorker.ready
+    const { publicKey } = await notificationsApi.pushPublicKey()
+    const existing = await registration.pushManager.getSubscription()
+    const subscription = existing ?? await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: decodeVapidKey(publicKey) as BufferSource,
+    })
+    await notificationsApi.subscribePush(subscription.toJSON())
+    setPushEnabled(true)
     return permission
-  }, [])
+  }, [pushSupported])
+
+  const disablePushNotifications = useCallback(async () => {
+    if (!pushSupported) return
+    const registration = await navigator.serviceWorker.getRegistration('/')
+    const subscription = await registration?.pushManager.getSubscription()
+    if (subscription) {
+      await notificationsApi.unsubscribePush(subscription.endpoint)
+      await subscription.unsubscribe()
+    }
+    setPushEnabled(false)
+  }, [pushSupported])
+
+  useEffect(() => {
+    if (!pushSupported || status !== 'authenticated' || notificationPermission !== 'granted') return
+    let active = true
+    void navigator.serviceWorker.register('/service-worker.js')
+      .then((registration) => registration.pushManager.getSubscription())
+      .then(async (subscription) => {
+        if (!active || !subscription) return
+        try {
+          await notificationsApi.subscribePush(subscription.toJSON())
+          if (active) setPushEnabled(true)
+        } catch {
+          if (active) setPushEnabled(false)
+        }
+      })
+      .catch(() => { if (active) setPushEnabled(false) })
+    return () => { active = false }
+  }, [pushSupported, status, notificationPermission])
+
+  useEffect(() => {
+    if (status !== 'guest' || !pushSupported) return
+    void navigator.serviceWorker.getRegistration('/')
+      .then((registration) => registration?.pushManager.getSubscription())
+      .then((subscription) => subscription?.unsubscribe())
+      .catch(() => {})
+    setPushEnabled(false)
+  }, [status, pushSupported])
 
   const playNotificationAlert = useCallback(() => {
     const context = audioContext.current
@@ -199,8 +261,8 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo(
-    () => ({ notifications, unreadCount, loading, refresh, markRead, markAllRead, notificationPermission, enableSystemNotifications }),
-    [notifications, unreadCount, loading, refresh, markRead, markAllRead, notificationPermission, enableSystemNotifications],
+    () => ({ notifications, unreadCount, loading, refresh, markRead, markAllRead, notificationPermission, pushSupported, pushEnabled, enablePushNotifications, disablePushNotifications }),
+    [notifications, unreadCount, loading, refresh, markRead, markAllRead, notificationPermission, pushSupported, pushEnabled, enablePushNotifications, disablePushNotifications],
   )
 
   return <NotificationsContext.Provider value={value}>{children}</NotificationsContext.Provider>
