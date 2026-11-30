@@ -138,6 +138,15 @@ export default function ListingPage() {
 
         <section className="listing-info-panel">
           <div className="listing-info-content">
+            {available && <div className="listing-quantity-row">
+              <div><span className="block text-base font-black text-black">{quantity} article(s)</span></div>
+              <div className="listing-quantity-control">
+                <button type="button" aria-label="Diminuer la quantité" disabled={quantity <= 1 || adding} onClick={() => setQuantity((value) => Math.max(1, value - 1))}><Minus /></button>
+                <span>{quantity}</span>
+                <button type="button" aria-label="Augmenter la quantité" disabled={quantity >= maxQuantity || adding} onClick={() => setQuantity((value) => Math.min(maxQuantity, value + 1))}><Plus /></button>
+              </div>
+            </div>}
+
             <div className="listing-title-price">
               <div className="min-w-0">
                 <h1 className="listing-title">{listing.title}</h1>
@@ -179,15 +188,6 @@ export default function ListingPage() {
               </div>
               <p className="mt-3 text-xs leading-relaxed text-neutral-500">La localisation précise est communiquée lors de la commande.</p>
             </section>
-
-            {available && <div className="listing-quantity-row">
-              <div><span className="block text-base font-black text-black">{quantity} article(s)</span></div>
-              <div className="listing-quantity-control">
-                <button type="button" aria-label="Diminuer la quantité" disabled={quantity <= 1 || adding} onClick={() => setQuantity((value) => Math.max(1, value - 1))}><Minus /></button>
-                <span>{quantity}</span>
-                <button type="button" aria-label="Augmenter la quantité" disabled={quantity >= maxQuantity || adding} onClick={() => setQuantity((value) => Math.min(maxQuantity, value + 1))}><Plus /></button>
-              </div>
-            </div>}
 
             <div className="listing-desktop-action">
               <Button fullWidth size="lg" variant="primary" disabled={!available} loading={adding} onClick={() => void handleAdd()} iconLeft={<ShoppingCart className="h-4 w-4" />}>
