@@ -47,7 +47,7 @@ async function issueSession(reply: FastifyReply, userId: string) {
 async function currentUserDto(userId: string) {
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    include: { location: true, store: { include: { location: true } } },
+    include: { location: true, establishment: true, store: { include: { location: true, establishment: true } } },
   })
   if (!user) throw new HttpError(401, 'UNAUTHENTICATED', 'Compte introuvable.')
   return toSelfUser(user)
@@ -112,14 +112,15 @@ export async function authRoutes(app: FastifyInstance) {
     }
 
     const phone = toE164(data.phone)!
-    const reference = generateReference(data.buildingNumber, data.roomNumber, data.floor)
-    const locationData = {
-      site: data.site,
-      buildingNumber: data.buildingNumber,
-      roomNumber: data.roomNumber,
-      floor: data.floor,
-      reference,
-    }
+    const locationData = data.establishmentId === '2e1e0000-0000-4000-8000-000000000001'
+      ? {
+          site: data.site!,
+          buildingNumber: data.buildingNumber!,
+          roomNumber: data.roomNumber!,
+          floor: data.floor!,
+          reference: generateReference(data.buildingNumber, data.roomNumber, data.floor),
+        }
+      : null
 
     const user = await prisma.user.create({
       data: {
@@ -133,7 +134,9 @@ export async function authRoutes(app: FastifyInstance) {
         termsAcceptedAt: new Date(),
         managementAcceptedAt: new Date(),
         policyVersion: '2026-11-28',
-        location: { create: locationData },
+        isStudent: data.isStudent,
+        establishment: data.establishmentId ? { connect: { id: data.establishmentId } } : undefined,
+        location: locationData ? { create: locationData } : undefined,
         store:
           data.role === 'MERCHANT'
             ? {
@@ -142,7 +145,8 @@ export async function authRoutes(app: FastifyInstance) {
                   slug: uniqueSlug(data.storeName!),
                   description: data.description!,
                   whatsappE164: phone,
-                  location: { create: locationData },
+                  establishment: data.establishmentId ? { connect: { id: data.establishmentId } } : undefined,
+                  ...(locationData ? { location: { create: locationData } } : {}),
                   deliveryModes: DEFAULT_DELIVERY_MODES,
                   isActive: data.role !== 'MERCHANT',
                   approvalStatus: data.role === 'MERCHANT' ? 'PENDING' : 'APPROVED',
