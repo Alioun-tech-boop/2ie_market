@@ -54,7 +54,7 @@ export function Logo({ compact = false, className }: { compact?: boolean; classN
             {rest && <span className="text-accent-600"> {rest}</span>}
           </span>
           <span className="mt-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-ink-soft">
-            La marketplace étudiante
+            La marketplace des campus
           </span>
         </span>
       )}
