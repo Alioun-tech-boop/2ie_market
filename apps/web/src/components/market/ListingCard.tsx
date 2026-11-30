@@ -37,6 +37,7 @@ export function ListingCard({ listing }: { listing: Listing }) {
           <p className="mt-1.5 text-sm font-extrabold text-white drop-shadow sm:text-base">
             {new Intl.NumberFormat('fr-FR').format(listing.priceCents / 100)} FCFA
           </p>
+          {listing.store.establishment && <p className="mt-1 text-[10px] font-semibold text-white/85">{listing.store.establishment.acronym ?? listing.store.establishment.name}</p>}
         </div>
 
         {listing.isFeatured && (
