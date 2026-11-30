@@ -40,7 +40,7 @@ export function ProfileSummaryPanel({ user }: { user: SelfUser }) {
         <InfoRow label="Membre depuis" value={dateLabel(user.createdAt)} />
         <InfoRow
           label="Localisation"
-          value={`${siteLabel(user.location.site)} · ${user.location.reference}`}
+          value={user.location ? `${siteLabel(user.location.site)} · ${user.location.reference}` : user.establishment?.name ?? 'Non étudiant'}
         />
         {user.store && <InfoRow label="Boutique" value={user.store.name} />}
       </dl>
