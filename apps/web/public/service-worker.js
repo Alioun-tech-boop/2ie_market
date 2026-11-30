@@ -8,6 +8,9 @@ self.addEventListener('push', (event) => {
     payload = { body: event.data ? event.data.text() : 'Vous avez une nouvelle notification.' }
   }
 
+  const openClients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+  if (openClients.some((client) => client.visibilityState === 'visible')) return
+
   const title = typeof payload.title === 'string' ? payload.title : 'Studify'
   const options = {
     body: typeof payload.body === 'string' ? payload.body : 'Vous avez une nouvelle notification.',
