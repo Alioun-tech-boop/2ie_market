@@ -162,7 +162,7 @@ export function toMerchantListing(listing: ListingWithRelations) {
 }
 
 export function toPublicStore(
-  store: Store & { location: Location | null },
+  store: Store & { location: Location | null; establishment?: { id: string; name: string; acronym: string | null } | null },
   counts: { products: number; services: number },
   reviews: { enabled: boolean; count: number; average: number | null },
 ) {
