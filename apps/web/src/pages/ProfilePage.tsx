@@ -151,7 +151,7 @@ export default function ProfilePage() {
             </div>
             <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-ink-muted sm:flex-col">
               <span className="inline-flex items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5 text-brand-500" /> Inscrit le {joinedAt}</span>
-              <span className="inline-flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 text-brand-500" /> Référence <strong className="font-mono text-brand-800">{user.location.reference}</strong></span>
+              <span className="inline-flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 text-brand-500" /> Référence <strong className="font-mono text-brand-800">{user.location?.reference ?? user.establishment?.name ?? 'Non renseignée'}</strong></span>
             </div>
           </div>
         </Card>
@@ -321,7 +321,7 @@ export default function ProfilePage() {
               <div className="grid gap-3 rounded-xl border border-line bg-canvas p-4 text-xs text-ink-muted sm:grid-cols-3">
                 <span>Créée le <strong className="block text-ink">{new Date(user.store.createdAt).toLocaleDateString('fr-FR')}</strong></span>
                 <span>Statut <strong className="block text-ink">{user.store.isActive ? 'Active' : 'Inactive'}</strong></span>
-                <span>Localisation <strong className="block font-mono text-ink">{user.store.location.reference}</strong></span>
+                <span>Localisation <strong className="block font-mono text-ink">{user.store.location?.reference ?? user.store.establishment?.name ?? 'Non renseignée'}</strong></span>
               </div>
 
               <div className="flex justify-end">
