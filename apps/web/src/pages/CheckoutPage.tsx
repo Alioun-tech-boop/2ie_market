@@ -51,10 +51,10 @@ export default function CheckoutPage() {
     [user?.firstName, user?.lastName].filter(Boolean).join(' '),
   )
   const [clientPhone, setClientPhone] = useState(user?.phone ?? '')
-  const [site, setSite] = useState<Site>(user?.location.site ?? 'KAMBOINSIN')
-  const [buildingNumber, setBuildingNumber] = useState(user?.location.buildingNumber ?? '')
-  const [roomNumber, setRoomNumber] = useState(user?.location.roomNumber ?? '')
-  const [floor, setFloor] = useState(user?.location.floor ?? 0)
+  const [site, setSite] = useState<Site>(user?.location?.site ?? 'OUAGA')
+  const [buildingNumber, setBuildingNumber] = useState(user?.location?.buildingNumber ?? '')
+  const [roomNumber, setRoomNumber] = useState(user?.location?.roomNumber ?? '')
+  const [floor, setFloor] = useState(user?.location?.floor ?? 0)
   const [deliveryMode, setDeliveryMode] = useState<DeliveryMode>('HAND_DELIVERY')
   const [meetingPointId, setMeetingPointId] = useState('')
   const [meetingPoints, setMeetingPoints] = useState<MeetingPointDto[]>([])
@@ -76,6 +76,10 @@ export default function CheckoutPage() {
   const selectedMode = availableModes.includes(deliveryMode)
     ? deliveryMode
     : (availableModes[0] ?? deliveryMode)
+  const deliveryFeesCents = selectedMode === 'HAND_DELIVERY'
+    ? cart.groups.reduce((sum, group) => sum + group.deliveryFeeCents, 0)
+    : 0
+  const checkoutTotalCents = cart.totalCents + deliveryFeesCents
 
   useEffect(() => {
     if (selectedMode !== 'MEETUP_POINT' || meetingPoints.length > 0) return
@@ -509,6 +513,9 @@ export default function CheckoutPage() {
                     <div className="mt-3 flex justify-between border-t border-line pt-2 text-xs font-bold text-brand-900">
                       <span>Sous-total</span><span>{formatPrice(group.subtotalCents)}</span>
                     </div>
+                    {selectedMode === 'HAND_DELIVERY' && group.deliveryFeeCents > 0 && <div className="mt-1 flex justify-between text-xs text-ink-muted">
+                      <span>Livraison (une fois)</span><span>{formatPrice(group.deliveryFeeCents)}</span>
+                    </div>}
                   </div>
                 ))}
               </div>
@@ -523,7 +530,7 @@ export default function CheckoutPage() {
 
               <div className="mt-4 flex items-end justify-between border-t border-line pt-4">
                 <span className="text-sm font-bold text-ink">Total</span>
-                <Price cents={cart.totalCents} size="lg" />
+                <Price cents={checkoutTotalCents} size="lg" />
               </div>
 
               <Button type="submit" fullWidth size="lg" className="mt-5" loading={submitting} iconLeft={<CheckCircle2 className="h-4 w-4" />}>
