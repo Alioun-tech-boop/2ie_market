@@ -1,27 +1,29 @@
 const FALLBACK_ICON = '/studify-icon.svg'
 
 self.addEventListener('push', (event) => {
-  let payload = {}
-  try {
-    payload = event.data ? event.data.json() : {}
-  } catch {
-    payload = { body: event.data ? event.data.text() : 'Vous avez une nouvelle notification.' }
-  }
+  event.waitUntil((async () => {
+    let payload = {}
+    try {
+      payload = event.data ? event.data.json() : {}
+    } catch {
+      payload = { body: event.data ? event.data.text() : 'Vous avez une nouvelle notification.' }
+    }
 
-  const openClients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
-  if (openClients.some((client) => client.visibilityState === 'visible')) return
+    const openClients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+    if (openClients.some((client) => client.visibilityState === 'visible')) return
 
-  const title = typeof payload.title === 'string' ? payload.title : 'Studify'
-  const options = {
-    body: typeof payload.body === 'string' ? payload.body : 'Vous avez une nouvelle notification.',
-    icon: FALLBACK_ICON,
-    badge: FALLBACK_ICON,
-    tag: typeof payload.tag === 'string' ? payload.tag : 'studify-notification',
-    renotify: false,
-    data: { href: typeof payload.href === 'string' ? payload.href : '/' },
-    vibrate: [120, 60, 120],
-  }
-  event.waitUntil(self.registration.showNotification(title, options))
+    const title = typeof payload.title === 'string' ? payload.title : 'Studify'
+    const options = {
+      body: typeof payload.body === 'string' ? payload.body : 'Vous avez une nouvelle notification.',
+      icon: FALLBACK_ICON,
+      badge: FALLBACK_ICON,
+      tag: typeof payload.tag === 'string' ? payload.tag : 'studify-notification',
+      renotify: false,
+      data: { href: typeof payload.href === 'string' ? payload.href : '/' },
+      vibrate: [120, 60, 120],
+    }
+    await self.registration.showNotification(title, options)
+  })())
 })
 
 self.addEventListener('notificationclick', (event) => {
