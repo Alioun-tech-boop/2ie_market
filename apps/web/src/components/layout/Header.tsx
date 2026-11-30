@@ -17,6 +17,7 @@ export function Header({ onFocusSearch }: { onFocusSearch?: () => void }) {
   const { unreadCount } = useNotifications()
   const navigate = useNavigate()
   const pathname = useLocation({ select: (location) => location.pathname })
+  const pathname = useLocation({ select: (location) => location.pathname })
   const [openPanel, setOpenPanel] = useState<'shortcuts' | 'notifications' | 'account' | 'establishments' | null>(null)
   const [establishments, setEstablishments] = useState<Establishment[]>([])
   const [selectedEstablishmentId, setSelectedEstablishmentId] = useState('ALL')
@@ -31,7 +32,10 @@ export function Header({ onFocusSearch }: { onFocusSearch?: () => void }) {
     const initial = user ? (user.establishment?.id ?? 'ALL') : ((typeof window !== 'undefined' ? window.localStorage.getItem('studify-establishment-id') : null) ?? 'ALL')
     setSelectedEstablishmentId(initial)
     if (typeof window !== 'undefined') window.localStorage.setItem('studify-establishment-id', initial)
-  }, [user?.establishment?.id])
+    if (pathname === '/recherche' && user) {
+      void navigate({ to: '/recherche', search: (previous) => ({ ...previous, establishmentId: user.establishment?.id ?? '', page: 1 }) })
+    }
+  }, [user?.establishment?.id, pathname])
 
   function chooseEstablishment(id: string) {
     setSelectedEstablishmentId(id)
