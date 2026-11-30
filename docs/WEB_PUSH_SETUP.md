@@ -6,7 +6,7 @@ Le service worker `/service-worker.js` reçoit les messages Push et affiche les 
 
 - `WEB_PUSH_PUBLIC_KEY` : clé publique VAPID encodée en Base64URL (65 octets non compressés).
 - `WEB_PUSH_PRIVATE_KEY` : partie privée VAPID encodée en Base64URL.
-- `WEB_PUSH_SUBJECT` : adresse de contact VAPID, par exemple `mailto:admin@studify.bf`.
+- `WEB_PUSH_SUBJECT` : adresse de contact VAPID, une adresse de contact réelle, par exemple `mailto:contact@votre-domaine.bf`.
 
 Générer une paire de clés avec Node.js (une seule fois, puis conserver les deux valeurs en lieu sûr) :
 
