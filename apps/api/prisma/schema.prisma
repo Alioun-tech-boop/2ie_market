@@ -61,6 +61,24 @@ enum ListingStatus {
   ARCHIVED
 }
 
+enum EstablishmentType {
+  UNIVERSITY
+  UNIVERSITY_CENTER
+  GRANDE_ECOLE
+  INSTITUTE
+  OTHER
+}
+
+enum EstablishmentSector {
+  PUBLIC
+  PRIVATE
+}
+
+enum ListingVisibility {
+  ESTABLISHMENT
+  ALL
+}
+
 enum OrderStatus {
   PENDING
   CONFIRMED
@@ -117,6 +135,24 @@ model Location {
   @@map("locations")
 }
 
+model Establishment {
+  id        String             @id @default(uuid()) @db.Uuid
+  name      String             @db.VarChar(180)
+  acronym   String?            @db.VarChar(40)
+  type      EstablishmentType
+  sector    EstablishmentSector
+  city      String?            @db.VarChar(100)
+  isActive  Boolean            @default(true) @map("is_active")
+  users     User[]
+  stores    Store[]
+  createdAt DateTime           @default(now()) @map("created_at")
+  updatedAt DateTime           @updatedAt @map("updated_at")
+
+  @@unique([name, city])
+  @@index([sector, type, isActive])
+  @@map("establishments")
+}
+
 model User {
   id              String         @id @default(uuid()) @db.Uuid
   email           String         @unique @db.VarChar(160)
@@ -126,8 +162,11 @@ model User {
   lastName        String         @map("last_name") @db.VarChar(80)
   profilePhotoUrl String?        @map("profile_photo_url") @db.VarChar(500)
   phoneE164       String         @map("phone_e164") @db.VarChar(16)
-  locationId      String         @map("location_id") @db.Uuid
-  location        Location       @relation(fields: [locationId], references: [id])
+  locationId      String?        @map("location_id") @db.Uuid
+  location        Location?      @relation(fields: [locationId], references: [id])
+  isStudent       Boolean        @default(true) @map("is_student")
+  establishmentId String?        @map("establishment_id") @db.Uuid
+  establishment   Establishment? @relation(fields: [establishmentId], references: [id])
   store           Store?
   status          UserStatus     @default(ACTIVE)
   emailVerifiedAt DateTime?      @map("email_verified_at")
@@ -162,8 +201,10 @@ model Store {
   description   String
   whatsappE164  String        @map("whatsapp_e164") @db.VarChar(16)
   logoUrl       String?       @map("logo_url") @db.VarChar(500)
-  locationId    String        @map("location_id") @db.Uuid
-  location      Location      @relation(fields: [locationId], references: [id])
+  locationId    String?       @map("location_id") @db.Uuid
+  location      Location?     @relation(fields: [locationId], references: [id])
+  establishmentId String?     @map("establishment_id") @db.Uuid
+  establishment   Establishment? @relation(fields: [establishmentId], references: [id])
   deliveryModes DeliveryMode[]
   isActive      Boolean       @default(true) @map("is_active")
   approvalStatus MerchantApprovalStatus @default(APPROVED) @map("approval_status")
@@ -239,6 +280,9 @@ model Listing {
   categoryId  String?       @map("category_id") @db.Uuid
   category    Category?     @relation(fields: [categoryId], references: [id])
   type        ListingType
+  visibility  ListingVisibility @default(ALL)
+  deliveryEnabled Boolean @default(false) @map("delivery_enabled")
+  deliveryFeeCents Int? @map("delivery_fee_cents")
   title       String        @db.VarChar(140)
   slug        String        @db.VarChar(160)
   description String
@@ -324,6 +368,7 @@ model OrderGroup {
   client                User          @relation(fields: [clientId], references: [id])
   status                OrderStatus   @default(PENDING)
   totalCents            Int           @map("total_cents")
+  deliveryFeeCents      Int           @default(0) @map("delivery_fee_cents")
   currency              String        @default("XOF") @db.Char(3)
   deliveryMode          DeliveryMode  @map("delivery_mode")
   meetingPointId        String?       @map("meeting_point_id") @db.Uuid
@@ -371,6 +416,7 @@ model Order {
   store                     Store       @relation(fields: [storeId], references: [id])
   status                    OrderStatus @default(PENDING)
   totalCents                Int         @map("total_cents")
+  deliveryFeeCents          Int         @default(0) @map("delivery_fee_cents")
   currency                  String      @default("XOF") @db.Char(3)
   clientNote                String?     @map("client_note")
   deliveryMode              DeliveryMode @map("delivery_mode")
