@@ -34,7 +34,7 @@ export async function notificationRoutes(app: FastifyInstance) {
 
 
   app.get('/notifications/push/public-key', guard, async () => {
-    if (!config.webPushPublicKey || !config.webPushPrivateKey) {
+    if (!config.webPushPublicKey || !config.webPushPrivateKey || !config.webPushSubject) {
       throw new HttpError(503, 'PUSH_NOT_CONFIGURED', 'Les notifications Push ne sont pas encore configurées.')
     }
     return { publicKey: config.webPushPublicKey }
