@@ -271,9 +271,10 @@ export const marketApi = {
         type: params.type,
         q: params.q,
         sort: params.sort,
+        establishmentId: typeof window !== 'undefined' ? window.localStorage.getItem('studify-establishment-id') ?? undefined : undefined,
       }),
     ),
-  listing: (id: string) => api<{ listing: Listing }>(`/listings/${encodeURIComponent(id)}`),
+  listing: (id: string) => api<{ listing: Listing }>(withQuery(`/listings/${encodeURIComponent(id)}`, { establishmentId: typeof window !== 'undefined' ? window.localStorage.getItem('studify-establishment-id') ?? undefined : undefined })),
   reportListing: (id: string, payload: { reason: 'INAPPROPRIATE' | 'FRAUD' | 'PROHIBITED' | 'MISLEADING' | 'OTHER'; details?: string }) =>
     api<{ ok: true; reportId: string }>(`/listings/${encodeURIComponent(id)}/reports`, {
       method: 'POST',
