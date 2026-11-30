@@ -542,7 +542,7 @@ model Report {
 
 model PlatformSettings {
   id                 String   @id @default("default") @db.VarChar(32)
-  platformName       String   @default("2ie Market") @map("platform_name") @db.VarChar(120)
+  platformName       String   @default("Studify") @map("platform_name") @db.VarChar(120)
   logoUrl            String?  @map("logo_url") @db.VarChar(500)
   supportEmail       String?  @map("support_email") @db.VarChar(160)
   maintenanceMessage String?  @map("maintenance_message") @db.VarChar(500)
