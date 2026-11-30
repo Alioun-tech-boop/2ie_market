@@ -49,7 +49,7 @@ export default function RegisterPage() {
 
   const errorOf = (field: string) => fieldErrors[field]?.[0]
   const selectedEstablishment = establishments.find((item) => item.id === establishmentId)
-  const is2ie = isStudent && establishmentId === DEFAULT_ESTABLISHMENT_ID
+  const is2ie = isStudent && establishmentId === TWO_IE_ESTABLISHMENT_ID
   const filteredEstablishments = establishments.filter((item) => (item.name + ' ' + (item.acronym ?? '') + ' ' + (item.city ?? '')).toLowerCase().includes(establishmentSearch.toLowerCase()))
 
   useEffect(() => {
@@ -57,7 +57,7 @@ export default function RegisterPage() {
     marketApi.establishments().then(({ establishments: rows }) => {
       if (!active) return
       setEstablishments(rows)
-      const initial = rows.find((item) => item.id === DEFAULT_ESTABLISHMENT_ID)
+      const initial = rows.find((item) => item.id === TWO_IE_ESTABLISHMENT_ID)
       if (initial) setEstablishmentSearch(initial.name + ' (' + (initial.acronym ?? '2iE') + ')')
     }).catch(() => { if (active) setGeneralError('Le catalogue des établissements est temporairement indisponible.') })
     return () => { active = false }
