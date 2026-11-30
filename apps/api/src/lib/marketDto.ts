@@ -14,6 +14,7 @@ import {
   type Review,
   type Site,
   type Store,
+  type User,
 } from '@prisma/client'
 
 export type ListingWithRelations = Listing & {
@@ -26,6 +27,7 @@ export type OrderWithRelations = Order & {
   items: OrderItem[]
   meetingPoint: { site: Site; label: string } | null
   orderGroup: { reference: string } | null
+  store: Store & { location: Location | null; owner: Pick<User, 'phoneE164'> }
 }
 
 interface ListingOptionDto {
