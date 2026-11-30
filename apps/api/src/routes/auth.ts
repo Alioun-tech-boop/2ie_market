@@ -154,7 +154,7 @@ export async function authRoutes(app: FastifyInstance) {
               }
             : undefined,
       },
-      include: { location: true, store: { include: { location: true } } },
+      include: { location: true, establishment: true, store: { include: { location: true, establishment: true } } },
     })
 
     await issueSession(reply, user.id)
