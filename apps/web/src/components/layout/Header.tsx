@@ -38,7 +38,7 @@ export function Header({ onFocusSearch }: { onFocusSearch?: () => void }) {
     if (typeof window !== 'undefined') window.localStorage.setItem('studify-establishment-id', id)
     setOpenPanel(null)
     setEstablishmentQuery('')
-    void navigate({ to: '/recherche', search: (previous) => ({ ...previous, establishmentId: id === 'ALL' ? '' : id, page: 1 }) })
+    void navigate({ to: '/recherche', search: { q: '', category: '', type: 'ALL', site: 'ALL', establishmentId: id === 'ALL' ? '' : id, availability: 'ALL', sort: 'recent', page: 1, limit: 12 } })
   }
 
   function handleSearch() {
