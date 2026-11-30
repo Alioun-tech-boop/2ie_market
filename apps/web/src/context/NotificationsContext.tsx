@@ -92,8 +92,11 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     const registration = await navigator.serviceWorker.getRegistration('/')
     const subscription = await registration?.pushManager.getSubscription()
     if (subscription) {
-      await notificationsApi.unsubscribePush(subscription.endpoint)
-      await subscription.unsubscribe()
+      try {
+        await notificationsApi.unsubscribePush(subscription.endpoint)
+      } finally {
+        await subscription.unsubscribe()
+      }
     }
     setPushEnabled(false)
   }, [pushSupported])
