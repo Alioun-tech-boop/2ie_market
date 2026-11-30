@@ -115,7 +115,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       setLoading(false)
       return
     }
-    setLoading(true)
+    if (!initialized.current) setLoading(true)
     try {
       const data = await notificationsApi.list()
       if (version !== requestVersion.current) return
