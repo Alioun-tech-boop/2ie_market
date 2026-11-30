@@ -36,7 +36,7 @@ export interface SearchState {
   category: string
   type: SearchType
   site: SiteFilter
-  establishmentId: string
+  establishmentId?: string
   availability: AvailabilityFilter
   minPriceCents?: number
   maxPriceCents?: number
