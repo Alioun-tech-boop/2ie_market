@@ -14,13 +14,15 @@ export interface SelfUser {
   status: UserStatus
   profilePhotoUrl: string | null
   createdAt: string
+  isStudent: boolean
+  establishment: { id: string; name: string; acronym: string | null; type: string; sector: string } | null
   location: {
     site: Site
     buildingNumber: string
     roomNumber: string
     floor: number
     reference: string
-  }
+  } | null
   store: {
     id: string
     name: string
@@ -34,7 +36,8 @@ export interface SelfUser {
     reviewedAt: string | null
     subscriptionExpiresAt: string | null
     createdAt: string
-    location: { site: Site; reference: string }
+    location: { site: Site; reference: string } | null
+    establishment: { id: string; name: string; acronym: string | null } | null
   } | null
 }
 
@@ -156,10 +159,12 @@ export interface RegisterPayload {
   email: string
   password: string
   phone: string
-  site: Site
-  buildingNumber: string
-  roomNumber: string
-  floor: number
+  isStudent: boolean
+  establishmentId: string | null
+  site?: Site
+  buildingNumber?: string
+  roomNumber?: string
+  floor?: number
   storeName?: string
   description?: string
   acceptPrivacy: boolean
