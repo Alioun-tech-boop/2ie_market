@@ -309,7 +309,7 @@ export default function CartPage() {
                     <span className="font-semibold text-ink">{cart.groups.length}</span>
                   </div>
                   <div className="flex items-end justify-between border-t border-line pt-4">
-                    <span className="text-sm font-bold text-ink">Total</span>
+                    <span className="text-sm font-bold text-ink">Sous-total des articles</span>
                     <Price cents={cart.totalCents} size="lg" />
                   </div>
                 </div>
