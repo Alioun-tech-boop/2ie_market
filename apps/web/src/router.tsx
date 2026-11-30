@@ -94,6 +94,7 @@ const searchRoute = createRoute({
       category: str(search.category) ?? '',
       type: oneOf(str(search.type), SEARCH_TYPE_FILTERS, 'ALL'),
       site: oneOf(str(search.site), SITE_FILTERS, 'ALL'),
+      establishmentId: str(search.establishmentId) ?? '',
       availability: oneOf(str(search.availability), AVAILABILITY_FILTERS, 'ALL'),
       minPriceCents: optionalNumber(search.minPriceCents),
       maxPriceCents: optionalNumber(search.maxPriceCents),
