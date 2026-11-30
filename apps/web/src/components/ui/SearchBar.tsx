@@ -37,7 +37,7 @@ export function SearchBar({
       role="search"
       className={cn(
         'flex w-full items-center gap-2 rounded-2xl border border-line bg-white shadow-card transition-shadow duration-200 focus-within:border-brand-300 focus-within:shadow-lift',
-        isHero ? 'p-2 pl-4' : 'h-11 p-1 pl-3',
+        isHero ? 'h-12 p-1.5 pl-3' : 'h-11 p-1 pl-3',
         className,
       )}
     >
@@ -82,7 +82,7 @@ export function SearchBar({
         type="submit"
         className={cn(
           'inline-flex shrink-0 items-center justify-center rounded-xl bg-brand-800 font-semibold text-white transition-all duration-200 ease-premium hover:bg-brand-700 active:scale-[0.98]',
-          isHero ? 'h-11 px-5 text-sm' : 'h-9 w-9',
+          isHero ? 'h-9 px-4 text-xs' : 'h-9 w-9',
         )}
         aria-label="Lancer la recherche"
       >
