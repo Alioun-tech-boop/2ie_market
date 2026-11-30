@@ -37,7 +37,7 @@ export function Header({ onFocusSearch }: { onFocusSearch?: () => void }) {
       <div className="container-premium flex h-14 min-w-0 items-center justify-between gap-2 sm:gap-3 lg:h-16">
         <div className="flex shrink-0 items-center gap-1">
           {user && (
-            <div className="relative hidden">
+            <div className="relative">
               <button
                 type="button"
                 onClick={() => setOpenPanel((open) => open === 'notifications' ? null : 'notifications')}
