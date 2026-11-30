@@ -6,6 +6,8 @@ export type ListingType = 'PHYSICAL' | 'SECOND_HAND' | 'SERVICE'
 export type ListingStatus = 'DRAFT' | 'PUBLISHED' | 'PAUSED' | 'ARCHIVED'
 export type Condition = 'NEW' | 'LIKE_NEW' | 'GOOD' | 'FAIR'
 export type Availability = 'AVAILABLE' | 'OUT_OF_STOCK' | 'PAUSED'
+export type ListingVisibility = 'ESTABLISHMENT' | 'ALL'
+export interface Establishment { id: string; name: string; acronym: string | null; type: string; sector: 'PUBLIC' | 'PRIVATE'; city: string | null }
 
 export interface Category {
   id: string
@@ -95,7 +97,8 @@ export interface StoreSummary {
   name: string
   slug: string
   logoUrl: string | null
-  site: Site
+  site: Site | null
+  establishment?: Pick<Establishment, 'id' | 'name' | 'acronym'> | null
 }
 
 export interface Listing {
@@ -105,7 +108,10 @@ export interface Listing {
   title: string
   description: string
   type: ListingType
-  priceCents: number
+  visibility: ListingVisibility
+  deliveryEnabled: boolean
+  deliveryFeeCents: number | null
+  priceCents:
   currency: string
   condition: Condition | null
   availability: Availability
@@ -152,6 +158,7 @@ export interface MerchantOrder {
   statusUpdatedAt?: string
   groupReference?: string | null
   totalCents: number
+  deliveryFeeCents: number
   currency: string
   deliveryMode: DeliveryMode
   meetingPointLabel: string | null
@@ -161,7 +168,7 @@ export interface MerchantOrder {
     name: string
     phone?: string
     locationRef: string | null
-    site: Site
+    site: Site | null
     buildingNumber?: string
     roomNumber?: string
     floor?: number
@@ -212,6 +219,9 @@ export interface ListingPayload {
   durationMinutes?: number | null
   requirements?: string | null
   options: ListingOption[]
+  visibility: ListingVisibility
+  deliveryEnabled: boolean
+  deliveryFeeCents?: number | null
   status: 'DRAFT' | 'PUBLISHED' | 'PAUSED'
 }
 
@@ -226,6 +236,7 @@ function withQuery(path: string, params: Record<string, string | number | undefi
 
 export const marketApi = {
   platform: () => api<{ platform: PlatformInfo }>('/platform'),
+  establishments: () => api<{ establishments: Establishment[] }>('/establishments'),
   categories: () => api<{ categories: PublicCategory[] }>('/categories'),
   search: (filters: SearchState) =>
     api<SearchResponse>(withQuery('/listings', {
@@ -233,6 +244,7 @@ export const marketApi = {
       category: filters.category,
       type: filters.type !== 'ALL' ? filters.type : undefined,
       site: filters.site !== 'ALL' ? filters.site : undefined,
+      establishmentId: filters.establishmentId || undefined,
       availability: filters.availability !== 'ALL' ? filters.availability : undefined,
       minPriceCents: filters.minPriceCents,
       maxPriceCents: filters.maxPriceCents,
