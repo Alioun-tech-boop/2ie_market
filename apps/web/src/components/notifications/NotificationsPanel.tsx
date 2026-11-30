@@ -8,9 +8,12 @@ import {
   CheckCircle2,
   Clock3,
   ShoppingBag,
+  Volume2,
   type LucideIcon,
 } from 'lucide-react'
 import { useNotifications } from '../../context/NotificationsContext'
+import { useAuth } from '../../context/AuthContext'
+import { useState } from 'react'
 import type { NotificationDto, NotificationType } from '../../lib/notifications'
 import { EmptyState } from '../ui/EmptyState'
 import { Skeleton } from '../ui/Skeleton'
@@ -69,7 +72,9 @@ function NotificationRow({ item }: { item: NotificationDto }) {
 }
 
 export function NotificationsPanel({ limit = 8 }: { limit?: number }) {
-  const { notifications, unreadCount, loading, markAllRead } = useNotifications()
+  const { notifications, unreadCount, loading, markAllRead, notificationPermission, enableSystemNotifications } = useNotifications()
+  const { status } = useAuth()
+  const [permissionBusy, setPermissionBusy] = useState(false)
   const visible = notifications.slice(0, limit)
 
   return (
@@ -92,6 +97,27 @@ export function NotificationsPanel({ limit = 8 }: { limit?: number }) {
           </button>
         )}
       </header>
+
+      {status === 'authenticated' && notificationPermission !== 'granted' && notificationPermission !== 'unsupported' && (
+        <div className="mb-3 flex items-center justify-between gap-3 rounded-xl bg-brand-50 px-3 py-2.5">
+          <div className="min-w-0">
+            <p className="text-xs font-bold text-ink">Activer les alertes sonores</p>
+            <p className="text-[10px] text-ink-muted">Recevoir une alerte système lorsque Studify est en arrière-plan.</p>
+          </div>
+          <button type="button" disabled={permissionBusy} onClick={async () => {
+            setPermissionBusy(true)
+            try { await enableSystemNotifications() } finally { setPermissionBusy(false) }
+          }} className="shrink-0 rounded-lg bg-brand-700 px-3 py-2 text-[10px] font-extrabold text-white disabled:opacity-50">
+            {permissionBusy ? '…' : 'Activer'}
+          </button>
+        </div>
+      )}
+      {notificationPermission === 'granted' && (
+        <p className="mb-3 flex items-center gap-2 text-[10px] font-semibold text-emerald-700"><Volume2 className="h-3.5 w-3.5" /> Alertes système activées</p>
+      )}
+      {notificationPermission === 'unsupported' && (
+        <p className="mb-3 text-[10px] text-ink-muted">Les notifications système ne sont pas prises en charge par ce navigateur.</p>
+      )}
 
       {loading ? (
         <div className="space-y-2">
