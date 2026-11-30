@@ -3,7 +3,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Bell, Building2, ChevronDown, Search, Settings } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useNotifications } from '../../context/NotificationsContext'
-import { marketApi, type Establishment } from '../../lib/market'
+import { marketApi, defaultSearchState, SEARCH_TYPE_FILTERS, SITE_FILTERS, AVAILABILITY_FILTERS, SEARCH_SORT_FILTERS, type Establishment, type SearchState } from '../../lib/market'
 import { NotificationsPanel } from '../notifications/NotificationsPanel'
 
 type Props = { value: string; onChange: (value: string) => void; onSubmit: () => void }
@@ -31,12 +31,19 @@ export function MarketplaceToolbar({ value, onChange, onSubmit }: Props) {
     setSelected(id)
     if (typeof window !== 'undefined') window.localStorage.setItem('studify-establishment-id', id)
     setPanel(null); setSchoolQuery('')
-    void navigate({ to: '/recherche', search: {
-      q: typeof search.q === 'string' ? search.q : '', category: typeof search.category === 'string' ? search.category : '',
-      type: typeof search.type === 'string' ? search.type : 'ALL', site: typeof search.site === 'string' ? search.site : 'ALL',
-      establishmentId: id === 'ALL' ? '' : id, availability: typeof search.availability === 'string' ? search.availability : 'ALL',
-      sort: typeof search.sort === 'string' ? search.sort : 'recent', page: 1, limit: typeof search.limit === 'number' ? search.limit : 12,
-    } })
+    const nextSearch: SearchState = {
+      ...defaultSearchState,
+      q: typeof search.q === 'string' ? search.q : '',
+      category: typeof search.category === 'string' ? search.category : '',
+      type: SEARCH_TYPE_FILTERS.includes(search.type as SearchState['type']) ? search.type as SearchState['type'] : 'ALL',
+      site: SITE_FILTERS.includes(search.site as SearchState['site']) ? search.site as SearchState['site'] : 'ALL',
+      establishmentId: id === 'ALL' ? '' : id,
+      availability: AVAILABILITY_FILTERS.includes(search.availability as SearchState['availability']) ? search.availability as SearchState['availability'] : 'ALL',
+      sort: SEARCH_SORT_FILTERS.includes(search.sort as SearchState['sort']) ? search.sort as SearchState['sort'] : 'recent',
+      page: 1,
+      limit: typeof search.limit === 'number' ? search.limit : defaultSearchState.limit,
+    }
+    void navigate({ to: '/recherche', search: nextSearch })
   }
   function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); onSubmit() }
 
