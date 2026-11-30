@@ -15,7 +15,7 @@ import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
 import { ApiError, assetUrl } from '../lib/auth'
 import { formatPrice, siteLabel } from '../lib/format'
-import { availabilityLabels, conditionLabels, durationLabel, typeLabels } from '../lib/listingLabels'
+import { conditionLabels, durationLabel } from '../lib/listingLabels'
 import { marketApi, type Listing } from '../lib/market'
 
 export default function ListingPage() {
