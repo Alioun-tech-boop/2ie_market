@@ -77,7 +77,7 @@ export default function SearchPage() {
   const navigatedQuery = useRef(search.q)
   const requestId = useRef(0)
 
-  const { q, category, type, site, availability, minPriceCents, maxPriceCents, sort, page } = search
+  const { q, category, type, site, establishmentId, availability, minPriceCents, maxPriceCents, sort, page } = search
 
   useEffect(() => {
     marketApi
@@ -119,7 +119,7 @@ export default function SearchPage() {
     setLoading(true)
     setError(null)
     marketApi
-      .search({ q, category, type, site, availability, minPriceCents, maxPriceCents, sort, page, limit: defaultSearchState.limit })
+      .search({ q, category, type, site, establishmentId, availability, minPriceCents, maxPriceCents, sort, page, limit: defaultSearchState.limit })
       .then((result) => {
         if (id === requestId.current) setData(result)
       })
@@ -131,7 +131,7 @@ export default function SearchPage() {
       .finally(() => {
         if (id === requestId.current) setLoading(false)
       })
-  }, [q, category, type, site, availability, minPriceCents, maxPriceCents, sort, page, retryCount, showToast])
+  }, [q, category, type, site, establishmentId, availability, minPriceCents, maxPriceCents, sort, page, retryCount, showToast])
 
   function setFilter<K extends keyof SearchState>(key: K, value: SearchState[K]) {
     const next = { ...search, [key]: value, page: 1 } as SearchState
