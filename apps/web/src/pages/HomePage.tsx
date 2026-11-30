@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { CategoriesSection } from '../components/sections/CategoriesSection'
 import { HomeDiscoverySection } from '../components/sections/HomeDiscoverySection'
 import { HeroSection } from '../components/sections/HeroSection'
@@ -110,6 +110,12 @@ export default function HomePage() {
         onSubmit={() => goSearch({ q: query, site })}
         onBrowse={() => goSearch()}
       />
+      <section className="container-premium py-4">
+        <Link to="/evenements" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-neutral-200 bg-white p-5 transition hover:border-black">
+          <div><p className="text-xs font-black uppercase tracking-[.16em] text-brand-600">Studify campus</p><h2 className="mt-1 text-lg font-black text-ink">Découvrez les événements de votre établissement</h2><p className="mt-1 text-sm text-ink-muted">Activités, rencontres et billets avec QR code individuel.</p></div>
+          <span className="rounded-xl bg-black px-4 py-3 text-sm font-black text-white">Voir les événements</span>
+        </Link>
+      </section>
       <HomeDiscoverySection listings={[...popular, ...recent]} onSeeAll={() => goSearch({ sort: 'popular' })} />
       <CategoriesSection
         categories={categories}

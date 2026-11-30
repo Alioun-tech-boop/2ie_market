@@ -1,0 +1,42 @@
+import { useRef, useState } from 'react'
+import { Camera, CameraOff, CheckCircle2, ScanLine, XCircle } from 'lucide-react'
+import { Button } from '../components/ui/Button'
+import { Card } from '../components/ui/Card'
+import { eventsApi } from '../lib/events'
+
+type Detector = { detect: (source: HTMLVideoElement) => Promise<Array<{ rawValue: string }>> }
+type DetectorWindow = Window & { BarcodeDetector?: new (options?: { formats: string[] }) => Detector }
+
+export default function TicketScannerPage() {
+  const video=useRef<HTMLVideoElement>(null)
+  const stream=useRef<MediaStream|null>(null)
+  const [active,setActive]=useState(false)
+  const [manual,setManual]=useState('')
+  const [busy,setBusy]=useState(false)
+  const [result,setResult]=useState<Awaited<ReturnType<typeof eventsApi.scan>>|null>(null)
+  const [error,setError]=useState('')
+  async function stop(){stream.current?.getTracks().forEach(t=>t.stop());stream.current=null;setActive(false)}
+  async function verify(value:string){if(!value.trim()||busy)return;setBusy(true);setError('');try{setResult(await eventsApi.scan(value.trim()));await stop()}catch(e){setError(e instanceof Error?e.message:'Contrôle impossible.')}finally{setBusy(false)}}
+  async function start(){
+    setError('');setResult(null)
+    const DetectorCtor=(window as DetectorWindow).BarcodeDetector
+    if(!DetectorCtor){setError('La lecture caméra automatique n’est pas prise en charge par ce navigateur. Utilisez le champ de saisie ci-dessous.');return}
+    try{
+      stream.current=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false})
+      if(video.current){video.current.srcObject=stream.current;await video.current.play()}
+      setActive(true)
+      const detector=new DetectorCtor({formats:['qr_code']})
+      const loop=async()=>{
+        if(!stream.current||!video.current)return
+        try{const codes=await detector.detect(video.current);if(codes[0]?.rawValue){await verify(codes[0].rawValue);return}}catch{/* La caméra peut ne pas encore fournir une image exploitable. */}
+        if(stream.current)window.setTimeout(()=>void loop(),450)
+      }
+      window.setTimeout(()=>void loop(),450)
+    }catch{setError('Impossible d’accéder à la caméra. Autorisez son utilisation ou saisissez le code du billet.')}
+  }
+  return <main className="min-h-screen bg-canvas py-8"><div className="container-premium max-w-xl space-y-5"><div><p className="text-xs font-black uppercase tracking-[.18em] text-brand-600">Espace représentant</p><h1 className="mt-1 text-3xl font-black text-ink">Contrôle des billets</h1><p className="mt-2 text-sm text-ink-muted">Chaque scan est enregistré. Un billet valide reste valide même après plusieurs contrôles.</p></div>
+    <Card className="space-y-4 p-5"><video ref={video} playsInline muted className={active?'aspect-video w-full rounded-2xl bg-black object-cover':'hidden'}/><div className="flex gap-2"><Button block onClick={()=>void start()} disabled={active} iconLeft={<Camera className="h-4 w-4"/>}>Ouvrir la caméra</Button><Button variant="outline" onClick={()=>void stop()} disabled={!active} iconLeft={<CameraOff className="h-4 w-4"/>}>Arrêter</Button></div><div className="space-y-2 border-t border-line pt-4"><label className="text-sm font-bold text-ink">Ou saisir le code du billet</label><input value={manual} onChange={e=>setManual(e.target.value)} placeholder="Référence ou contenu QR" className="h-12 w-full rounded-xl border border-line px-3 font-mono text-sm"/><Button block loading={busy} onClick={()=>void verify(manual)} iconLeft={<ScanLine className="h-4 w-4"/>}>Vérifier le billet</Button></div></Card>
+    {error&&<p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
+    {result&&<Card className="p-5"><div className="flex items-center gap-3">{result.valid?<CheckCircle2 className="h-7 w-7 text-emerald-600"/>:<XCircle className="h-7 w-7 text-rose-600"/>}<div><p className="font-black text-ink">{result.message}</p><p className="text-xs font-bold text-ink-muted">{result.result}</p></div></div>{result.ticket&&<div className="mt-4 space-y-1 rounded-xl bg-neutral-50 p-4 text-sm"><p><strong>Événement :</strong> {result.ticket.event.title}</p><p><strong>Participant :</strong> {result.ticket.attendee}</p><p><strong>Catégorie :</strong> {result.ticket.category}</p><p><strong>Référence :</strong> {result.ticket.reference}</p></div>}<Button block variant="outline" className="mt-4" onClick={()=>{setResult(null);setManual('')}}>Contrôler un autre billet</Button></Card>}
+  </div></main>
+}
