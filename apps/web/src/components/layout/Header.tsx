@@ -85,7 +85,7 @@ export function Header() {
 
           <button
             type="button"
-            onClick={() => void navigate({ to: '/panier' })
+            onClick={() => void navigate({ to: '/panier' })}
             aria-label={`Panier${itemCount > 0 ? `, ${itemCount} article${itemCount > 1 ? 's' : ''}` : ''}`}
             className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-white text-ink-muted transition-colors hover:border-brand-300 hover:text-brand-700 lg:border-transparent lg:bg-transparent"
           >
