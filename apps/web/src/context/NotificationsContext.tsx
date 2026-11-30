@@ -191,21 +191,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         setNotifications((current) => [incoming, ...current].slice(0, 50))
         if (!incoming.read) setUnreadCount((count) => count + 1)
         if (incoming.type !== 'ORDER_PLACED') playNotificationAlert()
-        if (typeof window !== 'undefined' && 'Notification' in window && window.Notification.permission === 'granted' && document.visibilityState !== 'visible') {
-          const systemNotification = new window.Notification(incoming.title, {
-            body: incoming.message,
-            tag: `studify-${incoming.id}`,
-            icon: '/favicon.ico',
-            badge: '/favicon.ico',
-            data: { href: incoming.href },
-          })
-          systemNotification.onclick = () => {
-            window.focus()
-            const href = typeof systemNotification.data?.href === 'string' ? systemNotification.data.href : '/'
-            window.location.assign(href)
-            systemNotification.close()
-          }
-        }
+
         if (incoming.type === 'NEW_ORDER') {
           showToast({ title: `🔔 NOUVELLE COMMANDE · ${incoming.title}`, description: incoming.message, tone: 'success', duration: 12000 })
         } else if (incoming.type !== 'ORDER_PLACED') {
