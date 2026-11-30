@@ -39,4 +39,7 @@ export const config = {
   reviewsEnabled: process.env.REVIEWS_ENABLED === 'true',
   maxPhotoBytes: 2 * 1024 * 1024,
   maxPhotosPerListing: 6,
+  webPushPublicKey: process.env.WEB_PUSH_PUBLIC_KEY ?? '',
+  webPushPrivateKey: process.env.WEB_PUSH_PRIVATE_KEY ?? '',
+  webPushSubject: process.env.WEB_PUSH_SUBJECT ?? 'mailto:admin@studify.bf',
 }
