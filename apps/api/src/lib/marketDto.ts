@@ -19,7 +19,7 @@ import {
 export type ListingWithRelations = Listing & {
   photos: ListingPhoto[]
   category: Category | null
-  store: Store & { location: Location }
+  store: Store & { location: Location | null; establishment?: { id: string; name: string; acronym: string | null } | null }
 }
 
 export type OrderWithRelations = Order & {
@@ -56,6 +56,9 @@ export function toPublicListing(listing: ListingWithRelations) {
     title: listing.title,
     description: listing.description,
     type: listing.type as ListingType,
+    visibility: listing.visibility,
+    deliveryEnabled: listing.deliveryEnabled,
+    deliveryFeeCents: listing.deliveryFeeCents,
     priceCents: listing.priceCents,
     currency: listing.currency,
     condition: listing.condition as Condition | null,
@@ -83,7 +86,8 @@ export function toPublicListing(listing: ListingWithRelations) {
       name: listing.store.name,
       slug: listing.store.slug,
       logoUrl: listing.store.logoUrl,
-      site: listing.store.location.site,
+      site: listing.store.location?.site ?? null,
+      establishment: listing.store.establishment ?? null,
     },
     createdAt: listing.createdAt.toISOString(),
     publishedAt: listing.publishedAt?.toISOString() ?? null,
@@ -100,6 +104,7 @@ export const listingCardInclude = {
       slug: true,
       logoUrl: true,
       location: { select: { site: true } },
+      establishment: { select: { id: true, name: true, acronym: true } },
     },
   },
 } satisfies Prisma.ListingInclude
@@ -139,7 +144,8 @@ export function toListingCard(listing: ListingCardRecord) {
       name: listing.store.name,
       slug: listing.store.slug,
       logoUrl: listing.store.logoUrl,
-      site: listing.store.location.site,
+      site: listing.store.location?.site ?? null,
+      establishment: listing.store.establishment ?? null,
     },
     createdAt: listing.createdAt.toISOString(),
     publishedAt: listing.publishedAt?.toISOString() ?? null,
@@ -156,7 +162,7 @@ export function toMerchantListing(listing: ListingWithRelations) {
 }
 
 export function toPublicStore(
-  store: Store & { location: Location },
+  store: Store & { location: Location | null },
   counts: { products: number; services: number },
   reviews: { enabled: boolean; count: number; average: number | null },
 ) {
@@ -166,7 +172,7 @@ export function toPublicStore(
     slug: store.slug,
     description: store.description,
     logoUrl: store.logoUrl,
-    site: store.location.site,
+    site: store.location?.site ?? null,
     deliveryModes: store.deliveryModes,
     isActive: store.isActive,
     createdAt: store.createdAt.toISOString(),
@@ -198,6 +204,7 @@ export function toMerchantOrder(order: OrderWithRelations) {
     status: order.status,
     statusUpdatedAt: order.statusUpdatedAt.toISOString(),
     totalCents: order.totalCents,
+    deliveryFeeCents: order.deliveryFeeCents,
     currency: order.currency,
     deliveryMode: order.deliveryMode as DeliveryMode,
     meetingPointLabel: order.meetingPoint?.label ?? order.snapshotMeetingPointLabel,
