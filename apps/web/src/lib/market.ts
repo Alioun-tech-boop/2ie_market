@@ -113,7 +113,7 @@ export interface Listing {
   visibility: ListingVisibility
   deliveryEnabled: boolean
   deliveryFeeCents: number | null
-  priceCents:
+  priceCents: number
   currency: string
   condition: Condition | null
   availability: Availability
