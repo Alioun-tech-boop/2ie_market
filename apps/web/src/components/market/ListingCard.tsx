@@ -7,9 +7,11 @@ import { FavoriteButton } from './FavoriteButton'
 export function ListingCard({ listing }: { listing: Listing }) {
   const photo = assetUrl(listing.photos[0]?.thumbUrl ?? listing.photos[0]?.url)
   const available = listing.availability === 'AVAILABLE'
+  // Variation stable par annonce : une carte sur quatre est légèrement plus haute.
+  const isPortraitCard = Array.from(listing.id).reduce((sum, char) => sum + char.charCodeAt(0), 0) % 4 === 0
 
   return (
-    <article className="group relative aspect-square min-w-0 overflow-hidden rounded-2xl bg-slate-100 shadow-soft transition-all duration-300 hover:-translate-y-1 hover:shadow-card">
+    <article className={`group relative min-w-0 self-start overflow-hidden rounded-2xl bg-slate-100 shadow-soft transition-all duration-300 hover:-translate-y-1 hover:shadow-card ${isPortraitCard ? 'aspect-[0.88/1]' : 'aspect-square'}`}>
       <Link
         to="/annonce/$id"
         params={{ id: listing.id }}
