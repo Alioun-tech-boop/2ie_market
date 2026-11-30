@@ -88,6 +88,7 @@ export interface OrderGroupDto {
   reference: string
   status: OrderStatus
   totalCents: number
+  deliveryFeeCents: number
   currency: string
   deliveryMode: DeliveryMode
   meetingPointLabel: string | null
