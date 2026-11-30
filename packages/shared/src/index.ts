@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+export const TWO_IE_ESTABLISHMENT_ID = '2e1e0000-0000-4000-8000-000000000001' as const
+
 export const SITES = ['KAMBOINSIN', 'OUAGA'] as const
 export const LISTING_VISIBILITIES = ['ESTABLISHMENT', 'ALL'] as const
 export const REGISTER_ROLES = ['CLIENT', 'MERCHANT'] as const
@@ -112,7 +114,7 @@ export const registerSchema = z
     if (!data.isStudent && data.establishmentId) {
       ctx.addIssue({ code: 'custom', path: ['establishmentId'], message: 'Un non-étudiant ne doit pas être rattaché à un établissement.' })
     }
-    const is2ie = data.establishmentId === '2e1e0000-0000-4000-8000-000000000001'
+    const is2ie = data.establishmentId === TWO_IE_ESTABLISHMENT_ID
     if (is2ie) {
       const parsedLocation = locationSchema.safeParse({
         site: data.site, buildingNumber: data.buildingNumber,
