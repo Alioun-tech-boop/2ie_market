@@ -6,6 +6,8 @@ export type ListingType = 'PHYSICAL' | 'SECOND_HAND' | 'SERVICE'
 export type ListingStatus = 'DRAFT' | 'PUBLISHED' | 'PAUSED' | 'ARCHIVED'
 export type Condition = 'NEW' | 'LIKE_NEW' | 'GOOD' | 'FAIR'
 export type Availability = 'AVAILABLE' | 'OUT_OF_STOCK' | 'PAUSED'
+export type ListingVisibility = 'ESTABLISHMENT' | 'ALL'
+export interface Establishment { id: string; name: string; acronym: string | null; type: string; sector: 'PUBLIC' | 'PRIVATE'; city: string | null }
 
 export interface Category {
   id: string
@@ -34,6 +36,7 @@ export interface SearchState {
   category: string
   type: SearchType
   site: SiteFilter
+  establishmentId?: string
   availability: AvailabilityFilter
   minPriceCents?: number
   maxPriceCents?: number
@@ -47,6 +50,7 @@ export const defaultSearchState: SearchState = {
   category: '',
   type: 'ALL',
   site: 'ALL',
+  establishmentId: '',
   availability: 'ALL',
   sort: 'recent',
   page: 1,
@@ -95,7 +99,8 @@ export interface StoreSummary {
   name: string
   slug: string
   logoUrl: string | null
-  site: Site
+  site: Site | null
+  establishment?: Pick<Establishment, 'id' | 'name' | 'acronym'> | null
 }
 
 export interface Listing {
@@ -105,6 +110,9 @@ export interface Listing {
   title: string
   description: string
   type: ListingType
+  visibility: ListingVisibility
+  deliveryEnabled: boolean
+  deliveryFeeCents: number | null
   priceCents: number
   currency: string
   condition: Condition | null
@@ -152,6 +160,7 @@ export interface MerchantOrder {
   statusUpdatedAt?: string
   groupReference?: string | null
   totalCents: number
+  deliveryFeeCents: number
   currency: string
   deliveryMode: DeliveryMode
   meetingPointLabel: string | null
@@ -161,7 +170,7 @@ export interface MerchantOrder {
     name: string
     phone?: string
     locationRef: string | null
-    site: Site
+    site: Site | null
     buildingNumber?: string
     roomNumber?: string
     floor?: number
@@ -212,7 +221,16 @@ export interface ListingPayload {
   durationMinutes?: number | null
   requirements?: string | null
   options: ListingOption[]
+  visibility: ListingVisibility
+  deliveryEnabled: boolean
+  deliveryFeeCents?: number | null
   status: 'DRAFT' | 'PUBLISHED' | 'PAUSED'
+}
+
+function activeEstablishmentId(): string | undefined {
+  if (typeof window === 'undefined') return undefined
+  const value = window.localStorage.getItem('studify-establishment-id')
+  return value && value !== 'ALL' ? value : undefined
 }
 
 function withQuery(path: string, params: Record<string, string | number | undefined>) {
@@ -226,6 +244,7 @@ function withQuery(path: string, params: Record<string, string | number | undefi
 
 export const marketApi = {
   platform: () => api<{ platform: PlatformInfo }>('/platform'),
+  establishments: () => api<{ establishments: Establishment[] }>('/establishments'),
   categories: () => api<{ categories: PublicCategory[] }>('/categories'),
   search: (filters: SearchState) =>
     api<SearchResponse>(withQuery('/listings', {
@@ -233,6 +252,7 @@ export const marketApi = {
       category: filters.category,
       type: filters.type !== 'ALL' ? filters.type : undefined,
       site: filters.site !== 'ALL' ? filters.site : undefined,
+      establishmentId: filters.establishmentId || activeEstablishmentId(),
       availability: filters.availability !== 'ALL' ? filters.availability : undefined,
       minPriceCents: filters.minPriceCents,
       maxPriceCents: filters.maxPriceCents,
@@ -257,9 +277,10 @@ export const marketApi = {
         type: params.type,
         q: params.q,
         sort: params.sort,
+        establishmentId: activeEstablishmentId(),
       }),
     ),
-  listing: (id: string) => api<{ listing: Listing }>(`/listings/${encodeURIComponent(id)}`),
+  listing: (id: string) => api<{ listing: Listing }>(withQuery(`/listings/${encodeURIComponent(id)}`, { establishmentId: activeEstablishmentId() })),
   reportListing: (id: string, payload: { reason: 'INAPPROPRIATE' | 'FRAUD' | 'PROHIBITED' | 'MISLEADING' | 'OTHER'; details?: string }) =>
     api<{ ok: true; reportId: string }>(`/listings/${encodeURIComponent(id)}/reports`, {
       method: 'POST',

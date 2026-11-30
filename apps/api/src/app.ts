@@ -13,6 +13,7 @@ import { ZodError } from 'zod'
 import { config } from './config'
 import { HttpError } from './lib/errors'
 import { adminRoutes } from './routes/admin'
+import { eventRoutes } from './routes/events'
 import { authRoutes } from './routes/auth'
 import { cartRoutes } from './routes/cart'
 import { catalogRoutes } from './routes/catalog'
@@ -160,6 +161,7 @@ export async function buildApp() {
   await app.register(subscriptionRoutes, { prefix: '/v1' })
   await app.register(merchantRoutes, { prefix: '/v1' })
   await app.register(adminRoutes, { prefix: '/v1/admin' })
+  await app.register(eventRoutes, { prefix: '/v1' })
 
   let subscriptionReminderTimer: ReturnType<typeof setInterval> | undefined
   app.addHook('onReady', async () => {

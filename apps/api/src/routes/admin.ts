@@ -85,7 +85,8 @@ const adminWriteGuard = {
 
 const adminUserInclude = {
   location: true,
-  store: { include: { location: true } },
+  establishment: true,
+  store: { include: { location: true, establishment: true } },
   _count: {
     select: { orders: true, orderGroups: true, reviews: true, favorites: true, reports: true },
   },
@@ -220,7 +221,8 @@ function toAdminUserDetail(user: AdminUserRecord, listingCount: number, reportsR
           name: user.store.name,
           slug: user.store.slug,
           isActive: user.store.isActive,
-          site: user.store.location.site,
+          site: user.store.location?.site ?? null,
+          establishment: user.store.establishment,
           createdAt: user.store.createdAt.toISOString(),
         }
       : null,
@@ -246,7 +248,7 @@ function toAdminListing(listing: AdminListingRecord) {
       name: listing.store.name,
       slug: listing.store.slug,
       isActive: listing.store.isActive,
-      site: listing.store.location.site,
+      site: listing.store.location?.site ?? null,
     },
     photo: photo ? { url: photo.url, thumbUrl: photo.thumbUrl ?? photo.url } : null,
     reports: listing._count.reports,
@@ -277,7 +279,7 @@ function toAdminOrderGroup(group: AdminOrderGroupRecord) {
         id: order.store.id,
         name: order.store.name,
         slug: order.store.slug,
-        site: order.store.location.site,
+        site: order.store.location?.site ?? null,
       },
     })),
   }
@@ -336,6 +338,7 @@ export async function adminRoutes(app: FastifyInstance) {
       where: { approvalStatus: { in: ['PENDING', 'REJECTED'] } },
       include: {
         owner: { select: { id: true, firstName: true, lastName: true, email: true, phoneE164: true, createdAt: true } },
+        establishment: { select: { id: true, name: true, acronym: true } },
         location: { select: { site: true, buildingNumber: true, roomNumber: true, floor: true, reference: true } },
       },
       orderBy: { createdAt: 'asc' },
@@ -359,6 +362,7 @@ export async function adminRoutes(app: FastifyInstance) {
           createdAt: store.owner.createdAt.toISOString(),
         },
         location: store.location,
+        establishment: store.establishment,
       }))),
     }
   })
@@ -454,7 +458,7 @@ export async function adminRoutes(app: FastifyInstance) {
       Promise.all(
         SITES.map(async (site) => {
           const [users, listings, orders, siteGmv] = await Promise.all([
-            prisma.user.count({ where: { location: { site } } }),
+            prisma.user.count({ where: { location: { is: { site } } } }),
             prisma.listing.count({ where: { store: { location: { site } } } }),
             prisma.order.count({ where: { snapshotSite: site } }),
             prisma.order.aggregate({

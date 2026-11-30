@@ -5,6 +5,7 @@ import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
 import { Skeleton } from '../components/ui/Skeleton'
 import { useToast } from '../components/ui/Toast'
+import { useAuth } from '../context/AuthContext'
 import { ApiError, assetUrl } from '../lib/auth'
 import { cn } from '../lib/cn'
 import { formatPrice } from '../lib/format'
@@ -31,6 +32,7 @@ export function EditListingPage() {
 function PublishPage({ listingId, initialKind = 'product' }: { listingId?: string; initialKind?: Kind }) {
   const navigate = useNavigate()
   const { showToast } = useToast()
+  const { user } = useAuth()
   const [categories, setCategories] = useState<Category[]>([])
   const [loading, setLoading] = useState(Boolean(listingId))
   const [saving, setSaving] = useState(false)
@@ -48,6 +50,9 @@ function PublishPage({ listingId, initialKind = 'product' }: { listingId?: strin
   const [requirements, setRequirements] = useState('')
   const [availability, setAvailability] = useState<Availability>('AVAILABLE')
   const [status, setStatus] = useState<'DRAFT' | 'PUBLISHED' | 'PAUSED'>('PUBLISHED')
+  const [visibility, setVisibility] = useState<'ESTABLISHMENT' | 'ALL'>('ALL')
+  const [deliveryEnabled, setDeliveryEnabled] = useState(false)
+  const [deliveryFeeXof, setDeliveryFeeXof] = useState('')
   const [options, setOptions] = useState<OptionRow[]>([])
   const [files, setFiles] = useState<DraftFile[]>([])
   const [existingPhotos, setExistingPhotos] = useState<MerchantListing['photos']>([])
@@ -74,6 +79,9 @@ function PublishPage({ listingId, initialKind = 'product' }: { listingId?: strin
         setRequirements(listing.requirements ?? '')
         setAvailability(listing.availability)
         setStatus(listing.status === 'ARCHIVED' ? 'DRAFT' : listing.status)
+        setVisibility(listing.visibility)
+        setDeliveryEnabled(listing.deliveryEnabled)
+        setDeliveryFeeXof(listing.deliveryFeeCents !== null ? String(listing.deliveryFeeCents / 100) : '')
         setOptions(listing.options.map((option) => ({ id: uid(), name: option.name, priceXof: String(option.priceCents / 100) })))
         setExistingPhotos(listing.photos)
       })
@@ -97,8 +105,11 @@ function PublishPage({ listingId, initialKind = 'product' }: { listingId?: strin
     durationMinutes: kind === 'service' && duration ? Math.round(Number(duration)) : null,
     requirements: kind === 'service' ? requirements.trim() || null : null,
     options: options.filter((o) => o.name.trim()).map((o) => ({ name: o.name.trim(), priceCents: Math.round(Number(o.priceXof || 0)) * 100 })),
+    visibility,
+    deliveryEnabled,
+    deliveryFeeCents: deliveryEnabled ? Math.round(Number(deliveryFeeXof || 0)) * 100 : null,
     status,
-  }), [kind, title, description, categoryId, condition, priceXof, quantity, availability, duration, requirements, options, status])
+  }), [kind, title, description, categoryId, condition, priceXof, quantity, availability, duration, requirements, options, status, visibility, deliveryEnabled, deliveryFeeXof])
 
   function handleFiles(selected: FileList | null) {
     if (!selected) return
@@ -124,6 +135,9 @@ function PublishPage({ listingId, initialKind = 'product' }: { listingId?: strin
         form.append('availability', payload.availability)
         form.append('status', payload.status)
         form.append('options', JSON.stringify(payload.options))
+        form.append('visibility', payload.visibility)
+        form.append('deliveryEnabled', String(payload.deliveryEnabled))
+        if (payload.deliveryFeeCents !== null && payload.deliveryFeeCents !== undefined) form.append('deliveryFeeCents', String(payload.deliveryFeeCents))
         if (payload.condition) form.append('condition', payload.condition)
         if (payload.quantity !== null) form.append('quantity', String(payload.quantity))
         if (payload.durationMinutes) form.append('durationMinutes', String(payload.durationMinutes))
@@ -226,6 +240,24 @@ function PublishPage({ listingId, initialKind = 'product' }: { listingId?: strin
                   </div>
                 </div>
               )}
+
+              <div className="grid gap-5 border-t border-line pt-5 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="listing-visibility" className="mb-2 block text-sm font-semibold text-ink">Visibilité de l’annonce</label>
+                  <select id="listing-visibility" value={visibility} onChange={(event) => setVisibility(event.target.value as 'ESTABLISHMENT' | 'ALL')} className={selectClass}>
+                    {user?.establishment && <option value="ESTABLISHMENT">Mon établissement uniquement</option>}
+                    <option value="ALL">Visible par tous</option>
+                  </select>
+                  <p className="mt-1.5 text-xs text-ink-muted">{visibility === 'ALL' ? 'Tous les utilisateurs de Studify pourront voir cette annonce.' : 'Seuls les membres de votre établissement et les annonces publiques y auront accès.'}</p>
+                </div>
+                <div className="space-y-3">
+                  <label className="flex items-center gap-3 text-sm font-semibold text-ink">
+                    <input type="checkbox" checked={deliveryEnabled} onChange={(event) => setDeliveryEnabled(event.target.checked)} className="h-4 w-4 rounded border-line text-brand-700 focus:ring-brand-500" />
+                    Je propose la livraison
+                  </label>
+                  {deliveryEnabled && <Input label="Frais de livraison (F CFA)" value={deliveryFeeXof} onChange={(event) => setDeliveryFeeXof(event.target.value.replace(/\D/g, ''))} inputMode="numeric" placeholder="Ex. 500" error={error('deliveryFeeCents')} hint="Facturés une seule fois par vendeur et par commande." />}
+                </div>
+              </div>
 
               <div>
                 <label htmlFor="listing-availability" className="mb-2 block text-sm font-semibold text-ink">Disponibilité</label>

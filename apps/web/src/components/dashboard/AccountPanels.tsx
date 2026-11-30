@@ -38,10 +38,8 @@ export function ProfileSummaryPanel({ user }: { user: SelfUser }) {
         <InfoRow label="Rôle" value={roleLabel(user.role)} />
         <InfoRow label="Statut du compte" value={user.status === 'ACTIVE' ? 'Actif' : 'Suspendu'} />
         <InfoRow label="Membre depuis" value={dateLabel(user.createdAt)} />
-        <InfoRow
-          label="Localisation"
-          value={`${siteLabel(user.location.site)} · ${user.location.reference}`}
-        />
+        <InfoRow label="Établissement" value={user.establishment?.name ?? 'Non étudiant'} />
+        {user.location && <InfoRow label="Localisation" value={`${siteLabel(user.location.site)} · ${user.location.reference}`} />}
         {user.store && <InfoRow label="Boutique" value={user.store.name} />}
       </dl>
     </Card>

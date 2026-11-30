@@ -1,6 +1,9 @@
 import { z } from 'zod'
 
+export const TWO_IE_ESTABLISHMENT_ID = '2e1e0000-0000-4000-8000-000000000001' as const
+
 export const SITES = ['KAMBOINSIN', 'OUAGA'] as const
+export const LISTING_VISIBILITIES = ['ESTABLISHMENT', 'ALL'] as const
 export const REGISTER_ROLES = ['CLIENT', 'MERCHANT'] as const
 export const DELIVERY_MODES = ['HAND_DELIVERY', 'MEETUP_POINT'] as const
 export const LISTING_TYPES = ['PHYSICAL', 'SECOND_HAND', 'SERVICE'] as const
@@ -16,6 +19,7 @@ export type ListingStatus = (typeof LISTING_STATUSES)[number]
 export type Condition = (typeof CONDITIONS)[number]
 export type Availability = (typeof AVAILABILITIES)[number]
 export type SearchSort = (typeof SEARCH_SORTS)[number]
+export type ListingVisibility = (typeof LISTING_VISIBILITIES)[number]
 
 export function slugify(value: unknown): string {
   // Les données historiques ou les réponses API peuvent contenir une valeur absente.
@@ -91,7 +95,12 @@ export const registerSchema = z
       .regex(/[A-Z]/, 'Ajoutez au moins une majuscule.')
       .regex(/[0-9]/, 'Ajoutez au moins un chiffre.'),
     phone: z.string().trim().refine((value) => toE164(value) !== null, 'Numéro de téléphone invalide.'),
-    ...locationSchema.shape,
+    isStudent: z.boolean().default(true),
+    establishmentId: z.string().uuid().optional().nullable(),
+    site: z.enum(SITES).optional(),
+    buildingNumber: z.string().trim().max(10).optional(),
+    roomNumber: z.string().trim().max(10).optional(),
+    floor: z.coerce.number().int().min(0).max(20).optional(),
     storeName: z.string().trim().min(2).max(120).optional(),
     description: z.string().trim().min(20).max(2000).optional(),
     acceptPrivacy: z.literal(true, { errorMap: () => ({ message: 'Vous devez accepter la politique de confidentialité.' }) }),
@@ -99,6 +108,22 @@ export const registerSchema = z
     acceptManagement: z.literal(true, { errorMap: () => ({ message: 'Vous devez accepter la politique de gestion et d’autorisation.' }) }),
   })
   .superRefine((data, ctx) => {
+    if (data.isStudent && !data.establishmentId) {
+      ctx.addIssue({ code: 'custom', path: ['establishmentId'], message: 'Sélectionnez votre établissement.' })
+    }
+    if (!data.isStudent && data.establishmentId) {
+      ctx.addIssue({ code: 'custom', path: ['establishmentId'], message: 'Un non-étudiant ne doit pas être rattaché à un établissement.' })
+    }
+    const is2ie = data.establishmentId === TWO_IE_ESTABLISHMENT_ID
+    if (is2ie) {
+      const parsedLocation = locationSchema.safeParse({
+        site: data.site, buildingNumber: data.buildingNumber,
+        roomNumber: data.roomNumber, floor: data.floor,
+      })
+      if (!parsedLocation.success) {
+        for (const issue of parsedLocation.error.issues) ctx.addIssue({ ...issue, path: issue.path })
+      }
+    }
     if (data.role !== 'MERCHANT') return
     if (!data.storeName || data.storeName.length < 2) {
       ctx.addIssue({ code: 'custom', path: ['storeName'], message: 'Le nom de la boutique est obligatoire.' })
@@ -158,6 +183,9 @@ const listingBaseSchema = z.object({
   durationMinutes: z.coerce.number().int().min(15).max(10_080).optional().nullable(),
   requirements: z.string().trim().max(2000).optional().nullable(),
   options: z.array(listingOptionSchema).max(8, '8 options maximum.').default([]),
+  visibility: z.enum(LISTING_VISIBILITIES).default('ALL'),
+  deliveryEnabled: z.preprocess((value) => value === true || value === 'true', z.boolean()).default(false),
+  deliveryFeeCents: z.coerce.number().int().min(0).max(100_000_000).optional().nullable(),
   status: z.enum(['DRAFT', 'PUBLISHED', 'PAUSED']).default('PUBLISHED'),
 })
 
@@ -166,6 +194,12 @@ function validateListingShape(
   ctx: z.RefinementCtx,
   partial = false,
 ) {
+  if (data.deliveryEnabled && (data.deliveryFeeCents === undefined || data.deliveryFeeCents === null)) {
+    ctx.addIssue({ code: 'custom', path: ['deliveryFeeCents'], message: 'Indiquez les frais de livraison.' })
+  }
+  if (!data.deliveryEnabled && data.deliveryFeeCents != null) {
+    ctx.addIssue({ code: 'custom', path: ['deliveryFeeCents'], message: 'Désactivez les frais ou laissez le montant vide.' })
+  }
   if (data.type === 'SERVICE') {
     if (data.condition) {
       ctx.addIssue({ code: 'custom', path: ['condition'], message: 'Un service n’a pas d’état physique.' })
@@ -229,6 +263,7 @@ export const searchListingsQuerySchema = z
     category: z.string().trim().max(140).optional(),
     type: z.enum(['PRODUCT', 'PHYSICAL', 'SECOND_HAND', 'SERVICE']).optional(),
     site: z.enum(SITES).optional(),
+    establishmentId: z.string().uuid().optional(),
     availability: z.enum(AVAILABILITIES).optional(),
     minPriceCents: z.coerce.number().int().min(0).optional(),
     maxPriceCents: z.coerce.number().int().min(0).optional(),

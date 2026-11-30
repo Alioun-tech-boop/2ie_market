@@ -47,7 +47,7 @@ export default function ProfilePage() {
   const { showToast } = useToast()
   const [tab, setTab] = useState<Tab>(() => {
     const requested = new URLSearchParams(window.location.search).get('tab')
-    return requested === 'notifications' ? 'notifications' : requested === 'boutique' ? 'boutique' : requested === 'localisation' ? 'localisation' : 'infos'
+    return requested === 'notifications' ? 'notifications' : requested === 'boutique' ? 'boutique' : requested === 'localisation' && user?.location ? 'localisation' : 'infos'
   })
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
@@ -76,7 +76,7 @@ export default function ProfilePage() {
       setFirstName(next.firstName)
       setLastName(next.lastName)
       setPhone(next.phone)
-      setLocation(next.location)
+      if (next.location) setLocation(next.location)
       if (next.store) {
         setStoreName(next.store.name)
         setDescription(next.store.description)
@@ -151,7 +151,7 @@ export default function ProfilePage() {
             </div>
             <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-ink-muted sm:flex-col">
               <span className="inline-flex items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5 text-brand-500" /> Inscrit le {joinedAt}</span>
-              <span className="inline-flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 text-brand-500" /> Référence <strong className="font-mono text-brand-800">{user.location.reference}</strong></span>
+              {user.establishment && <span className="inline-flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 text-brand-500" /> Établissement <strong className="text-brand-800">{user.establishment.acronym ?? user.establishment.name}</strong></span>}{user.location && <span className="inline-flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 text-brand-500" /> Référence <strong className="font-mono text-brand-800">{user.location.reference}</strong></span>}
             </div>
           </div>
         </Card>
@@ -179,7 +179,7 @@ export default function ProfilePage() {
         {user.role === 'MERCHANT' && user.store?.approvalStatus === 'APPROVED' && <MerchantSubscriptionCard />}
 
         <div className="flex gap-1 overflow-x-auto rounded-2xl border border-line bg-white p-1.5 scrollbar-none">
-          {tabs.filter((item) => !item.merchantOnly || (user.role === 'MERCHANT' && user.store?.approvalStatus === 'APPROVED')).map((item) => {
+          {tabs.filter((item) => (item.id !== 'localisation' || Boolean(user.location)) && (!item.merchantOnly || (user.role === 'MERCHANT' && user.store?.approvalStatus === 'APPROVED'))).map((item) => {
             const Icon = item.icon
             return (
               <button
@@ -321,7 +321,7 @@ export default function ProfilePage() {
               <div className="grid gap-3 rounded-xl border border-line bg-canvas p-4 text-xs text-ink-muted sm:grid-cols-3">
                 <span>Créée le <strong className="block text-ink">{new Date(user.store.createdAt).toLocaleDateString('fr-FR')}</strong></span>
                 <span>Statut <strong className="block text-ink">{user.store.isActive ? 'Active' : 'Inactive'}</strong></span>
-                <span>Localisation <strong className="block font-mono text-ink">{user.store.location.reference}</strong></span>
+                <span>Localisation <strong className="block font-mono text-ink">{user.store.location?.reference ?? user.store.establishment?.name ?? 'Non renseignée'}</strong></span>
               </div>
 
               <div className="flex justify-end">

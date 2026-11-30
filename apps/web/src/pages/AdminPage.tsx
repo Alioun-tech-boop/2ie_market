@@ -11,12 +11,13 @@ import { AdminReportsPanel } from '../components/admin/AdminReportsPanel'
 import { AdminSettingsPanel } from '../components/admin/AdminSettingsPanel'
 import { AdminShell, type AdminNavItem } from '../components/admin/AdminShell'
 import { AdminUsersPanel } from '../components/admin/AdminUsersPanel'
+import { AdminRepresentativesPanel } from '../components/admin/AdminRepresentativesPanel'
 import { Button } from '../components/ui/Button'
 import { useToast } from '../components/ui/Toast'
 import { ApiError } from '../lib/auth'
 import { adminApi, type AdminOverview } from '../lib/admin'
 
-const SECTIONS = ['overview', 'merchant-applications', 'subscription-renewals', 'users', 'listings', 'orders', 'reports', 'categories', 'settings', 'audit'] as const
+const SECTIONS = ['overview', 'merchant-applications', 'subscription-renewals', 'users', 'listings', 'orders', 'reports', 'categories', 'representatives', 'settings', 'audit'] as const
 type SectionId = (typeof SECTIONS)[number]
 
 const COPY: Record<SectionId, { title: string; description: string }> = {
@@ -51,6 +52,10 @@ const COPY: Record<SectionId, { title: string; description: string }> = {
   categories: {
     title: 'Catégories',
     description: 'Créez, activez ou archivez les catégories utilisées par les annonces.',
+  },
+  representatives: {
+    title: 'Représentants des établissements',
+    description: 'Désignez un utilisateur existant de chaque établissement pour gérer les événements et la billetterie.',
   },
   settings: {
     title: 'Plateforme',
@@ -104,6 +109,7 @@ export default function AdminPage() {
     { id: 'orders', label: 'Commandes', icon: ShoppingBag, badge: overview?.stats.pendingOrders },
     { id: 'reports', label: 'Signalements', icon: Flag, badge: overview?.stats.openReports },
     { id: 'categories', label: 'Catégories', icon: Tags, badge: overview?.stats.categories },
+    { id: 'representatives', label: 'Représentants', icon: Users },
     { id: 'settings', label: 'Plateforme', icon: Settings },
     { id: 'audit', label: 'Journal', icon: ScrollText },
   ]
@@ -144,6 +150,7 @@ export default function AdminPage() {
       {section === 'orders' && <AdminOrdersPanel key={refreshKey} />}
       {section === 'reports' && <AdminReportsPanel key={refreshKey} />}
       {section === 'categories' && <AdminCategoriesPanel key={refreshKey} />}
+      {section === 'representatives' && <AdminRepresentativesPanel key={refreshKey} />}
       {section === 'settings' && <AdminSettingsPanel key={refreshKey} />}
       {section === 'audit' && <AdminAuditPanel key={refreshKey} />}
     </AdminShell>

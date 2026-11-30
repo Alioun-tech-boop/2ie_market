@@ -141,7 +141,21 @@ export async function orderRoutes(app: FastifyInstance) {
     const locationRef = generateReference(input.buildingNumber, input.roomNumber, input.floor)
     const groupReference = buildReference()
     const noteMap = new Map(noteRows.map((row) => [row.storeId, row.note]))
-    const totalCents = items.reduce((sum, item) => sum + item.listing.priceCents * item.quantity, 0)
+    const subtotalCents = items.reduce((sum, item) => sum + item.listing.priceCents * item.quantity, 0)
+    const deliveryFeesByStore = new Map<string, number>()
+    if (input.deliveryMode === 'HAND_DELIVERY') {
+      for (const [storeId, groupData] of grouped) {
+        const fee = groupData.items.reduce((highest, item) => {
+          const listing = item.listing
+          return listing.deliveryEnabled && listing.deliveryFeeCents !== null
+            ? Math.max(highest, listing.deliveryFeeCents)
+            : highest
+        }, 0)
+        deliveryFeesByStore.set(storeId, fee)
+      }
+    }
+    const totalDeliveryFeesCents = [...deliveryFeesByStore.values()].reduce((sum, fee) => sum + fee, 0)
+    const totalCents = subtotalCents + totalDeliveryFeesCents
     const pendingNotifications: Array<{ userId: string; notification: NotificationDto }> = []
 
     const created = await prisma.$transaction(async (tx) => {
@@ -150,6 +164,7 @@ export async function orderRoutes(app: FastifyInstance) {
           reference: groupReference,
           clientId: userId,
           totalCents,
+          deliveryFeeCents: totalDeliveryFeesCents,
           currency: 'XOF',
           status: 'CONFIRMED',
           deliveryMode: input.deliveryMode,
@@ -184,10 +199,12 @@ export async function orderRoutes(app: FastifyInstance) {
       let index = 1
       for (const [storeId, groupData] of grouped) {
         const orderNumber = `${groupReference}-${String(index).padStart(2, '0')}`
-        const orderTotal = groupData.items.reduce(
+        const orderSubtotal = groupData.items.reduce(
           (sum, item) => sum + item.listing.priceCents * item.quantity,
           0,
         )
+        const deliveryFeeCents = deliveryFeesByStore.get(storeId) ?? 0
+        const orderTotal = orderSubtotal + deliveryFeeCents
 
         await tx.order.create({
           data: {
@@ -197,6 +214,7 @@ export async function orderRoutes(app: FastifyInstance) {
             storeId,
             status: 'CONFIRMED',
             totalCents: orderTotal,
+            deliveryFeeCents,
             currency: 'XOF',
             clientNote: noteMap.get(storeId) || null,
             deliveryMode: input.deliveryMode,

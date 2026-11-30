@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { marketApi, type PlatformInfo } from '../lib/market'
 
 const DEFAULT_PLATFORM: PlatformInfo = {
-  name: '2ie Market',
+  name: 'Studify',
   logoUrl: null,
   supportEmail: null,
   maintenanceMessage: null,

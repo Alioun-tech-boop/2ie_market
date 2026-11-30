@@ -37,7 +37,7 @@ export function SearchBar({
       role="search"
       className={cn(
         'flex w-full items-center gap-2 rounded-2xl border border-line bg-white shadow-card transition-shadow duration-200 focus-within:border-brand-300 focus-within:shadow-lift',
-        isHero ? 'p-2 pl-4' : 'h-11 p-1 pl-3',
+        isHero ? 'h-12 p-1.5 pl-3' : 'h-10 p-1 pl-3',
         className,
       )}
     >

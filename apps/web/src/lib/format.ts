@@ -7,6 +7,8 @@ export function formatPrice(priceCents: number): string {
 }
 
 
-export function siteLabel(site: 'KAMBOINSIN' | 'OUAGA'): string {
-  return site === 'KAMBOINSIN' ? 'Kamboinsin' : 'Ouaga'
+export function siteLabel(site: 'KAMBOINSIN' | 'OUAGA' | null | undefined): string {
+  if (site === 'KAMBOINSIN') return 'Kamboinsin'
+  if (site === 'OUAGA') return 'Ouaga'
+  return 'Lieu non renseigné'
 }

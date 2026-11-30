@@ -11,7 +11,7 @@ import { prisma } from '../lib/prisma'
 const listingInclude = {
   photos: true,
   category: true,
-  store: { include: { location: true } },
+  store: { include: { location: true, establishment: true } },
 } satisfies Prisma.ListingInclude
 
 const slugParam = z.object({ slug: z.string().trim().min(1).max(160) })
@@ -21,6 +21,7 @@ const listQuery = z.object({
   type: z.enum(['PHYSICAL', 'SECOND_HAND', 'SERVICE']).optional(),
   q: z.string().trim().max(100).optional(),
   sort: z.enum(['recent', 'price-asc', 'price-desc']).default('recent'),
+  establishmentId: z.string().uuid().optional(),
 })
 
 const reviewSchema = z.object({
@@ -43,13 +44,22 @@ async function findActiveStore(slug: string) {
       approvalStatus: 'APPROVED',
       owner: { is: { status: 'ACTIVE' } },
     },
-    include: { location: true },
+    include: { location: true, establishment: true },
   })
   if (!store) throw new HttpError(404, 'STORE_NOT_FOUND', 'Boutique introuvable.')
   return store
 }
 
 export async function catalogRoutes(app: FastifyInstance) {
+  app.get('/establishments', async () => {
+    const establishments = await prisma.establishment.findMany({
+      where: { isActive: true },
+      select: { id: true, name: true, acronym: true, type: true, sector: true, city: true },
+      orderBy: [{ sector: 'asc' }, { name: 'asc' }],
+    })
+    return { establishments }
+  })
+
   app.get('/platform', async () => {
     const settings = await getPlatformSettings()
     return { platform: toPlatformDto(settings) }
@@ -110,7 +120,7 @@ export async function catalogRoutes(app: FastifyInstance) {
 
   app.get('/stores/:slug/listings', async (request) => {
     const { slug } = slugParam.parse(request.params)
-    const { type, q, sort } = listQuery.parse(request.query)
+    const { type, q, sort, establishmentId } = listQuery.parse(request.query)
     const store = await findActiveStore(slug)
 
     const orderBy: Prisma.ListingOrderByWithRelationInput[] =
@@ -124,8 +134,13 @@ export async function catalogRoutes(app: FastifyInstance) {
       where: {
         storeId: store.id,
         status: 'PUBLISHED',
+        AND: [
+          establishmentId
+            ? { OR: [{ visibility: 'ALL' }, { visibility: 'ESTABLISHMENT', store: { establishmentId } }] }
+            : { visibility: 'ALL' },
+          ...(q ? [{ title: { contains: q, mode: 'insensitive' as const } }] : []),
+        ],
         ...(type ? { type } : {}),
-        ...(q ? { title: { contains: q, mode: 'insensitive' as const } } : {}),
       },
       include: listingInclude,
       orderBy,
@@ -136,7 +151,7 @@ export async function catalogRoutes(app: FastifyInstance) {
   })
 
   app.get('/listings', async (request) => {
-    const { q, category, type, site, availability, minPriceCents, maxPriceCents, sort, page, limit } =
+    const { q, category, type, site, establishmentId, availability, minPriceCents, maxPriceCents, sort, page, limit } =
       searchListingsQuerySchema.parse(request.query)
 
     const priceCents: Prisma.IntFilter = {}
@@ -145,21 +160,24 @@ export async function catalogRoutes(app: FastifyInstance) {
 
     const where: Prisma.ListingWhereInput = {
       status: 'PUBLISHED',
+      AND: [
+        establishmentId
+          ? { OR: [{ visibility: 'ALL' }, { visibility: 'ESTABLISHMENT', store: { establishmentId } }] }
+          : { visibility: 'ALL' },
+        ...(q ? [{
+          OR: [
+            { title: { contains: q, mode: 'insensitive' as const } },
+            { description: { contains: q, mode: 'insensitive' as const } },
+            { store: { name: { contains: q, mode: 'insensitive' as const } } },
+          ],
+        }] : []),
+      ],
       store: {
         isActive: true,
         approvalStatus: 'APPROVED',
         owner: { is: { status: 'ACTIVE' } },
         ...(site ? { location: { is: { site } } } : {}),
       },
-      ...(q
-        ? {
-            OR: [
-              { title: { contains: q, mode: 'insensitive' as const } },
-              { description: { contains: q, mode: 'insensitive' as const } },
-              { store: { name: { contains: q, mode: 'insensitive' as const } } },
-            ],
-          }
-        : {}),
       ...(category ? { category: { is: { slug: category } } } : {}),
       ...(type
         ? {
@@ -207,9 +225,17 @@ export async function catalogRoutes(app: FastifyInstance) {
 
   app.get('/listings/:id', async (request) => {
     const { id } = idParam.parse(request.params)
+    const query = z.object({ establishmentId: z.string().uuid().optional() }).parse(request.query)
 
     const existing = await prisma.listing.findFirst({
-      where: { id, status: 'PUBLISHED', store: { isActive: true, approvalStatus: 'APPROVED', owner: { is: { status: 'ACTIVE' } } } },
+      where: {
+        id,
+        status: 'PUBLISHED',
+        AND: [query.establishmentId
+          ? { OR: [{ visibility: 'ALL' }, { visibility: 'ESTABLISHMENT', store: { establishmentId: query.establishmentId } }] }
+          : { visibility: 'ALL' }],
+        store: { isActive: true, approvalStatus: 'APPROVED', owner: { is: { status: 'ACTIVE' } } },
+      },
       select: { id: true },
     })
     if (!existing) throw new HttpError(404, 'LISTING_NOT_FOUND', 'Annonce introuvable.')

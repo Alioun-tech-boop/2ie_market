@@ -8,11 +8,67 @@ import { authenticate } from '../middlewares/authenticate'
 import { runSubscriptionReminders } from '../lib/subscriptionReminders'
 
 const idParam = z.object({ id: z.string().uuid('Notification invalide.') })
+const pushSubscriptionSchema = z.object({
+  endpoint: z.string().url().max(2048).refine((value) => {
+    const url = new URL(value)
+    const host = url.hostname.toLowerCase()
+    return url.protocol === 'https:' && (
+      host === 'fcm.googleapis.com' ||
+      host.endsWith('.push.services.mozilla.com') ||
+      host === 'push.services.mozilla.com' ||
+      host === 'web.push.apple.com' ||
+      host.endsWith('.push.apple.com') ||
+      host.endsWith('.notify.windows.com')
+    )
+  }, 'Fournisseur Push non pris en charge.'),
+  keys: z.object({
+    p256dh: z.string().min(40).max(256),
+    auth: z.string().min(16).max(256),
+  }),
+})
 const activeStreams = new Map<string, number>()
 const MAX_STREAMS_PER_USER = 5
 
 export async function notificationRoutes(app: FastifyInstance) {
   const guard = { preHandler: [authenticate] }
+
+
+  app.get('/notifications/push/public-key', guard, async () => {
+    if (!config.webPushPublicKey || !config.webPushPrivateKey || !config.webPushSubject) {
+      throw new HttpError(503, 'PUSH_NOT_CONFIGURED', 'Les notifications Push ne sont pas encore configurées.')
+    }
+    return { publicKey: config.webPushPublicKey }
+  })
+
+  app.post('/notifications/push/subscribe', guard, async (request, reply) => {
+    if (!config.webPushPublicKey || !config.webPushPrivateKey || !config.webPushSubject) {
+      throw new HttpError(503, 'PUSH_NOT_CONFIGURED', 'Les notifications Push ne sont pas encore configurées.')
+    }
+    const subscription = pushSubscriptionSchema.parse(request.body)
+    await prisma.pushSubscription.upsert({
+      where: { endpoint: subscription.endpoint },
+      create: {
+        userId: request.user!.id,
+        endpoint: subscription.endpoint,
+        p256dh: subscription.keys.p256dh,
+        auth: subscription.keys.auth,
+      },
+      update: {
+        userId: request.user!.id,
+        p256dh: subscription.keys.p256dh,
+        auth: subscription.keys.auth,
+      },
+    })
+    return reply.code(201).send({ ok: true })
+  })
+
+  app.delete('/notifications/push/subscribe', guard, async (request) => {
+    const subscription = pushSubscriptionSchema.pick({ endpoint: true }).parse(request.body)
+    await prisma.pushSubscription.deleteMany({
+      where: { userId: request.user!.id, endpoint: subscription.endpoint },
+    })
+    return { ok: true }
+  })
 
   app.get('/notifications', guard, async (request) => {
     await runSubscriptionReminders()

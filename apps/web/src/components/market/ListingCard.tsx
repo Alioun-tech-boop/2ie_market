@@ -4,12 +4,12 @@ import { assetUrl } from '../../lib/auth'
 import type { Listing } from '../../lib/market'
 import { FavoriteButton } from './FavoriteButton'
 
-export function ListingCard({ listing }: { listing: Listing }) {
+export function ListingCard({ listing, shape = 'square' }: { listing: Listing; shape?: 'square' | 'portrait' }) {
   const photo = assetUrl(listing.photos[0]?.thumbUrl ?? listing.photos[0]?.url)
   const available = listing.availability === 'AVAILABLE'
 
   return (
-    <article className="group relative aspect-square min-w-0 overflow-hidden rounded-2xl bg-slate-100 shadow-soft transition-all duration-300 hover:-translate-y-1 hover:shadow-card">
+    <article className={`group relative min-w-0 self-start overflow-hidden rounded-2xl bg-slate-100 shadow-soft transition-all duration-300 hover:-translate-y-1 hover:shadow-card ${shape === 'portrait' ? 'aspect-[4/5]' : 'aspect-square'}`}>
       <Link
         to="/annonce/$id"
         params={{ id: listing.id }}
@@ -37,6 +37,7 @@ export function ListingCard({ listing }: { listing: Listing }) {
           <p className="mt-1.5 text-sm font-extrabold text-white drop-shadow sm:text-base">
             {new Intl.NumberFormat('fr-FR').format(listing.priceCents / 100)} FCFA
           </p>
+          {listing.store.establishment && <p className="mt-1 text-[10px] font-semibold text-white/85">{listing.store.establishment.acronym ?? listing.store.establishment.name}</p>}
         </div>
 
         {listing.isFeatured && (

@@ -9,8 +9,9 @@ import type {
 } from '@prisma/client'
 
 export type AuthUserRecord = User & {
-  location: Location
-  store: (Store & { location: Location }) | null
+  location: Location | null
+  establishment: { id: string; name: string; acronym: string | null; type: string; sector: string } | null
+  store: (Store & { location: Location | null; establishment: { id: string; name: string; acronym: string | null } | null }) | null
 }
 
 export interface SelfUser {
@@ -23,13 +24,15 @@ export interface SelfUser {
   status: UserStatus
   profilePhotoUrl: string | null
   createdAt: string
+  isStudent: boolean
+  establishment: { id: string; name: string; acronym: string | null; type: string; sector: string } | null
   location: {
     site: Site
     buildingNumber: string
     roomNumber: string
     floor: number
     reference: string
-  }
+  } | null
   store: {
     id: string
     name: string
@@ -43,7 +46,8 @@ export interface SelfUser {
     reviewedAt: string | null
     subscriptionExpiresAt: string | null
     createdAt: string
-    location: { site: Site; reference: string }
+    location: { site: Site; reference: string } | null
+    establishment: { id: string; name: string; acronym: string | null } | null
   } | null
 }
 
@@ -59,13 +63,15 @@ export function toSelfUser(user: AuthUserRecord): SelfUser {
     status: user.status,
     profilePhotoUrl: user.profilePhotoUrl,
     createdAt: user.createdAt.toISOString(),
-    location: {
+    isStudent: user.isStudent,
+    establishment: user.establishment,
+    location: user.location ? {
       site: user.location.site,
       buildingNumber: user.location.buildingNumber,
       roomNumber: user.location.roomNumber,
       floor: user.location.floor,
       reference: user.location.reference,
-    },
+    } : null,
     store: user.store
       ? {
           id: user.store.id,
@@ -80,10 +86,11 @@ export function toSelfUser(user: AuthUserRecord): SelfUser {
           reviewedAt: user.store.reviewedAt?.toISOString() ?? null,
           subscriptionExpiresAt: user.store.subscriptionExpiresAt?.toISOString() ?? null,
           createdAt: user.store.createdAt.toISOString(),
-          location: {
+          location: user.store.location ? {
             site: user.store.location.site,
             reference: user.store.location.reference,
-          },
+          } : null,
+          establishment: user.store.establishment,
         }
       : null,
   }
@@ -109,7 +116,8 @@ export function toAdminUser(user: AuthUserRecord) {
     phone: user.phoneE164,
     role: user.role,
     status: user.status,
-    site: user.location.site,
+    site: user.location?.site ?? null,
+    establishment: user.establishment,
     createdAt: user.createdAt.toISOString(),
   }
 }

@@ -1,4 +1,5 @@
 import { EventEmitter } from 'node:events'
+import { sendPushToUser } from './webPush'
 import { Prisma, type Notification as NotificationRecord, type NotificationType } from '@prisma/client'
 
 const amountFormatter = new Intl.NumberFormat('fr-FR')
@@ -131,6 +132,7 @@ emitter.setMaxListeners(0)
 
 export function publishNotification(userId: string, notification: NotificationDto): void {
   emitter.emit(userId, notification)
+  void sendPushToUser(userId, notification)
 }
 
 export function subscribeNotifications(

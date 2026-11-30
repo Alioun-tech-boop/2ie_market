@@ -1,0 +1,1 @@
+UPDATE "platform_settings" SET "platform_name" = 'Studify', "updated_at" = CURRENT_TIMESTAMP WHERE "id" = 'default';

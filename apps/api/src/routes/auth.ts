@@ -6,6 +6,7 @@ import {
   loginSchema,
   registerSchema,
   toE164,
+  TWO_IE_ESTABLISHMENT_ID,
   updateProfileSchema,
   updateStoreSchema,
 } from '@2ie/shared'
@@ -47,7 +48,7 @@ async function issueSession(reply: FastifyReply, userId: string) {
 async function currentUserDto(userId: string) {
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    include: { location: true, store: { include: { location: true } } },
+    include: { location: true, establishment: true, store: { include: { location: true, establishment: true } } },
   })
   if (!user) throw new HttpError(401, 'UNAUTHENTICATED', 'Compte introuvable.')
   return toSelfUser(user)
@@ -63,7 +64,7 @@ async function userFromAccess(reply: FastifyReply, token: string): Promise<SelfU
 
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    include: { location: true, store: { include: { location: true } } },
+    include: { location: true, establishment: true, store: { include: { location: true, establishment: true } } },
   })
   if (!user || user.status !== 'ACTIVE') {
     clearAuthCookies(reply)
@@ -111,15 +112,21 @@ export async function authRoutes(app: FastifyInstance) {
       throw new HttpError(409, 'EMAIL_EXISTS', 'Un compte existe déjà avec cette adresse e-mail.')
     }
 
-    const phone = toE164(data.phone)!
-    const reference = generateReference(data.buildingNumber, data.roomNumber, data.floor)
-    const locationData = {
-      site: data.site,
-      buildingNumber: data.buildingNumber,
-      roomNumber: data.roomNumber,
-      floor: data.floor,
-      reference,
+    if (data.isStudent) {
+      const establishment = await prisma.establishment.findFirst({ where: { id: data.establishmentId!, isActive: true }, select: { id: true } })
+      if (!establishment) throw new HttpError(400, 'ESTABLISHMENT_INVALID', 'Cet établissement n’est pas disponible dans le catalogue.')
     }
+
+    const phone = toE164(data.phone)!
+    const locationData = data.establishmentId === TWO_IE_ESTABLISHMENT_ID
+      ? {
+          site: data.site!,
+          buildingNumber: data.buildingNumber!,
+          roomNumber: data.roomNumber!,
+          floor: data.floor!,
+          reference: generateReference(data.buildingNumber, data.roomNumber, data.floor),
+        }
+      : null
 
     const user = await prisma.user.create({
       data: {
@@ -133,7 +140,9 @@ export async function authRoutes(app: FastifyInstance) {
         termsAcceptedAt: new Date(),
         managementAcceptedAt: new Date(),
         policyVersion: '2026-11-28',
-        location: { create: locationData },
+        isStudent: data.isStudent,
+        establishment: data.establishmentId ? { connect: { id: data.establishmentId } } : undefined,
+        location: locationData ? { create: locationData } : undefined,
         store:
           data.role === 'MERCHANT'
             ? {
@@ -142,7 +151,8 @@ export async function authRoutes(app: FastifyInstance) {
                   slug: uniqueSlug(data.storeName!),
                   description: data.description!,
                   whatsappE164: phone,
-                  location: { create: locationData },
+                  establishment: data.establishmentId ? { connect: { id: data.establishmentId } } : undefined,
+                  ...(locationData ? { location: { create: locationData } } : {}),
                   deliveryModes: DEFAULT_DELIVERY_MODES,
                   isActive: data.role !== 'MERCHANT',
                   approvalStatus: data.role === 'MERCHANT' ? 'PENDING' : 'APPROVED',
@@ -150,7 +160,7 @@ export async function authRoutes(app: FastifyInstance) {
               }
             : undefined,
       },
-      include: { location: true, store: { include: { location: true } } },
+      include: { location: true, establishment: true, store: { include: { location: true, establishment: true } } },
     })
 
     await issueSession(reply, user.id)
@@ -241,13 +251,33 @@ export async function authRoutes(app: FastifyInstance) {
       reference,
     }
 
-    await prisma.location.update({ where: { id: request.user!.locationId }, data: locationData })
-    if (request.user!.store) {
-      await prisma.location.update({
-        where: { id: request.user!.store.locationId },
-        data: locationData,
-      })
+    const account = await prisma.user.findUnique({
+      where: { id: request.user!.id },
+      select: { locationId: true, establishmentId: true, store: { select: { id: true, locationId: true } } },
+    })
+    if (!account || account.establishmentId !== '2e1e0000-0000-4000-8000-000000000001') {
+      throw new HttpError(403, 'LOCATION_NOT_APPLICABLE', 'La localisation de résidence est réservée aux étudiants de 2iE.')
     }
+
+    await prisma.$transaction(async (tx) => {
+      let locationId = account.locationId
+      if (locationId) {
+        await tx.location.update({ where: { id: locationId }, data: locationData })
+      } else {
+        const createdLocation = await tx.location.create({ data: locationData })
+        locationId = createdLocation.id
+        await tx.user.update({ where: { id: request.user!.id }, data: { location: { connect: { id: locationId } } } })
+      }
+
+      if (account.store) {
+        if (account.store.locationId) {
+          await tx.location.update({ where: { id: account.store.locationId }, data: locationData })
+        } else {
+          const storeLocation = await tx.location.create({ data: locationData })
+          await tx.store.update({ where: { id: account.store.id }, data: { location: { connect: { id: storeLocation.id } } } })
+        }
+      }
+    })
 
     return { user: await currentUserDto(request.user!.id) }
   })

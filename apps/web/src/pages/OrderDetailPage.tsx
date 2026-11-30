@@ -213,8 +213,9 @@ export default function OrderDetailPage() {
                     </p>
                   )}
 
-                  <div className="mt-4 flex justify-between border-t border-line pt-3 text-sm font-bold text-brand-900">
-                    <span>Total de cette boutique</span><span>{formatPrice(order.totalCents)}</span>
+                  <div className="mt-4 space-y-2 border-t border-line pt-3 text-sm">
+                    {order.deliveryFeeCents > 0 && <div className="flex justify-between text-ink-muted"><span>Livraison (une seule fois)</span><span>{formatPrice(order.deliveryFeeCents)}</span></div>}
+                    <div className="flex justify-between font-bold text-brand-900"><span>Total de cette boutique</span><span>{formatPrice(order.totalCents)}</span></div>
                   </div>
 
                   <div className="mt-5 border-t border-line pt-4">

@@ -62,6 +62,7 @@ export interface OrderDto {
   statusUpdatedAt: string
   createdAt: string
   totalCents: number
+  deliveryFeeCents: number
   currency: string
   deliveryMode: DeliveryMode
   meetingPointLabel: string | null
@@ -73,7 +74,7 @@ export interface OrderDto {
     name: string
     slug: string
     logoUrl: string | null
-    site: Site
+    site: Site | null
     phone: string | null
   }
   items: OrderItemDto[]
@@ -84,6 +85,7 @@ export interface OrderGroupDto {
   reference: string
   status: OrderStatus
   totalCents: number
+  deliveryFeeCents: number
   currency: string
   deliveryMode: DeliveryMode
   meetingPointLabel: string | null
@@ -102,11 +104,12 @@ export interface CartDto {
       name: string
       slug: string
       logoUrl: string | null
-      site: Site
+      site: Site | null
       deliveryModes: DeliveryMode[]
     }
     note: string
     subtotalCents: number
+    deliveryFeeCents: number
     items: Array<{
       id: string
       listingId: string
@@ -143,6 +146,7 @@ export function toOrderDto(order: OrderRecord): OrderDto {
     statusUpdatedAt: order.statusUpdatedAt.toISOString(),
     createdAt: order.createdAt.toISOString(),
     totalCents: order.totalCents,
+    deliveryFeeCents: order.deliveryFeeCents,
     currency: order.currency,
     deliveryMode: order.deliveryMode,
     meetingPointLabel: order.meetingPoint?.label ?? order.snapshotMeetingPointLabel,
@@ -154,7 +158,7 @@ export function toOrderDto(order: OrderRecord): OrderDto {
       name: order.store.name,
       slug: order.store.slug,
       logoUrl: order.store.logoUrl,
-      site: order.store.location.site,
+      site: order.store.location?.site ?? null,
       phone: order.store.owner.phoneE164,
     },
     items: order.items.map((item) => ({
@@ -184,6 +188,7 @@ export function toOrderGroupDto(group: OrderGroupRecord): OrderGroupDto {
     reference: group.reference,
     status: group.status,
     totalCents: group.totalCents,
+    deliveryFeeCents: group.deliveryFeeCents,
     currency: group.currency,
     deliveryMode: group.deliveryMode,
     meetingPointLabel: group.meetingPoint?.label ?? group.orders[0]?.snapshotMeetingPointLabel ?? null,
@@ -208,11 +213,12 @@ export function buildCartDto(items: CartItemRecord[], notes: Array<{ storeId: st
           name: store.name,
           slug: store.slug,
           logoUrl: store.logoUrl,
-          site: store.location.site,
+          site: store.location?.site ?? null,
           deliveryModes: store.deliveryModes,
         },
         note: noteMap.get(store.id) ?? '',
         subtotalCents: 0,
+        deliveryFeeCents: 0,
         items: [],
       }
       groups.set(store.id, group)
@@ -221,6 +227,9 @@ export function buildCartDto(items: CartItemRecord[], notes: Array<{ storeId: st
     const lineTotalCents = listing.priceCents * item.quantity
     const available =
       listing.status === 'PUBLISHED' && store.isActive && listing.availability === 'AVAILABLE'
+    if (listing.deliveryEnabled && listing.deliveryFeeCents !== null) {
+      group.deliveryFeeCents = Math.max(group.deliveryFeeCents, listing.deliveryFeeCents)
+    }
     group.items.push({
       id: item.id,
       listingId: listing.id,

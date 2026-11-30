@@ -1,4 +1,5 @@
 import { prisma } from './prisma'
+import { publishNotification, toNotificationDto } from './notifications'
 
 /**
  * Rappels idempotents : une notification par boutique et par jour.
@@ -36,7 +37,7 @@ export async function runSubscriptionReminders(): Promise<void> {
   })
 
   for (const candidate of stores) {
-    await prisma.$transaction(async (tx) => {
+    const createdNotifications = await prisma.$transaction(async (tx) => {
       // La réservation conditionnelle empêche deux exécutions simultanées
       // (scheduler + requête notifications) d'émettre le même rappel.
       const claimed = await tx.store.updateMany({
@@ -58,13 +59,13 @@ export async function runSubscriptionReminders(): Promise<void> {
         },
         data: { lastSubscriptionReminderAt: now },
       })
-      if (claimed.count !== 1) return
+      if (claimed.count !== 1) return []
 
       const store = await tx.store.findUnique({
         where: { id: candidate.id },
         select: { id: true, name: true, ownerId: true, subscriptionExpiresAt: true },
       })
-      if (!store) return
+      if (!store) return []
 
       const expired = !store.subscriptionExpiresAt || store.subscriptionExpiresAt <= now
       if (expired) {
@@ -74,7 +75,7 @@ export async function runSubscriptionReminders(): Promise<void> {
         })
       }
 
-      await tx.notification.create({
+      const notifications = [await tx.notification.create({
         data: {
           userId: store.ownerId,
           type: expired ? 'SUBSCRIPTION_EXPIRED' : 'SUBSCRIPTION_REMINDER',
@@ -85,9 +86,9 @@ export async function runSubscriptionReminders(): Promise<void> {
             amount: 1000,
           },
         },
-      })
+      })]
       if (expired && admins.length) {
-        await tx.notification.createMany({
+        const adminNotifications = await tx.notification.createManyAndReturn({
           data: admins.map(({ id }) => ({
             userId: id,
             type: 'SUBSCRIPTION_EXPIRED',
@@ -100,7 +101,12 @@ export async function runSubscriptionReminders(): Promise<void> {
             },
           })),
         })
+        notifications.push(...adminNotifications)
       }
+      return notifications
     })
+    for (const notification of createdNotifications) {
+      publishNotification(notification.userId, toNotificationDto(notification))
+    }
   }
 }

@@ -534,6 +534,7 @@ export default function DashboardPage() {
                           <span className="font-semibold text-ink">{formatPrice(item.lineTotalCents)}</span>
                         </div>
                       ))}
+                      {order.deliveryFeeCents > 0 && <div className="flex justify-between text-xs text-ink-muted"><span>Livraison (une fois)</span><span>{formatPrice(order.deliveryFeeCents)}</span></div>}
                       <div className="flex justify-between border-t border-line pt-2 text-sm font-bold text-brand-900"><span>Total</span><span>{formatPrice(order.totalCents)}</span></div>
                     </div>
 
@@ -605,7 +606,7 @@ export default function DashboardPage() {
                 </div>
                 <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-ink-muted">{store.description}</p>
                 <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-[11px] text-ink-muted">
-                  <span className="inline-flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 text-brand-500" /> {siteLabel(store.location.site)} · {store.location.reference}</span>
+                  <span className="inline-flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 text-brand-500" /> {store.location ? `${siteLabel(store.location.site)} · ${store.location.reference}` : user.establishment?.name ?? 'Localisation non renseignée'}</span>
                 </div>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {store.deliveryModes.map((mode) => (

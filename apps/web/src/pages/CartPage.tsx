@@ -287,6 +287,10 @@ export default function CartPage() {
                       <span className="font-semibold text-ink-muted">Sous-total</span>
                       <Price cents={group.subtotalCents} size="sm" />
                     </div>
+                    {group.deliveryFeeCents > 0 && <div className="mt-2 flex justify-between text-xs text-ink-muted">
+                      <span>Livraison estimée (si remise à domicile)</span>
+                      <span className="font-bold text-brand-700">{formatPrice(group.deliveryFeeCents)}</span>
+                    </div>}
                   </div>
                 </Card>
               ))}
@@ -305,7 +309,7 @@ export default function CartPage() {
                     <span className="font-semibold text-ink">{cart.groups.length}</span>
                   </div>
                   <div className="flex items-end justify-between border-t border-line pt-4">
-                    <span className="text-sm font-bold text-ink">Total</span>
+                    <span className="text-sm font-bold text-ink">Sous-total des articles</span>
                     <Price cents={cart.totalCents} size="lg" />
                   </div>
                 </div>

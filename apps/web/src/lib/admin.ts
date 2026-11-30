@@ -24,7 +24,8 @@ export interface MerchantApplication {
   reviewNote: string | null
   createdAt: string
   owner: { id: string; firstName: string; lastName: string; email: string; phone: string; createdAt: string }
-  location: { site: Site; buildingNumber: string; roomNumber: string; floor: number; reference: string }
+  location: { site: Site; buildingNumber: string; roomNumber: string; floor: number; reference: string } | null
+  establishment: { id: string; name: string; acronym: string | null } | null
 }
 
 export interface SubscriptionRenewal {
@@ -56,7 +57,8 @@ export interface AdminUserSummary {
   phone: string
   role: Role
   status: UserStatus
-  site: Site
+  site: Site | null
+  establishment: { id: string; name: string; acronym: string | null } | null
   createdAt: string
 }
 
@@ -73,7 +75,8 @@ export interface AdminUserDetail extends AdminUserSummary {
     name: string
     slug: string
     isActive: boolean
-    site: Site
+    site: Site | null
+    establishment: { id: string; name: string; acronym: string | null } | null
     createdAt: string
   } | null
 }
@@ -90,7 +93,7 @@ export interface AdminListing {
   isFeatured: boolean
   viewsCount: number
   category: { id: string; name: string; slug: string } | null
-  store: { id: string; name: string; slug: string; isActive: boolean; site: Site }
+  store: { id: string; name: string; slug: string; isActive: boolean; site: Site | null }
   photo: { url: string; thumbUrl: string } | null
   reports: number
   createdAt: string
@@ -103,7 +106,7 @@ export interface AdminOrderGroup {
   status: OrderStatus
   totalCents: number
   currency: string
-  site: Site
+  site: Site | null
   deliveryMode: DeliveryMode
   client: { id: string; firstName: string; lastName: string }
   createdAt: string
@@ -114,7 +117,7 @@ export interface AdminOrderGroup {
     totalCents: number
     currency: string
     itemCount: number
-    store: { id: string; name: string; slug: string; site: Site }
+    store: { id: string; name: string; slug: string; site: Site | null }
   }>
 }
 
@@ -197,6 +200,10 @@ function withQuery(path: string, params: Record<string, string | number | undefi
 
 export const adminApi = {
   overview: () => api<AdminOverview>('/admin/overview'),
+
+  representativeCandidates: (establishmentId: string) => api<{ establishment: { id: string; name: string; representativeUser: { id: string; firstName: string; lastName: string; email: string } | null }; users: Array<{ id: string; firstName: string; lastName: string; email: string; role: Role }> }>(`/admin/establishments/${encodeURIComponent(establishmentId)}/representative-candidates`),
+
+  setRepresentative: (establishmentId: string, userId: string | null) => api<{ establishment: { id: string; name: string; representativeUser: { id: string; firstName: string; lastName: string; email: string } | null } }>(`/admin/establishments/${encodeURIComponent(establishmentId)}/representative`, { method: 'PATCH', body: JSON.stringify({ userId }) }),
 
   merchantApplications: () => api<{ applications: MerchantApplication[] }>('/admin/merchant-applications'),
 

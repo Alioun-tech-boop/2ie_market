@@ -6,11 +6,11 @@ import {
   ChevronDown,
   Filter,
   MapPin,
-  Search,
   SlidersHorizontal,
   X,
 } from 'lucide-react'
 import { ListingCard } from '../components/market/ListingCard'
+import { MarketplaceToolbar } from '../components/layout/MarketplaceToolbar'
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
 import { EmptyState } from '../components/ui/EmptyState'
@@ -77,7 +77,7 @@ export default function SearchPage() {
   const navigatedQuery = useRef(search.q)
   const requestId = useRef(0)
 
-  const { q, category, type, site, availability, minPriceCents, maxPriceCents, sort, page } = search
+  const { q, category, type, site, establishmentId, availability, minPriceCents, maxPriceCents, sort, page } = search
 
   useEffect(() => {
     marketApi
@@ -119,7 +119,7 @@ export default function SearchPage() {
     setLoading(true)
     setError(null)
     marketApi
-      .search({ q, category, type, site, availability, minPriceCents, maxPriceCents, sort, page, limit: defaultSearchState.limit })
+      .search({ q, category, type, site, establishmentId, availability, minPriceCents, maxPriceCents, sort, page, limit: defaultSearchState.limit })
       .then((result) => {
         if (id === requestId.current) setData(result)
       })
@@ -131,7 +131,7 @@ export default function SearchPage() {
       .finally(() => {
         if (id === requestId.current) setLoading(false)
       })
-  }, [q, category, type, site, availability, minPriceCents, maxPriceCents, sort, page, retryCount, showToast])
+  }, [q, category, type, site, establishmentId, availability, minPriceCents, maxPriceCents, sort, page, retryCount, showToast])
 
   function setFilter<K extends keyof SearchState>(key: K, value: SearchState[K]) {
     const next = { ...search, [key]: value, page: 1 } as SearchState
@@ -188,40 +188,14 @@ export default function SearchPage() {
   return (
     <main className="bg-canvas pb-16">
       <div className="container-premium pt-3 lg:pt-5">
-        <header className="max-w-3xl">
-          <form
-            role="search"
-            className="mt-0 flex items-center gap-3 rounded-2xl border border-line bg-white px-4 shadow-card transition-shadow focus-within:border-brand-300 focus-within:shadow-lift"
-            onSubmit={(event) => {
-              event.preventDefault()
-              navigatedQuery.current = queryInput
-              void navigate({ to: '/recherche', search: { ...search, q: queryInput, page: 1 }, replace: true })
-            }}
-          >
-            <Search className="h-5 w-5 shrink-0 text-brand-500" aria-hidden="true" />
-            <input
-              type="search"
-              value={queryInput}
-              onChange={(event) => setQueryInput(event.target.value)}
-              placeholder="Un produit, un service, une boutique…"
-              aria-label="Rechercher un produit ou un service"
-              className="h-14 min-w-0 flex-1 bg-transparent text-sm font-medium text-ink outline-none placeholder:font-normal placeholder:text-ink-soft [&::-webkit-search-cancel-button]:hidden"
-            />
-            {queryInput && (
-              <button
-                type="button"
-                onClick={() => setQueryInput('')}
-                aria-label="Effacer la recherche"
-                className="rounded-full p-1.5 text-ink-soft transition-colors hover:bg-brand-50 hover:text-brand-700"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            )}
-            <Button type="submit" size="sm" className="hidden sm:inline-flex">
-              Rechercher
-            </Button>
-          </form>
-        </header>
+        <MarketplaceToolbar
+          value={queryInput}
+          onChange={setQueryInput}
+          onSubmit={() => {
+            navigatedQuery.current = queryInput
+            void navigate({ to: '/recherche', search: { ...search, q: queryInput, page: 1 }, replace: true })
+          }}
+        />
 
         <nav aria-label="Catégories" className="scrollbar-none -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
           <button
