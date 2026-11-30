@@ -20,6 +20,7 @@ export default function EventsPage() {
   const [startsAt, setStartsAt] = useState('')
   const [visibility, setVisibility] = useState<'PUBLIC' | 'ESTABLISHMENT'>('ESTABLISHMENT')
   const [quota, setQuota] = useState('100')
+  const [price, setPrice] = useState('0')
 
   async function load() {
     setLoading(true)
@@ -38,7 +39,7 @@ export default function EventsPage() {
     try {
       await eventsApi.create({
         title, description, location, startsAt: new Date(startsAt).toISOString(), visibility, status: 'PUBLISHED',
-        ticketTypes: [{ name: 'Entrée gratuite', priceCents: 0, quota: Number(quota) }],
+        ticketTypes: [{ name: Number(price) > 0 ? 'Entrée payante' : 'Entrée gratuite', priceCents: Number(price), quota: Number(quota) }],
       })
       setShowForm(false); setTitle(''); setDescription(''); setLocation(''); setStartsAt(''); setQuota('100'); setPrice('0')
       await load()
@@ -60,6 +61,7 @@ export default function EventsPage() {
         <label className="grid gap-1 text-sm font-bold text-ink sm:col-span-2">Description<textarea required minLength={10} rows={4} value={description} onChange={e=>setDescription(e.target.value)} className="rounded-xl border border-line p-3 font-medium" /></label>
         <label className="grid gap-1 text-sm font-bold text-ink">Date et heure<input required type="datetime-local" min={new Date().toISOString().slice(0,16)} value={startsAt} onChange={e=>setStartsAt(e.target.value)} className="h-11 rounded-xl border border-line px-3 font-medium" /></label>
         <label className="grid gap-1 text-sm font-bold text-ink">Nombre de places<input required type="number" min="1" max="100000" value={quota} onChange={e=>setQuota(e.target.value)} className="h-11 rounded-xl border border-line px-3 font-medium" /></label>
+        <label className="grid gap-1 text-sm font-bold text-ink">Prix du billet (FCFA)<input required type="number" min="0" max="100000000" value={price} onChange={e=>setPrice(e.target.value)} className="h-11 rounded-xl border border-line px-3 font-medium" /><span className="text-[11px] font-medium text-ink-muted">0 = gratuit. Les achats payants seront activés après Sas Pay.</span></label>
         <label className="grid gap-1 text-sm font-bold text-ink sm:col-span-2">Visibilité<select value={visibility} onChange={e=>setVisibility(e.target.value as typeof visibility)} className="h-11 rounded-xl border border-line px-3 font-medium"><option value="ESTABLISHMENT">Réservé à mon établissement</option><option value="PUBLIC">Public — tous les établissements</option></select></label>
         <div className="flex justify-end gap-2 sm:col-span-2"><Button type="button" variant="outline" onClick={()=>setShowForm(false)}>Annuler</Button><Button type="submit" loading={saving}>Publier l’événement</Button></div>
       </form></Card>}

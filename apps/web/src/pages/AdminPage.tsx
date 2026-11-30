@@ -151,7 +151,7 @@ export default function AdminPage() {
       {section === 'reports' && <AdminReportsPanel key={refreshKey} />}
       {section === 'categories' && <AdminCategoriesPanel key={refreshKey} />}
       {section === 'representatives' && <AdminRepresentativesPanel key={refreshKey} />}
-      {section === 'settings' && <AdminSettingsPanel key={refreshKey} />
+      {section === 'settings' && <AdminSettingsPanel key={refreshKey} />}}
       {section === 'audit' && <AdminAuditPanel key={refreshKey} />}
     </AdminShell>
   )
