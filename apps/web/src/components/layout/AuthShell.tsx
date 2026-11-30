@@ -55,7 +55,7 @@ export function AuthShell({
         <Card className="mx-auto w-full max-w-xl p-6 sm:p-8">
           <div className="mb-7">
             <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-accent-600">
-              2ie Market
+              STUDIFY
             </p>
             <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-brand-900">{title}</h2>
             <p className="mt-2 text-sm leading-relaxed text-ink-muted">{subtitle}</p>
