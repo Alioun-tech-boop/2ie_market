@@ -29,6 +29,19 @@ Voir [ESTABLISHMENT_CATALOG.md](./ESTABLISHMENT_CATALOG.md). Les migrations cont
 8. Faire valider le catalogue privé par une source ministérielle à jour et contrôler les statuts des établissements.
 9. Après validation des tests et sauvegarde, obtenir l'accord explicite pour les migrations, puis l'accord explicite pour fusionner la PR #5 et déclencher le déploiement.
 
+## Inspection Render en lecture seule — 30 novembre 2026
+
+- Espace confirmé : `My Workspace`.
+- Service API : `2ie-market-api-il32`, service `srv-dc1o8kjl550s73f2ejlg`.
+- Dépôt connecté : `Alioun-tech-boop/2ie_market`, branche `main`, auto-déploiement activé sur commit.
+- Région : Frankfurt ; plan Free ; santé configurée sur `/health`.
+- Build : `npm ci --include=dev && npm run prisma:generate && npm run build -w @2ie/api`.
+- Démarrage : `npm run prisma:deploy && npm run start -w @2ie/api`.
+- Dernier déploiement observé : commit `8a32d18306a0129ee5a35382c352d04477f92de7`, état `live`.
+- Aucun PostgreSQL Render dédié à Studify n'apparaît dans cet espace ; le seul PostgreSQL Render listé est `credit-pme-db`, rattaché à l'autre projet Crédix.
+
+**Limite de vérification :** les outils Render disponibles ne permettent pas de lire les valeurs ni la liste des variables d'environnement du service. La valeur de `DATABASE_URL` n'a donc pas pu être comparée au projet Supabase `xymeznrpfwcutjthresf`. Ne pas conclure que la base cible est confirmée avant vérification manuelle dans le dashboard Render. Aucune ressource Render n'a été modifiée.
+
 ## Point d'attention critique — démarrage API
 
 Le script `prestart` de `apps/api/package.json` exécute actuellement `prisma migrate deploy` avant le démarrage. Un déploiement Render de cette version peut donc appliquer automatiquement toutes les migrations en attente. Ne pas déclencher le déploiement du backend avant d'avoir identifié la base cible, effectué la sauvegarde et validé les migrations.
