@@ -1,3 +1,51 @@
+
+/* STUDIFY GLOBAL IDENTITY — pure white, absolute black, rounded heavy typography */
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900;1000&display=swap');
+
+:root {
+  color-scheme: light;
+  --studify-white: #ffffff;
+  --studify-black: #000000;
+  --studify-soft-white: #ffffff;
+  --studify-soft-black: #080808;
+}
+html, body, #root {
+  background: var(--studify-white) !important;
+  color: var(--studify-black);
+  font-family: "Nunito", "Arial Rounded MT Bold", "Avenir Next", system-ui, sans-serif !important;
+  font-weight: 800;
+}
+body, button, input, textarea, select, option, label, p, a, li, dt, dd, small, span {
+  font-family: "Nunito", "Arial Rounded MT Bold", "Avenir Next", system-ui, sans-serif;
+}
+h1, h2, h3, h4, h5, h6,
+.font-bold, .font-extrabold, .font-black, strong, b, button {
+  font-weight: 1000 !important;
+  letter-spacing: -.035em;
+}
+h1, h2, h3, h4, h5, h6 {
+  color: #000 !important;
+  line-height: 1.04;
+}
+input, textarea, select {
+  color: #000 !important;
+  background: #fff !important;
+  border-color: #000 !important;
+  border-radius: 16px;
+  font-weight: 800;
+}
+input::placeholder, textarea::placeholder { color: #777 !important; opacity: 1; }
+button, [role="button"] { font-weight: 1000; }
+.bg-white, .bg-background, .bg-surface { background-color: #fff !important; }
+.text-ink, .text-ink-muted { color: #000 !important; }
+.border, [class*="border-"] { border-color: #e5e5e5; }
+a { text-decoration-thickness: 2px; text-underline-offset: 3px; }
+::selection { color: #fff !important; background: #000 !important; }
+@media (max-width: 640px) {
+  body { font-size: 15px; }
+  h1 { letter-spacing: -.05em; }
+}
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
