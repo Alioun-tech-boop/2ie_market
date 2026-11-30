@@ -36,6 +36,7 @@ export interface SearchState {
   category: string
   type: SearchType
   site: SiteFilter
+  establishmentId: string
   availability: AvailabilityFilter
   minPriceCents?: number
   maxPriceCents?: number
@@ -49,6 +50,7 @@ export const defaultSearchState: SearchState = {
   category: '',
   type: 'ALL',
   site: 'ALL',
+  establishmentId: '',
   availability: 'ALL',
   sort: 'recent',
   page: 1,
