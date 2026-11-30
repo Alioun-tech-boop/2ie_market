@@ -1,3 +1,4 @@
+import type { SiteFilter } from '../../lib/market'
 import { MarketplaceToolbar } from '../layout/MarketplaceToolbar'
 
 export function HeroSection({
