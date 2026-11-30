@@ -3,7 +3,7 @@ import { prisma } from './prisma'
 
 const DEFAULT_SETTINGS = {
   id: 'default',
-  platformName: '2ie Market',
+  platformName: 'Studify',
   logoUrl: null,
   supportEmail: null,
   maintenanceMessage: null,
