@@ -69,6 +69,13 @@ export function MarketplaceToolbar({ value, onChange, onSubmit }: Props) {
 
         <h1 className="min-w-0 flex-1 text-center text-2xl font-black tracking-tight text-black sm:text-3xl">Studify</h1>
 
+        <nav aria-label="Navigation principale" className="hidden lg:flex shrink-0 items-center gap-5 xl:gap-7">
+          <a href="/" aria-current={typeof window !== 'undefined' && window.location.pathname === '/' ? 'page' : undefined} className="whitespace-nowrap text-sm font-black tracking-tight text-black transition-opacity hover:opacity-60 xl:text-base">Accueil</a>
+          <a href="/recherche" className="whitespace-nowrap text-sm font-black tracking-tight text-black transition-opacity hover:opacity-60 xl:text-base">Explorer</a>
+          <a href="/favoris" className="whitespace-nowrap text-sm font-black tracking-tight text-black transition-opacity hover:opacity-60 xl:text-base">Favoris</a>
+          <a href="/commandes" className="whitespace-nowrap text-sm font-black tracking-tight text-black transition-opacity hover:opacity-60 xl:text-base">Commandes</a>
+        </nav>
+
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <div className="relative">
             <button type="button" onClick={() => setPanel(panel === 'settings' ? null : 'settings')} aria-label="Paramètres" aria-expanded={panel === 'settings'} className="flex h-10 w-10 items-center justify-center rounded-xl border border-neutral-300 bg-white text-black hover:bg-neutral-50 sm:h-11 sm:w-11"><Settings className="h-4 w-4" /></button>
