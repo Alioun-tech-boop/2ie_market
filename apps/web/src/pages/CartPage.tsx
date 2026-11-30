@@ -288,7 +288,7 @@ export default function CartPage() {
                       <Price cents={group.subtotalCents} size="sm" />
                     </div>
                     {group.deliveryFeeCents > 0 && <div className="mt-2 flex justify-between text-xs text-ink-muted">
-                      <span>Livraison (une fois par commande)</span>
+                      <span>Livraison estimée (si remise à domicile)</span>
                       <span className="font-bold text-brand-700">{formatPrice(group.deliveryFeeCents)}</span>
                     </div>}
                   </div>
