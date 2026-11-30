@@ -1,5 +1,4 @@
 import { MarketplaceToolbar } from '../layout/MarketplaceToolbar'
-import type { SiteFilter } from '../ui/SearchBar'
 
 export function HeroSection({
   query,
