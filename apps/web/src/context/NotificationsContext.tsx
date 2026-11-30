@@ -70,22 +70,31 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       setNotificationPermission('unsupported')
       return 'unsupported'
     }
-    const permission = await window.Notification.requestPermission()
-    setNotificationPermission(permission)
-    if (permission !== 'granted') return permission
+    try {
+      const permission = await window.Notification.requestPermission()
+      setNotificationPermission(permission)
+      if (permission !== 'granted') return permission
 
-    const registration = await navigator.serviceWorker.register('/service-worker.js')
-    await navigator.serviceWorker.ready
-    const { publicKey } = await notificationsApi.pushPublicKey()
-    const existing = await registration.pushManager.getSubscription()
-    const subscription = existing ?? await registration.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: decodeVapidKey(publicKey) as BufferSource,
-    })
-    await notificationsApi.subscribePush(subscription.toJSON())
-    setPushEnabled(true)
-    return permission
-  }, [pushSupported])
+      const registration = await navigator.serviceWorker.register('/service-worker.js')
+      await navigator.serviceWorker.ready
+      const { publicKey } = await notificationsApi.pushPublicKey()
+      const existing = await registration.pushManager.getSubscription()
+      const subscription = existing ?? await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: decodeVapidKey(publicKey) as BufferSource,
+      })
+      await notificationsApi.subscribePush(subscription.toJSON())
+      setPushEnabled(true)
+      return permission
+    } catch (error) {
+      showToast({
+        title: 'Activation des notifications impossible',
+        description: error instanceof Error ? error.message : 'Vérifiez la configuration Push et réessayez.',
+        tone: 'error',
+      })
+      return window.Notification.permission
+    }
+  }, [pushSupported, showToast])
 
   const disablePushNotifications = useCallback(async () => {
     if (!pushSupported) return
