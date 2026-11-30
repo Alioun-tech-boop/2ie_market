@@ -250,13 +250,33 @@ export async function authRoutes(app: FastifyInstance) {
       reference,
     }
 
-    await prisma.location.update({ where: { id: request.user!.locationId }, data: locationData })
-    if (request.user!.store) {
-      await prisma.location.update({
-        where: { id: request.user!.store.locationId },
-        data: locationData,
-      })
+    const account = await prisma.user.findUnique({
+      where: { id: request.user!.id },
+      select: { locationId: true, establishmentId: true, store: { select: { id: true, locationId: true } } },
+    })
+    if (!account || account.establishmentId !== '2e1e0000-0000-4000-8000-000000000001') {
+      throw new HttpError(403, 'LOCATION_NOT_APPLICABLE', 'La localisation de résidence est réservée aux étudiants de 2iE.')
     }
+
+    await prisma.$transaction(async (tx) => {
+      let locationId = account.locationId
+      if (locationId) {
+        await tx.location.update({ where: { id: locationId }, data: locationData })
+      } else {
+        const createdLocation = await tx.location.create({ data: locationData })
+        locationId = createdLocation.id
+        await tx.user.update({ where: { id: request.user!.id }, data: { location: { connect: { id: locationId } } } })
+      }
+
+      if (account.store) {
+        if (account.store.locationId) {
+          await tx.location.update({ where: { id: account.store.locationId }, data: locationData })
+        } else {
+          const storeLocation = await tx.location.create({ data: locationData })
+          await tx.store.update({ where: { id: account.store.id }, data: { location: { connect: { id: storeLocation.id } } } })
+        }
+      }
+    })
 
     return { user: await currentUserDto(request.user!.id) }
   })
