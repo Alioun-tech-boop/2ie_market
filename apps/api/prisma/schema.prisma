@@ -189,6 +189,7 @@ model User {
   updatedAt       DateTime       @updatedAt @map("updated_at")
 
   @@index([role])
+  @@index([establishmentId])
   @@map("users")
 }
 
@@ -223,6 +224,7 @@ model Store {
 
   @@index([isActive])
   @@index([locationId, isActive])
+  @@index([establishmentId, isActive])
   @@index([subscriptionExpiresAt])
   @@map("stores")
 }
@@ -314,6 +316,7 @@ model Listing {
   @@index([status, viewsCount])
   @@index([status, categoryId, publishedAt])
   @@index([status, storeId, publishedAt])
+  @@index([visibility, status, publishedAt])
   @@map("listings")
 }
 
