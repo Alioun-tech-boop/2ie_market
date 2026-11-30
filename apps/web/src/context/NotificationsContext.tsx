@@ -202,7 +202,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         seenIds.current.add(incoming.id)
         setNotifications((current) => [incoming, ...current].slice(0, 50))
         if (!incoming.read) setUnreadCount((count) => count + 1)
-        if (incoming.type !== 'ORDER_PLACED') playNotificationAlert()
+        playNotificationAlert()
 
         if (incoming.type === 'NEW_ORDER') {
           showToast({ title: `🔔 NOUVELLE COMMANDE · ${incoming.title}`, description: incoming.message, tone: 'success', duration: 12000 })
