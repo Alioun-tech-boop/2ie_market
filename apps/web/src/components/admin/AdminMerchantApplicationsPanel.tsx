@@ -100,7 +100,8 @@ export function AdminMerchantApplicationsPanel() {
                 <p className="font-bold text-slate-900">{application.owner.firstName} {application.owner.lastName}</p>
                 <p>{application.owner.email}</p>
                 <p>{application.owner.phone}</p>
-                <p>{application.location.site} · Bâtiment {application.location.buildingNumber}, chambre {application.location.roomNumber}, étage {application.location.floor}</p>
+                <p>{application.establishment?.acronym ?? application.establishment?.name ?? 'Non étudiant'}</p>
+                {application.location && <p>{application.location.site} · Bâtiment {application.location.buildingNumber}, chambre {application.location.roomNumber}, étage {application.location.floor}</p>}
                 <p className="pt-2 leading-relaxed">{application.description}</p>
               </div>
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
