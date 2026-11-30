@@ -93,35 +93,34 @@ export default function StorePage() {
 
   return (
     <main className="pb-16">
-      <section className="relative overflow-hidden border-b border-line bg-gradient-to-br from-brand-50 via-white to-white">
-        <div className="container-premium py-10 lg:py-14">
-          <Link to="/" className="inline-flex items-center gap-2 text-xs font-semibold text-ink-muted hover:text-brand-700">
-            <ArrowLeft className="h-3.5 w-3.5" /> Marketplace
+      <section className="store-profile">
+        <div className="store-hero">
+          {logo ? <img src={logo} alt={`Image de la boutique ${store.name}`} className="store-hero-image" /> : (
+            <div className="store-hero-fallback">{store.name.slice(0, 1).toUpperCase()}</div>
+          )}
+          <div className="store-hero-shade" />
+          <Link to="/" className="store-hero-back" aria-label="Retour à la marketplace">
+            <ArrowLeft className="h-5 w-5" />
           </Link>
-          <div className="mt-6 flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
-            <div className="flex min-w-0 flex-col gap-5 sm:flex-row sm:items-center">
-              <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-3xl border-4 border-white bg-brand-800 text-2xl font-extrabold text-white shadow-card">
-                {logo ? <img src={logo} alt={`Logo de ${store.name}`} className="h-full w-full object-cover" /> : store.name.slice(0, 2).toUpperCase()}
-              </div>
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="text-2xl font-extrabold tracking-tight text-ink lg:text-3xl">{store.name}</h1>
-                  {!store.isActive && <Badge tone="muted">En pause</Badge>}
-                  {isOwner && <Badge tone="accent">Votre boutique</Badge>}
-                </div>
-                <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-medium text-ink-muted">
-                  <span className="inline-flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 text-brand-500" /> {store.site ? siteLabel(store.site) : store.establishment?.name ?? 'Burkina Faso'}</span>
-                  <span className="inline-flex items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5 text-brand-500" /> Depuis {new Date(store.createdAt).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</span>
-                  {store.reviews.average && <span className="inline-flex items-center gap-1.5 text-accent-700"><Star className="h-3.5 w-3.5 fill-current" /> {store.reviews.average}/5</span>}
-                </div>
-                <p className="mt-3 max-w-2xl whitespace-pre-line text-sm leading-relaxed text-ink-muted">{store.description}</p>
-                <p className="mt-2 text-[11px] text-ink-soft">Localisation précise communiquée lors de la commande. Aucun paiement en ligne.</p>
-              </div>
+          <div className="store-hero-name">{store.name}</div>
+        </div>
+
+        <div className="store-profile-info">
+          <div className="store-profile-heading">
+            <div className="min-w-0">
+              <h1 className="store-profile-title">{store.name}</h1>
+              {isOwner && <span className="store-owner-mark">VOTRE BOUTIQUE</span>}
+              {!store.isActive && <span className="store-paused-mark">EN PAUSE</span>}
             </div>
-            <div className="flex shrink-0 flex-col gap-2 sm:w-56">
-              {isOwner && <Link to="/tableau-de-bord" className="inline-flex h-10 items-center justify-center rounded-xl border border-line bg-white px-4 text-xs font-semibold text-ink hover:border-brand-300 hover:text-brand-800">Gérer ma boutique</Link>}
-            </div>
+            {isOwner && <Link to="/tableau-de-bord" className="store-manage-link">GÉRER</Link>}
           </div>
+          <div className="store-profile-facts">
+            <span><MapPin />{store.site ? siteLabel(store.site) : store.establishment?.name ?? 'Burkina Faso'}</span>
+            <span><CalendarDays />Depuis {new Date(store.createdAt).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</span>
+            {store.reviews.average && <span><Star className="store-rating-star" />{store.reviews.average}/5 ({store.reviews.count})</span>}
+          </div>
+          {store.description && <p className="store-profile-description">{store.description}</p>}
+          <p className="store-profile-note">Localisation précise communiquée lors de la commande. Aucun paiement en ligne.</p>
         </div>
       </section>
 
