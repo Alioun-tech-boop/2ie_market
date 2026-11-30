@@ -72,7 +72,7 @@ function NotificationRow({ item }: { item: NotificationDto }) {
 }
 
 export function NotificationsPanel({ limit = 8 }: { limit?: number }) {
-  const { notifications, unreadCount, loading, markAllRead, notificationPermission, enableSystemNotifications } = useNotifications()
+  const { notifications, unreadCount, loading, markAllRead, notificationPermission, pushSupported, pushEnabled, enablePushNotifications, disablePushNotifications } = useNotifications()
   const { status } = useAuth()
   const [permissionBusy, setPermissionBusy] = useState(false)
   const visible = notifications.slice(0, limit)
@@ -98,25 +98,28 @@ export function NotificationsPanel({ limit = 8 }: { limit?: number }) {
         )}
       </header>
 
-      {status === 'authenticated' && notificationPermission !== 'granted' && notificationPermission !== 'unsupported' && (
+      {status === 'authenticated' && notificationPermission !== 'granted' && notificationPermission !== 'unsupported' && !pushEnabled && (
         <div className="mb-3 flex items-center justify-between gap-3 rounded-xl bg-brand-50 px-3 py-2.5">
           <div className="min-w-0">
-            <p className="text-xs font-bold text-ink">Activer les alertes sonores</p>
-            <p className="text-[10px] text-ink-muted">Recevoir une alerte système lorsque Studify est en arrière-plan.</p>
+            <p className="text-xs font-bold text-ink">Activer les notifications Push</p>
+            <p className="text-[10px] text-ink-muted">Recevoir les alertes même lorsque Studify est fermé.</p>
           </div>
           <button type="button" disabled={permissionBusy} onClick={async () => {
             setPermissionBusy(true)
-            try { await enableSystemNotifications() } finally { setPermissionBusy(false) }
+            try { await enablePushNotifications() } finally { setPermissionBusy(false) }
           }} className="shrink-0 rounded-lg bg-brand-700 px-3 py-2 text-[10px] font-extrabold text-white disabled:opacity-50">
             {permissionBusy ? '…' : 'Activer'}
           </button>
         </div>
       )}
-      {notificationPermission === 'granted' && (
-        <p className="mb-3 flex items-center gap-2 text-[10px] font-semibold text-emerald-700"><Volume2 className="h-3.5 w-3.5" /> Alertes système activées</p>
+      {pushEnabled && (
+        <div className="mb-3 flex items-center justify-between gap-3 text-[10px] font-semibold text-emerald-700">
+          <span className="flex items-center gap-2"><Volume2 className="h-3.5 w-3.5" /> Notifications Push activées sur cet appareil</span>
+          <button type="button" onClick={() => void disablePushNotifications()} className="rounded-lg px-2 py-1 text-ink-muted hover:bg-canvas">Désactiver</button>
+        </div>
       )}
-      {notificationPermission === 'unsupported' && (
-        <p className="mb-3 text-[10px] text-ink-muted">Les notifications système ne sont pas prises en charge par ce navigateur.</p>
+      {!pushSupported && (
+        <p className="mb-3 text-[10px] text-ink-muted">Les notifications Push nécessitent un navigateur compatible et une connexion HTTPS.</p>
       )}
 
       {loading ? (
