@@ -42,8 +42,3 @@ self.addEventListener('notificationclick', (event) => {
   })())
 })
 
-self.addEventListener('pushsubscriptionchange', (event) => {
-  // The browser may rotate a subscription. The next app visit will re-register
-  // and synchronize it with the authenticated API.
-  event.waitUntil(self.registration.unregister().then(() => self.registration.register('/service-worker.js')))
-})
