@@ -191,7 +191,7 @@ export default function SearchPage() {
         <header className="max-w-3xl">
           <form
             role="search"
-            className="mt-0 flex items-center gap-3 rounded-2xl border border-line bg-white px-4 shadow-card transition-shadow focus-within:border-brand-300 focus-within:shadow-lift"
+            className="mt-0 flex h-12 items-center gap-2 rounded-2xl border border-line bg-white px-3 shadow-card transition-shadow focus-within:border-brand-300 focus-within:shadow-lift"
             onSubmit={(event) => {
               event.preventDefault()
               navigatedQuery.current = queryInput
