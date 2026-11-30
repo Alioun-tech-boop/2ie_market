@@ -337,6 +337,7 @@ export async function adminRoutes(app: FastifyInstance) {
       where: { approvalStatus: { in: ['PENDING', 'REJECTED'] } },
       include: {
         owner: { select: { id: true, firstName: true, lastName: true, email: true, phoneE164: true, createdAt: true } },
+        establishment: { select: { id: true, name: true, acronym: true } },
         location: { select: { site: true, buildingNumber: true, roomNumber: true, floor: true, reference: true } },
       },
       orderBy: { createdAt: 'asc' },
@@ -360,6 +361,7 @@ export async function adminRoutes(app: FastifyInstance) {
           createdAt: store.owner.createdAt.toISOString(),
         },
         location: store.location,
+        establishment: store.establishment,
       }))),
     }
   })
