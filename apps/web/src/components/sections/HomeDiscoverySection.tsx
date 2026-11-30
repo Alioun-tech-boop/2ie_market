@@ -1,5 +1,6 @@
+import { useEffect, useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { ArrowRight, MapPin, Store } from 'lucide-react'
+import { ArrowLeft, ArrowRight, MapPin, Store } from 'lucide-react'
 import { assetUrl } from '../../lib/auth'
 import type { Listing } from '../../lib/market'
 
@@ -20,8 +21,20 @@ export function HomeDiscoverySection({
       cover: imageFor(listing),
     }])).values(),
   ).slice(0, 12)
-  const spotlight = listings.find((listing) => listing.isFeatured) ?? listings[0]
-  const more = listings.filter((listing) => listing.id !== spotlight?.id).slice(0, 2)
+  const slides = Array.from(new Map(
+    [...listings].sort((a, b) => Number(b.isFeatured) - Number(a.isFeatured)).map((listing) => [listing.id, listing]),
+  ).values()).slice(0, 12)
+  const [activeIndex, setActiveIndex] = useState(0)
+  const spotlight = slides[activeIndex]
+  const mediaUrl = spotlight?.photos[0]?.url ?? spotlight?.photos[0]?.thumbUrl ?? null
+  const isVideo = Boolean(mediaUrl && /\\.(mp4|webm|ogg)(?:[?#].*)?$/i.test(mediaUrl))
+  const mediaSrc = mediaUrl ? (assetUrl(mediaUrl) ?? mediaUrl) : null
+
+  useEffect(() => {
+    if (slides.length < 2) return
+    const timer = window.setInterval(() => setActiveIndex((index) => (index + 1) % slides.length), 6000)
+    return () => window.clearInterval(timer)
+  }, [slides.length])
 
   return (
     <section className="bg-white pb-5">
@@ -60,42 +73,22 @@ export function HomeDiscoverySection({
         )}
 
         {spotlight && (
-          <div className="grid gap-3 md:grid-cols-[1.45fr_0.85fr]">
-            <Link to="/annonce/$id" params={{ id: spotlight.id }}
-              className="group relative min-h-[230px] overflow-hidden rounded-[26px] bg-neutral-900 shadow-sm sm:min-h-[290px]">
-              {imageFor(spotlight) && <img src={imageFor(spotlight)!} alt={spotlight.title}
-                className="absolute inset-0 h-full w-full object-cover opacity-75 transition-transform duration-700 group-hover:scale-[1.04]" />}
+          <div className="space-y-3">
+            <div className="flex items-end justify-between gap-3">
+              <div><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-ink-soft">À la une</p><h2 className="mt-1 text-lg font-extrabold tracking-tight text-ink">Sélection Studify</h2></div>
+              {slides.length > 1 && <div className="flex gap-2"><button type="button" aria-label="Annonce précédente" onClick={() => setActiveIndex((i) => (i - 1 + slides.length) % slides.length)} className="flex h-9 w-9 items-center justify-center rounded-full border border-neutral-200 bg-white"><ArrowLeft className="h-4 w-4" /></button><button type="button" aria-label="Annonce suivante" onClick={() => setActiveIndex((i) => (i + 1) % slides.length)} className="flex h-9 w-9 items-center justify-center rounded-full border border-neutral-200 bg-white"><ArrowRight className="h-4 w-4" /></button></div>}
+            </div>
+            <Link to="/annonce/$id" params={{ id: spotlight.id }} className="group relative block min-h-[250px] overflow-hidden rounded-[26px] bg-neutral-900 shadow-sm sm:min-h-[330px]">
+              {mediaSrc && (isVideo ? <video key={mediaSrc} src={mediaSrc} className="absolute inset-0 h-full w-full object-cover opacity-80" autoPlay muted loop playsInline /> : <img key={mediaSrc} src={mediaSrc} alt={spotlight.title} className="absolute inset-0 h-full w-full object-cover opacity-80 transition-transform duration-700 group-hover:scale-[1.03]" />)}
               <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/35 to-transparent" />
-              <div className="relative flex min-h-[230px] max-w-xl flex-col items-start justify-end p-6 text-white sm:min-h-[290px] sm:p-8">
-                <span className="rounded-full border border-white/35 bg-white/10 px-3 py-1 text-[9px] font-bold uppercase tracking-[0.2em] backdrop-blur">
-                  {spotlight.isFeatured ? 'Sélection 2iE Market' : 'À découvrir'}
-                </span>
+              <div className="relative flex min-h-[250px] max-w-xl flex-col items-start justify-end p-6 text-white sm:min-h-[330px] sm:p-8">
+                <span className="rounded-full border border-white/35 bg-white/10 px-3 py-1 text-[9px] font-bold uppercase tracking-[0.2em] backdrop-blur">Sélection Studify</span>
                 <h3 className="mt-4 line-clamp-2 text-2xl font-black tracking-tight sm:text-3xl">{spotlight.title}</h3>
                 <p className="mt-2 text-lg font-extrabold">{new Intl.NumberFormat('fr-FR').format(spotlight.priceCents / 100)} FCFA</p>
-                <span className="mt-4 inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-extrabold text-black">
-                  Découvrir l’annonce <ArrowRight className="h-3.5 w-3.5" />
-                </span>
+                <span className="mt-4 inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-extrabold text-black">Découvrir l’annonce <ArrowRight className="h-3.5 w-3.5" /></span>
               </div>
             </Link>
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-1">
-              {more.map((listing) => (
-                <Link key={listing.id} to="/annonce/$id" params={{ id: listing.id }}
-                  className="group relative min-h-[150px] overflow-hidden rounded-[22px] bg-neutral-100 sm:min-h-[138px]">
-                  {imageFor(listing) && <img src={imageFor(listing)!} alt={listing.title}
-                    className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />
-                  <div className="absolute inset-x-0 bottom-0 p-3 text-white sm:p-4">
-                    <p className="line-clamp-2 text-xs font-extrabold sm:text-sm">{listing.title}</p>
-                    <p className="mt-1 text-xs font-bold">{new Intl.NumberFormat('fr-FR').format(listing.priceCents / 100)} FCFA</p>
-                  </div>
-                </Link>
-              ))}
-              {more.length === 0 && (
-                <button type="button" onClick={onSeeAll} className="flex min-h-[140px] items-center justify-center rounded-[22px] border border-dashed border-neutral-300 text-sm font-bold text-neutral-600">
-                  Voir toutes les annonces <ArrowRight className="ml-2 h-4 w-4" />
-                </button>
-              )}
-            </div>
+            {slides.length > 1 && <div className="flex justify-center gap-1.5">{slides.map((item, index) => <button key={item.id} type="button" aria-label={`Afficher l’annonce ${index + 1}`} onClick={() => setActiveIndex(index)} className={`h-1.5 rounded-full transition-all ${index === activeIndex ? 'w-6 bg-black' : 'w-1.5 bg-neutral-300'}`} />)}</div>}
           </div>
         )}
       </div>
