@@ -50,6 +50,15 @@ async function findActiveStore(slug: string) {
 }
 
 export async function catalogRoutes(app: FastifyInstance) {
+  app.get('/establishments', async () => {
+    const establishments = await prisma.establishment.findMany({
+      where: { isActive: true },
+      select: { id: true, name: true, acronym: true, type: true, sector: true, city: true },
+      orderBy: [{ sector: 'asc' }, { name: 'asc' }],
+    })
+    return { establishments }
+  })
+
   app.get('/platform', async () => {
     const settings = await getPlatformSettings()
     return { platform: toPlatformDto(settings) }
@@ -136,7 +145,7 @@ export async function catalogRoutes(app: FastifyInstance) {
   })
 
   app.get('/listings', async (request) => {
-    const { q, category, type, site, availability, minPriceCents, maxPriceCents, sort, page, limit } =
+    const { q, category, type, site, establishmentId, availability, minPriceCents, maxPriceCents, sort, page, limit } =
       searchListingsQuerySchema.parse(request.query)
 
     const priceCents: Prisma.IntFilter = {}
@@ -145,11 +154,15 @@ export async function catalogRoutes(app: FastifyInstance) {
 
     const where: Prisma.ListingWhereInput = {
       status: 'PUBLISHED',
+      OR: establishmentId
+        ? [{ visibility: 'ALL' }, { visibility: 'ESTABLISHMENT', store: { establishmentId } }]
+        : [{ visibility: 'ALL' }],
       store: {
         isActive: true,
         approvalStatus: 'APPROVED',
         owner: { is: { status: 'ACTIVE' } },
         ...(site ? { location: { is: { site } } } : {}),
+        ...(establishmentId ? { establishmentId } : {}),
       },
       ...(q
         ? {
