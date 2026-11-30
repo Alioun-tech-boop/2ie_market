@@ -11,7 +11,7 @@ import { prisma } from '../lib/prisma'
 const listingInclude = {
   photos: true,
   category: true,
-  store: { include: { location: true } },
+  store: { include: { location: true, establishment: true } },
 } satisfies Prisma.ListingInclude
 
 const slugParam = z.object({ slug: z.string().trim().min(1).max(160) })
