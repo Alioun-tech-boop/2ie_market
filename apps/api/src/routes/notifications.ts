@@ -9,7 +9,18 @@ import { runSubscriptionReminders } from '../lib/subscriptionReminders'
 
 const idParam = z.object({ id: z.string().uuid('Notification invalide.') })
 const pushSubscriptionSchema = z.object({
-  endpoint: z.string().url().max(2048).refine((value) => new URL(value).protocol === 'https:', 'Endpoint Push HTTPS requis.'),
+  endpoint: z.string().url().max(2048).refine((value) => {
+    const url = new URL(value)
+    const host = url.hostname.toLowerCase()
+    return url.protocol === 'https:' && (
+      host === 'fcm.googleapis.com' ||
+      host.endsWith('.push.services.mozilla.com') ||
+      host === 'push.services.mozilla.com' ||
+      host === 'web.push.apple.com' ||
+      host.endsWith('.push.apple.com') ||
+      host.endsWith('.notify.windows.com')
+    )
+  }, 'Fournisseur Push non pris en charge.'),
   keys: z.object({
     p256dh: z.string().min(40).max(256),
     auth: z.string().min(16).max(256),
