@@ -9,6 +9,9 @@ import { useToast } from '../components/ui/Toast'
 import { useAuth } from '../context/AuthContext'
 import { ApiError } from '../lib/auth'
 import { cn } from '../lib/cn'
+import { marketApi, type Establishment } from '../lib/market'
+
+const DEFAULT_ESTABLISHMENT_ID = '2e1e0000-0000-4000-8000-000000000001'
 
 const initialLocation: LocationValue = {
   site: 'KAMBOINSIN',
@@ -23,6 +26,11 @@ export default function RegisterPage() {
   const navigate = useNavigate()
 
   const [role, setRole] = useState<'CLIENT' | 'MERCHANT'>('CLIENT')
+  const [isStudent, setIsStudent] = useState(true)
+  const [establishmentId, setEstablishmentId] = useState(DEFAULT_ESTABLISHMENT_ID)
+  const [establishments, setEstablishments] = useState<Establishment[]>([])
+  const [establishmentSearch, setEstablishmentSearch] = useState('Institut International d’Ingénierie de l’Eau et de l’Environnement (2iE)')
+  const [establishmentMenuOpen, setEstablishmentMenuOpen] = useState(false)
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [email, setEmail] = useState('')
@@ -41,6 +49,20 @@ export default function RegisterPage() {
   const [acceptManagement, setAcceptManagement] = useState(false)
 
   const errorOf = (field: string) => fieldErrors[field]?.[0]
+  const selectedEstablishment = establishments.find((item) => item.id === establishmentId)
+  const is2ie = isStudent && establishmentId === DEFAULT_ESTABLISHMENT_ID
+  const filteredEstablishments = establishments.filter((item) => (item.name + ' ' + (item.acronym ?? '') + ' ' + (item.city ?? '')).toLowerCase().includes(establishmentSearch.toLowerCase())).slice(0, 30)
+
+  useEffect(() => {
+    let active = true
+    marketApi.establishments().then(({ establishments: rows }) => {
+      if (!active) return
+      setEstablishments(rows)
+      const initial = rows.find((item) => item.id === DEFAULT_ESTABLISHMENT_ID)
+      if (initial) setEstablishmentSearch(initial.name + ' (' + (initial.acronym ?? '2iE') + ')')
+    }).catch(() => { if (active) setGeneralError('Le catalogue des établissements est temporairement indisponible.') })
+    return () => { active = false }
+  }, [])
 
   useEffect(() => {
     const firstInvalid = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')
@@ -63,7 +85,9 @@ export default function RegisterPage() {
         email,
         phone,
         password,
-        ...location,
+        isStudent,
+        establishmentId: isStudent ? establishmentId : null,
+        ...(is2ie ? location : {}),
         ...(role === 'MERCHANT' ? { storeName, description } : {}),
         acceptPrivacy,
         acceptTerms,
@@ -162,12 +186,40 @@ export default function RegisterPage() {
           </div>
         </div>
 
-        <div className="border-t border-line pt-6">
-          <p className="mb-4 text-[11px] font-extrabold uppercase tracking-[0.16em] text-brand-600">
-            Où habitez-vous ?
-          </p>
-          <LocationForm value={location} onChange={setLocation} errors={fieldErrors} />
+        <div className="space-y-4 border-t border-line pt-6">
+          <div>
+            <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-brand-600">Votre établissement</p>
+            <p className="mt-1 text-xs text-ink-muted">Choisissez votre école pour accéder aux annonces de votre communauté.</p>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" onClick={() => setIsStudent(true)} className={cn('rounded-xl border-2 px-3 py-3 text-sm font-bold transition-all', isStudent ? 'border-brand-700 bg-brand-50 text-brand-800' : 'border-line bg-white text-ink-muted')}>Je suis étudiant</button>
+            <button type="button" onClick={() => setIsStudent(false)} className={cn('rounded-xl border-2 px-3 py-3 text-sm font-bold transition-all', !isStudent ? 'border-brand-700 bg-brand-50 text-brand-800' : 'border-line bg-white text-ink-muted')}>Je ne suis pas étudiant</button>
+          </div>
+          {isStudent && (
+            <div className="relative">
+              <label htmlFor="register-establishment" className="mb-2 block text-sm font-semibold text-ink">Université, école ou institut</label>
+              <input id="register-establishment" value={establishmentSearch} onFocus={() => setEstablishmentMenuOpen(true)} onChange={(event) => { setEstablishmentSearch(event.target.value); setEstablishmentMenuOpen(true); setEstablishmentId('') }} placeholder="Rechercher un établissement…" autoComplete="off" aria-invalid={Boolean(errorOf('establishmentId'))} className={cn('h-12 w-full rounded-xl border-2 border-line bg-white px-4 text-sm font-semibold text-ink outline-none transition focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10', errorOf('establishmentId') && 'border-rose-400')} />
+              {establishmentMenuOpen && (
+                <div className="absolute z-30 mt-2 max-h-64 w-full overflow-y-auto rounded-2xl border border-line bg-white p-2 shadow-lift">
+                  {filteredEstablishments.length ? filteredEstablishments.map((item) => (
+                    <button key={item.id} type="button" onClick={() => { setEstablishmentId(item.id); setEstablishmentSearch(item.name + (item.acronym ? ' (' + item.acronym + ')' : '')); setEstablishmentMenuOpen(false) }} className={cn('flex w-full items-start justify-between gap-3 rounded-xl px-3 py-3 text-left transition hover:bg-brand-50', establishmentId === item.id && 'bg-brand-50')}>
+                      <span className="min-w-0"><span className="block text-sm font-bold text-ink">{item.name}</span><span className="mt-0.5 block text-xs text-ink-muted">{item.city ?? 'Burkina Faso'} · {item.sector === 'PUBLIC' ? 'Public' : 'Privé'}</span></span>
+                      {item.acronym && <span className="shrink-0 rounded-lg bg-canvas px-2 py-1 text-[10px] font-extrabold text-brand-800">{item.acronym}</span>}
+                    </button>
+                  )) : <p className="px-3 py-4 text-sm text-ink-muted">Aucun établissement trouvé.</p>}
+                </div>
+              )}
+              {errorOf('establishmentId') && <p className="mt-1.5 text-xs font-medium text-rose-600">{errorOf('establishmentId')}</p>}
+              {selectedEstablishment && <p className="mt-2 text-xs text-emerald-700">Établissement sélectionné : {selectedEstablishment.acronym ?? selectedEstablishment.name}</p>}
+            </div>
+          )}
         </div>
+        {is2ie && (
+          <div className="border-t border-line pt-6">
+            <p className="mb-4 text-[11px] font-extrabold uppercase tracking-[0.16em] text-brand-600">Votre logement à 2iE</p>
+            <LocationForm value={location} onChange={setLocation} errors={fieldErrors} />
+          </div>
+        )}
 
         {role === 'MERCHANT' && (
           <div className="space-y-4 border-t border-line pt-6">
