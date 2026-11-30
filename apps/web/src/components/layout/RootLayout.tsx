@@ -19,7 +19,7 @@ export function RootLayout() {
 
   return (
     <div className="min-h-screen bg-[#fcfcfd] pb-24 md:pb-0">
-      <div className="sticky top-0 z-50 hidden border-b border-line/80 bg-white/95 shadow-sm backdrop-blur md:block">
+      <div className="sticky top-0 z-50 border-b border-line/80 bg-white/95 shadow-sm backdrop-blur">
         <Header />
       </div>
       {platform.maintenanceMessage && (
