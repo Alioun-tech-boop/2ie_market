@@ -44,7 +44,7 @@ async function findActiveStore(slug: string) {
       approvalStatus: 'APPROVED',
       owner: { is: { status: 'ACTIVE' } },
     },
-    include: { location: true },
+    include: { location: true, establishment: true },
   })
   if (!store) throw new HttpError(404, 'STORE_NOT_FOUND', 'Boutique introuvable.')
   return store
