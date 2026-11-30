@@ -158,7 +158,7 @@ export async function eventRoutes(app: FastifyInstance) {
     if (type.priceCents > 0) {
       throw new HttpError(409, 'PAID_TICKETS_NOT_AVAILABLE', 'Le paiement des billets sera activé après l’intégration de Sas Pay. Aucun paiement ni billet payant ne peut être confirmé pour le moment.')
     }
-    const tokens = Array.from({ length: payload.quantity }, opaqueToken)
+    const tokens = Array.from({ length: payload.quantity }, () => randomBytes(16).toString('hex').toUpperCase())
     const booking = await prisma.$transaction(async (tx) => {
       const capacity = await tx.eventTicketType.updateMany({
         where: { id: type.id, isActive: true, soldCount: { lte: type.quota - payload.quantity } },
@@ -177,7 +177,7 @@ export async function eventRoutes(app: FastifyInstance) {
           paymentStatus: 'FREE_CONFIRMED',
           tickets: {
             create: tokens.map((token) => ({
-              reference: shortRef('TKT'),
+              reference: token,
               qrTokenHash: digest(token),
             })),
           },
@@ -215,11 +215,12 @@ export async function eventRoutes(app: FastifyInstance) {
       },
       orderBy: { createdAt: 'desc' },
     })
-    return { bookings }
+    return { bookings: bookings.map((booking) => ({ ...booking, tickets: booking.tickets.map((ticket) => ({ ...ticket, qrPayload: `studify-ticket:${ticket.reference}` })) })) }
   })
 
   app.post('/events/tickets/scan', { preHandler: [authenticate] }, async (request) => {
-    const { token } = scanInput.parse(request.body)
+    const { token: suppliedToken } = scanInput.parse(request.body)
+    const token = suppliedToken.replace(/^studify-ticket:/i, '')
     const tokenHash = digest(token)
     const ticket = await prisma.eventTicket.findUnique({
       where: { qrTokenHash: tokenHash },
