@@ -222,6 +222,7 @@ function toAdminUserDetail(user: AdminUserRecord, listingCount: number, reportsR
           slug: user.store.slug,
           isActive: user.store.isActive,
           site: user.store.location?.site ?? null,
+          establishment: user.store.establishment,
           createdAt: user.store.createdAt.toISOString(),
         }
       : null,
