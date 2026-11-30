@@ -213,6 +213,7 @@ export default function ListingPage() {
             <div className="shrink-0 text-right">
               <Price cents={listing.priceCents} size="lg" />
               <p className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-ink-soft">Prix affiché</p>
+              {listing.deliveryEnabled && listing.deliveryFeeCents !== null && <p className="mt-2 text-xs font-bold text-brand-700">Livraison : {formatPrice(listing.deliveryFeeCents)} / commande</p>}
             </div>
           </div>
           <p className="mt-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-soft">Réf. {listing.reference}</p>
@@ -292,7 +293,7 @@ export default function ListingPage() {
                   {listing.store.name}
                 </Link>
                 <p className="flex items-center gap-1 text-xs text-ink-muted">
-                  <MapPin className="h-3 w-3" /> {siteLabel(listing.store.site)}
+                  <MapPin className="h-3 w-3" /> {listing.store.site ? siteLabel(listing.store.site) : listing.store.establishment?.name ?? 'Burkina Faso'}
                 </p>
               </div>
             </div>
