@@ -74,7 +74,7 @@ export interface OrderDto {
     name: string
     slug: string
     logoUrl: string | null
-    site: Site
+    site: Site | null
     phone: string | null
   }
   items: OrderItemDto[]
