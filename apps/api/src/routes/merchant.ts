@@ -258,6 +258,9 @@ export async function merchantRoutes(app: FastifyInstance) {
     if (data.description) update.description = data.description
     if (data.categoryId) update.category = { connect: { id: data.categoryId } }
     if (data.type) update.type = data.type
+    if (data.visibility) update.visibility = data.visibility
+    if (data.deliveryEnabled !== undefined) update.deliveryEnabled = data.deliveryEnabled
+    if (data.deliveryFeeCents !== undefined) update.deliveryFeeCents = data.deliveryEnabled ? data.deliveryFeeCents ?? 0 : null
     if (data.priceCents !== undefined) update.priceCents = data.priceCents
     if (data.availability) update.availability = data.availability
     if (data.durationMinutes !== undefined) update.durationMinutes = data.durationMinutes
