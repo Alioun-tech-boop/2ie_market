@@ -36,3 +36,15 @@ Le script `prestart` de `apps/api/package.json` exécute actuellement `prisma mi
 ## Décision de release
 
 **NO-GO pour la production à ce stade.** La prévisualisation frontend est prête, mais la CI, la vérification administrative du catalogue privé, l'identification de la base Render et la répétition des migrations restent à valider. Aucun changement de production ne doit être fait avant ces contrôles et l'accord explicite du propriétaire.
+
+
+## Notifications Push Web — ajout du 30 novembre 2026
+
+- Service worker frontend : `apps/web/public/service-worker.js`.
+- Manifest PWA : `apps/web/public/manifest.webmanifest`.
+- API : abonnement/désabonnement par appareil, authentification par cookie, validation des endpoints Push et livraison VAPID chiffrée.
+- Notifications de commandes et de renouvellement : diffusion SSE et Push depuis l'API.
+- Migration Prisma ajoutée : `20261130050000_web_push_subscriptions`.
+- Configuration détaillée : [WEB_PUSH_SETUP.md](./WEB_PUSH_SETUP.md).
+
+**Non activé en production :** les variables `WEB_PUSH_PUBLIC_KEY`, `WEB_PUSH_PRIVATE_KEY` et `WEB_PUSH_SUBJECT` ne sont pas configurées/validées. La migration n'a pas été exécutée. Le système ne sera pleinement actif qu'après configuration VAPID sur Render, sauvegarde et répétition de migration, puis test sur appareil réel. Le son des notifications système dépend des réglages du téléphone/navigateur.
