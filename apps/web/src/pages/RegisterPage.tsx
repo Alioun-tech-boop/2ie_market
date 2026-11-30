@@ -9,9 +9,8 @@ import { useToast } from '../components/ui/Toast'
 import { useAuth } from '../context/AuthContext'
 import { ApiError } from '../lib/auth'
 import { cn } from '../lib/cn'
+import { TWO_IE_ESTABLISHMENT_ID } from '@2ie/shared'
 import { marketApi, type Establishment } from '../lib/market'
-
-const DEFAULT_ESTABLISHMENT_ID = '2e1e0000-0000-4000-8000-000000000001'
 
 const initialLocation: LocationValue = {
   site: 'KAMBOINSIN',
@@ -27,7 +26,7 @@ export default function RegisterPage() {
 
   const [role, setRole] = useState<'CLIENT' | 'MERCHANT'>('CLIENT')
   const [isStudent, setIsStudent] = useState(true)
-  const [establishmentId, setEstablishmentId] = useState(DEFAULT_ESTABLISHMENT_ID)
+  const [establishmentId, setEstablishmentId] = useState(TWO_IE_ESTABLISHMENT_ID)
   const [establishments, setEstablishments] = useState<Establishment[]>([])
   const [establishmentSearch, setEstablishmentSearch] = useState('Institut International d’Ingénierie de l’Eau et de l’Environnement (2iE)')
   const [establishmentMenuOpen, setEstablishmentMenuOpen] = useState(false)
