@@ -19,6 +19,8 @@ interface NotificationsContextValue {
   refresh: () => Promise<void>
   markRead: (id: string) => Promise<void>
   markAllRead: () => Promise<void>
+  notificationPermission: NotificationPermission | 'unsupported'
+  enableSystemNotifications: () => Promise<NotificationPermission | 'unsupported'>
 }
 
 const NotificationsContext = createContext<NotificationsContextValue | null>(null)
@@ -29,6 +31,9 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   const [notifications, setNotifications] = useState<NotificationDto[]>([])
   const [unreadCount, setUnreadCount] = useState(0)
   const [loading, setLoading] = useState(false)
+  const [notificationPermission, setNotificationPermission] = useState<NotificationPermission | 'unsupported'>(() =>
+    typeof window !== 'undefined' && 'Notification' in window ? window.Notification.permission : 'unsupported',
+  )
   const seenIds = useRef(new Set<string>())
   const requestVersion = useRef(0)
   const audioContext = useRef<AudioContext | null>(null)
@@ -48,7 +53,17 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     return () => { window.removeEventListener('pointerdown', unlock); window.removeEventListener('keydown', unlock) }
   }, [])
 
-  const playOrderAlert = useCallback(() => {
+  const enableSystemNotifications = useCallback(async (): Promise<NotificationPermission | 'unsupported'> => {
+    if (typeof window === 'undefined' || !('Notification' in window)) {
+      setNotificationPermission('unsupported')
+      return 'unsupported'
+    }
+    const permission = await window.Notification.requestPermission()
+    setNotificationPermission(permission)
+    return permission
+  }, [])
+
+  const playNotificationAlert = useCallback(() => {
     const context = audioContext.current
     if (!context || context.state !== 'running') return
     try {
@@ -113,8 +128,23 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         seenIds.current.add(incoming.id)
         setNotifications((current) => [incoming, ...current].slice(0, 50))
         if (!incoming.read) setUnreadCount((count) => count + 1)
+        if (incoming.type !== 'ORDER_PLACED') playNotificationAlert()
+        if (typeof window !== 'undefined' && 'Notification' in window && window.Notification.permission === 'granted' && document.visibilityState !== 'visible') {
+          const systemNotification = new window.Notification(incoming.title, {
+            body: incoming.message,
+            tag: `studify-${incoming.id}`,
+            icon: '/favicon.ico',
+            badge: '/favicon.ico',
+            data: { href: incoming.href },
+          })
+          systemNotification.onclick = () => {
+            window.focus()
+            const href = typeof systemNotification.data?.href === 'string' ? systemNotification.data.href : '/'
+            window.location.assign(href)
+            systemNotification.close()
+          }
+        }
         if (incoming.type === 'NEW_ORDER') {
-          playOrderAlert()
           showToast({ title: `🔔 NOUVELLE COMMANDE · ${incoming.title}`, description: incoming.message, tone: 'success', duration: 12000 })
         } else if (incoming.type !== 'ORDER_PLACED') {
           showToast({ title: incoming.title, description: incoming.message, tone: 'info' })
@@ -143,7 +173,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       source.close()
       window.clearInterval(fallback)
     }
-  }, [status, refresh, showToast, playOrderAlert])
+  }, [status, refresh, showToast, playNotificationAlert])
 
   const markRead = useCallback(async (id: string) => {
     try {
@@ -169,8 +199,8 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo(
-    () => ({ notifications, unreadCount, loading, refresh, markRead, markAllRead }),
-    [notifications, unreadCount, loading, refresh, markRead, markAllRead],
+    () => ({ notifications, unreadCount, loading, refresh, markRead, markAllRead, notificationPermission, enableSystemNotifications }),
+    [notifications, unreadCount, loading, refresh, markRead, markAllRead, notificationPermission, enableSystemNotifications],
   )
 
   return <NotificationsContext.Provider value={value}>{children}</NotificationsContext.Provider>
