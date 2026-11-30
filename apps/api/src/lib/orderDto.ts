@@ -109,6 +109,7 @@ export interface CartDto {
     }
     note: string
     subtotalCents: number
+    deliveryFeeCents: number
     items: Array<{
       id: string
       listingId: string
@@ -217,6 +218,7 @@ export function buildCartDto(items: CartItemRecord[], notes: Array<{ storeId: st
         },
         note: noteMap.get(store.id) ?? '',
         subtotalCents: 0,
+        deliveryFeeCents: 0,
         items: [],
       }
       groups.set(store.id, group)
@@ -225,6 +227,9 @@ export function buildCartDto(items: CartItemRecord[], notes: Array<{ storeId: st
     const lineTotalCents = listing.priceCents * item.quantity
     const available =
       listing.status === 'PUBLISHED' && store.isActive && listing.availability === 'AVAILABLE'
+    if (listing.deliveryEnabled && listing.deliveryFeeCents !== null) {
+      group.deliveryFeeCents = Math.max(group.deliveryFeeCents, listing.deliveryFeeCents)
+    }
     group.items.push({
       id: item.id,
       listingId: listing.id,
