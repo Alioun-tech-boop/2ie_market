@@ -34,4 +34,13 @@ export const notificationsApi = {
   markAllRead: () => api<{ ok: true; unreadCount: number }>('/notifications/read-all', {
     method: 'PATCH',
   }),
+  pushPublicKey: () => api<{ publicKey: string }>('/notifications/push/public-key'),
+  subscribePush: (subscription: PushSubscriptionJSON) => api<{ ok: true }>('/notifications/push/subscribe', {
+    method: 'POST',
+    body: JSON.stringify(subscription),
+  }),
+  unsubscribePush: (endpoint: string) => api<{ ok: true }>('/notifications/push/subscribe', {
+    method: 'DELETE',
+    body: JSON.stringify({ endpoint }),
+  }),
 }
