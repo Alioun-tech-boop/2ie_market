@@ -178,6 +178,7 @@ export function toPublicStore(
     description: store.description,
     logoUrl: store.logoUrl,
     site: store.location?.site ?? null,
+    establishment: store.establishment ?? null,
     deliveryModes: store.deliveryModes,
     isActive: store.isActive,
     createdAt: store.createdAt.toISOString(),
