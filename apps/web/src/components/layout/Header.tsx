@@ -1,11 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate } from '@tanstack/react-router'
-import { Bell, Building2, ChevronDown, Heart, LayoutDashboard, LogOut, Package, Plus, Search, Settings, ShieldCheck, ShoppingCart, Store, UserRound } from 'lucide-react'
+import { Building2, ChevronDown, Heart, LayoutDashboard, LogOut, Package, Plus, ShieldCheck, ShoppingCart, Store, UserRound } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useCart } from '../../context/CartContext'
-import { useNotifications } from '../../context/NotificationsContext'
 import { assetUrl } from '../../lib/auth'
-import { NotificationsPanel } from '../notifications/NotificationsPanel'
 import { Avatar } from '../ui/Avatar'
 import { Button, buttonStyles } from '../ui/Button'
 import { Logo } from '../ui/Logo'
@@ -14,7 +12,6 @@ import { marketApi, type Establishment } from '../../lib/market'
 export function Header({ onFocusSearch }: { onFocusSearch?: () => void }) {
   const { user, status, logout } = useAuth()
   const { itemCount } = useCart()
-  const { unreadCount } = useNotifications()
   const navigate = useNavigate()
   const pathname = useLocation({ select: (location) => location.pathname })
   const [openPanel, setOpenPanel] = useState<'shortcuts' | 'notifications' | 'account' | 'establishments' | null>(null)
@@ -41,10 +38,6 @@ export function Header({ onFocusSearch }: { onFocusSearch?: () => void }) {
     void navigate({ to: '/recherche', search: { q: '', category: '', type: 'ALL', site: 'ALL', establishmentId: id === 'ALL' ? '' : id, availability: 'ALL', sort: 'recent', page: 1, limit: 12 } })
   }
 
-  function handleSearch() {
-    if (onFocusSearch) onFocusSearch()
-    else document.getElementById('marketplace-search')?.focus()
-  }
 
   async function handleLogout() {
     setOpenPanel(null)
@@ -89,95 +82,10 @@ export function Header({ onFocusSearch }: { onFocusSearch?: () => void }) {
               </div>
             </>}
           </div>
-          <button
-            type="button"
-            onClick={handleSearch}
-            aria-label="Rechercher"
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-white text-ink-muted transition-colors hover:border-brand-300 hover:text-brand-700 lg:border-transparent lg:bg-transparent"
-          >
-            <Search className="h-4 w-4" />
-          </button>
-
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setOpenPanel((open) => open === 'shortcuts' ? null : 'shortcuts')}
-              aria-label="Paramètres et raccourcis"
-              aria-expanded={openPanel === 'shortcuts'}
-              className="flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-white text-ink-muted transition-colors hover:border-brand-300 hover:text-brand-700"
-            >
-              <Settings className="h-4 w-4" />
-            </button>
-            {openPanel === 'shortcuts' && (
-              <>
-                <button type="button" aria-label="Fermer les paramètres" className="fixed inset-0 z-40 cursor-default" onClick={() => setOpenPanel(null)} />
-                <div className="absolute right-0 top-full z-50 mt-2 w-[min(19rem,calc(100vw-1.5rem))] rounded-2xl border border-line bg-white p-2 shadow-lift">
-                  <p className="px-3 py-2 text-xs font-extrabold uppercase tracking-wide text-ink-soft">Accès rapides</p>
-                  {[
-                    { label: 'Explorer les annonces', href: '/recherche' },
-                    { label: 'Voir les produits', href: '/recherche?type=PRODUCT' },
-                    { label: 'Voir les services', href: '/recherche?type=SERVICE' },
-                    { label: 'Mon profil', href: '/profil' },
-                    { label: 'Mes commandes', href: user?.store ? '/tableau-de-bord?section=orders' : '/commandes' },
-                    { label: 'Mes favoris', href: '/favoris' },
-                    ...(user?.store ? [{ label: 'Tableau de bord', href: '/tableau-de-bord' }, { label: 'Publier une annonce', href: '/publier' }, { label: 'Ma boutique', href: user.store ? `/boutique/${user.store.slug}` : '/profil' }] : []),
-                    ...(user?.role === 'ADMIN' ? [{ label: 'Administration', href: '/admin' }] : []),
-                    ...(!user ? [{ label: 'Connexion', href: '/connexion' }, { label: 'Créer un compte', href: '/inscription' }] : []),
-                  ].map((item) => (
-                    <a key={item.href} href={item.href} onClick={() => setOpenPanel(null)} className="block rounded-xl px-3 py-2.5 text-sm font-medium text-ink-muted transition-colors hover:bg-brand-50 hover:text-brand-800">
-                      {item.label}
-                    </a>
-                  ))}
-                </div>
-              </>
-            )}
-          </div>
-
-          {user && (
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setOpenPanel((open) => open === 'notifications' ? null : 'notifications')}
-                aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} non lue${unreadCount > 1 ? 's' : ''}` : ''}`}
-                aria-expanded={openPanel === 'notifications'}
-                className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-white text-ink-muted transition-colors hover:border-brand-300 hover:text-brand-700 lg:border-transparent lg:bg-transparent"
-              >
-                <Bell className="h-4 w-4" />
-                {unreadCount > 0 && (
-                  <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-accent-600 px-1 text-[10px] font-bold text-white ring-2 ring-white">
-                    {unreadCount > 99 ? '99+' : unreadCount}
-                  </span>
-                )}
-              </button>
-
-              {openPanel === 'notifications' && (
-                <>
-                  <button
-                    type="button"
-                    aria-label="Fermer les notifications"
-                    className="fixed inset-0 z-40 cursor-default"
-                    onClick={() => setOpenPanel(null)}
-                  />
-                  <div
-                    className="absolute right-0 top-full z-50 mt-2 w-[min(23rem,calc(100vw-2rem))] rounded-2xl border border-line bg-white p-2 shadow-lift"
-                    onClick={() => setOpenPanel(null)}
-                  >
-                    <NotificationsPanel limit={3} />
-                    <a
-                      href={user.role === 'ADMIN' ? '/admin?section=subscription-renewals' : user.store ? '/tableau-de-bord?section=notifications' : '/espace-client?section=notifications'}
-                      className="mt-2 block rounded-xl bg-brand-50 px-3 py-2.5 text-center text-xs font-bold text-brand-800 hover:bg-brand-100"
-                    >
-                      Voir toutes les notifications
-                    </a>
-                  </div>
-                </>
-              )}
-            </div>
-          )}
 
           <button
             type="button"
-            onClick={() => void navigate({ to: '/panier' })}
+            onClick={() => void navigate({ to: '/panier' })
             aria-label={`Panier${itemCount > 0 ? `, ${itemCount} article${itemCount > 1 ? 's' : ''}` : ''}`}
             className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-white text-ink-muted transition-colors hover:border-brand-300 hover:text-brand-700 lg:border-transparent lg:bg-transparent"
           >
