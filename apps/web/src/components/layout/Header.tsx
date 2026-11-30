@@ -35,6 +35,47 @@ export function Header({ onFocusSearch }: { onFocusSearch?: () => void }) {
   return (
     <header className="relative z-50 bg-transparent">
       <div className="container-premium flex h-14 min-w-0 items-center justify-between gap-2 sm:gap-3 lg:h-16">
+        <div className="flex shrink-0 items-center gap-1">
+          {user && (
+            <div className="relative hidden">
+              <button
+                type="button"
+                onClick={() => setOpenPanel((open) => open === 'notifications' ? null : 'notifications')}
+                aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} non lue${unreadCount > 1 ? 's' : ''}` : ''}`}
+                aria-expanded={openPanel === 'notifications'}
+                className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-white text-ink-muted transition-colors hover:border-brand-300 hover:text-brand-700"
+              >
+                <Bell className="h-4 w-4" />
+                {unreadCount > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-accent-600 px-1 text-[10px] font-bold text-white ring-2 ring-white">{unreadCount > 99 ? '99+' : unreadCount}</span>}
+              </button>
+              {openPanel === 'notifications' && (
+                <>
+                  <button type="button" aria-label="Fermer les notifications" className="fixed inset-0 z-40 cursor-default" onClick={() => setOpenPanel(null)} />
+                  <div className="absolute left-0 top-full z-50 mt-2 w-[min(23rem,calc(100vw-2rem))] rounded-2xl border border-line bg-white p-2 shadow-lift" onClick={() => setOpenPanel(null)}>
+                    <NotificationsPanel limit={3} />
+                    <a href={user.role === 'ADMIN' ? '/admin?section=subscription-renewals' : user.store ? '/tableau-de-bord?section=notifications' : '/espace-client?section=notifications'} className="mt-2 block rounded-xl bg-brand-50 px-3 py-2.5 text-center text-xs font-bold text-brand-800 hover:bg-brand-100">Voir toutes les notifications</a>
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+          <div className="relative">
+            <button type="button" onClick={() => setOpenPanel((open) => open === 'shortcuts' ? null : 'shortcuts')} aria-label="Paramètres et raccourcis" aria-expanded={openPanel === 'shortcuts'} className="flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-white text-ink-muted transition-colors hover:border-brand-300 hover:text-brand-700">
+              <Settings className="h-4 w-4" />
+            </button>
+            {openPanel === 'shortcuts' && (
+              <>
+                <button type="button" aria-label="Fermer les paramètres" className="fixed inset-0 z-40 cursor-default" onClick={() => setOpenPanel(null)} />
+                <div className="absolute left-0 top-full z-50 mt-2 w-[min(19rem,calc(100vw-1.5rem))] rounded-2xl border border-line bg-white p-2 shadow-lift">
+                  <p className="px-3 py-2 text-xs font-extrabold uppercase tracking-wide text-ink-soft">Paramètres et accès rapides</p>
+                  <button type="button" onClick={() => { setOpenPanel(null); void navigate({ to: '/profil' }) }} className="block w-full rounded-xl px-3 py-2.5 text-left text-sm font-medium text-ink-muted hover:bg-brand-50 hover:text-brand-800">Mon profil et mes paramètres</button>
+                  <a href="/favoris" onClick={() => setOpenPanel(null)} className="block rounded-xl px-3 py-2.5 text-sm font-medium text-ink-muted hover:bg-brand-50 hover:text-brand-800">Mes favoris</a>
+                  <a href={user?.store ? '/tableau-de-bord?section=orders' : '/commandes'} onClick={() => setOpenPanel(null)} className="block rounded-xl px-3 py-2.5 text-sm font-medium text-ink-muted hover:bg-brand-50 hover:text-brand-800">Mes commandes</a>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
         <Link to="/" aria-label="2ie Market — accueil" className="shrink-0">
           <Logo />
         </Link>
@@ -57,7 +98,7 @@ export function Header({ onFocusSearch }: { onFocusSearch?: () => void }) {
             <Search className="h-4 w-4" />
           </button>
 
-          <div className="relative">
+          <div className="relative hidden">
             <button
               type="button"
               onClick={() => setOpenPanel((open) => open === 'shortcuts' ? null : 'shortcuts')}
