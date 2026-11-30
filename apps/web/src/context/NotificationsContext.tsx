@@ -90,7 +90,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       showToast({
         title: 'Activation des notifications impossible',
         description: error instanceof Error ? error.message : 'Vérifiez la configuration Push et réessayez.',
-        tone: 'error',
+        tone: 'accent',
       })
       return window.Notification.permission
     }
