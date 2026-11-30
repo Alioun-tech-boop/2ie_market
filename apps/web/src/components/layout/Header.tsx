@@ -9,12 +9,12 @@ import { Button, buttonStyles } from '../ui/Button'
 import { Logo } from '../ui/Logo'
 import { marketApi, type Establishment } from '../../lib/market'
 
-export function Header({ onFocusSearch }: { onFocusSearch?: () => void }) {
+export function Header() {
   const { user, status, logout } = useAuth()
   const { itemCount } = useCart()
   const navigate = useNavigate()
   const pathname = useLocation({ select: (location) => location.pathname })
-  const [openPanel, setOpenPanel] = useState<'shortcuts' | 'notifications' | 'account' | 'establishments' | null>(null)
+  const [openPanel, setOpenPanel] = useState<'account' | 'establishments' | null>(null)
   const [establishments, setEstablishments] = useState<Establishment[]>([])
   const [selectedEstablishmentId, setSelectedEstablishmentId] = useState('ALL')
   const [establishmentQuery, setEstablishmentQuery] = useState('')
