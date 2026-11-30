@@ -7,6 +7,7 @@ import { assetUrl } from '../../lib/auth'
 import { Avatar } from '../ui/Avatar'
 import { Button, buttonStyles } from '../ui/Button'
 import { Logo } from '../ui/Logo'
+import { NotificationBell } from './NotificationBell'
 import { marketApi, type Establishment } from '../../lib/market'
 
 export function Header() {
@@ -82,6 +83,8 @@ export function Header() {
               </div>
             </>}
           </div>
+
+          <NotificationBell />
 
           <button
             type="button"
