@@ -1,5 +1,4 @@
 import { usePlatform } from '../../context/PlatformContext'
-import { Logo } from '../ui/Logo'
 
 const columns = [
   {
@@ -24,7 +23,7 @@ export function Footer({ onInfo }: { onInfo: (message: string) => void }) {
       <div className="container-premium py-14 lg:py-16">
         <div className="grid gap-10 lg:grid-cols-[1.4fr_2fr]">
           <div>
-            <Logo />
+            <h2 className="text-2xl font-black tracking-tight text-black">Studify</h2>
             <p className="mt-5 max-w-sm text-sm leading-relaxed text-ink-muted">
               La marketplace des établissements d’enseignement supérieur du Burkina Faso. Achetez, vendez et échangez entre étudiants et communautés, simplement et en toute confiance.
             </p>
@@ -60,7 +59,7 @@ export function Footer({ onInfo }: { onInfo: (message: string) => void }) {
         </div>
 
         <div className="mt-12 flex flex-col gap-3 border-t border-line pt-6 text-xs text-ink-soft sm:flex-row sm:items-center sm:justify-between">
-          <p>© 2026 {platform.name}. La marketplace de votre communauté.</p>
+          <p>© 2026 Studify. La marketplace de votre communauté.</p>
           <p>Aucun paiement en ligne — remise en main propre ou point de rendez-vous.</p>
         </div>
       </div>
