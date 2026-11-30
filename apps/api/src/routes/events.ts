@@ -271,12 +271,18 @@ export async function eventRoutes(app: FastifyInstance) {
     const { id } = idSchema.parse(request.params)
     const establishment = await prisma.establishment.findUnique({ where: { id }, select: { id: true } })
     if (!establishment) throw new HttpError(404, 'ESTABLISHMENT_NOT_FOUND', 'Établissement introuvable.')
-    const users = await prisma.user.findMany({
-      where: { establishmentId: id, status: 'ACTIVE' },
-      select: { id: true, firstName: true, lastName: true, email: true, role: true },
-      orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
-    })
-    return { users }
+    const [users, current] = await Promise.all([
+      prisma.user.findMany({
+        where: { establishmentId: id, status: 'ACTIVE' },
+        select: { id: true, firstName: true, lastName: true, email: true, role: true },
+        orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
+      }),
+      prisma.establishment.findUnique({
+        where: { id },
+        select: { id: true, name: true, representativeUser: { select: { id: true, firstName: true, lastName: true, email: true } } },
+      }),
+    ])
+    return { establishment: current, users }
   })
 
   app.patch('/admin/establishments/:id/representative', { preHandler: [authenticate, authorize('ADMIN')] }, async (request) => {

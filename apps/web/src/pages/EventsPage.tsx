@@ -40,7 +40,7 @@ export default function EventsPage() {
         title, description, location, startsAt: new Date(startsAt).toISOString(), visibility, status: 'PUBLISHED',
         ticketTypes: [{ name: 'Entrée gratuite', priceCents: 0, quota: Number(quota) }],
       })
-      setShowForm(false); setTitle(''); setDescription(''); setLocation(''); setStartsAt('')
+      setShowForm(false); setTitle(''); setDescription(''); setLocation(''); setStartsAt(''); setQuota('100'); setPrice('0')
       await load()
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Impossible de créer cet événement.') }
     finally { setSaving(false) }
@@ -50,7 +50,7 @@ export default function EventsPage() {
     <div className="container-premium max-w-6xl space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div><p className="text-xs font-black uppercase tracking-[.18em] text-brand-600">La vie des campus</p><h1 className="mt-1 text-3xl font-black tracking-tight text-ink">Événements</h1><p className="mt-2 text-sm text-ink-muted">Découvrez les activités et rencontres des établissements.</p></div>
-        <div className="flex gap-2"><Link to="/billets"><Button variant="outline" iconLeft={<Ticket className="h-4 w-4" />}>Mes billets</Button></Link>{isRepresentative && <Button onClick={() => setShowForm(!showForm)} iconLeft={<Plus className="h-4 w-4" />}>Créer un événement</Button>}</div>
+        <div className="flex gap-2"><Link to="/billets"><Button variant="outline" iconLeft={<Ticket className="h-4 w-4" />}>Mes billets</Button></Link>{isRepresentative && <><Link to="/evenements/controle"><Button variant="outline" iconLeft={<Ticket className="h-4 w-4" />}>Contrôler</Button></Link><Button onClick={() => setShowForm(!showForm)} iconLeft={<Plus className="h-4 w-4" />}>Créer un événement</Button></>}</div>
       </div>
       {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm font-semibold text-rose-700">{error}</p>}
       {showForm && <Card className="p-5 sm:p-7"><form onSubmit={(e) => void submit(e)} className="grid gap-4 sm:grid-cols-2">

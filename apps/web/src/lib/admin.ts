@@ -201,6 +201,10 @@ function withQuery(path: string, params: Record<string, string | number | undefi
 export const adminApi = {
   overview: () => api<AdminOverview>('/admin/overview'),
 
+  representativeCandidates: (establishmentId: string) => api<{ establishment: { id: string; name: string; representativeUser: { id: string; firstName: string; lastName: string; email: string } | null }; users: Array<{ id: string; firstName: string; lastName: string; email: string; role: Role }> }>(`/admin/establishments/${encodeURIComponent(establishmentId)}/representative-candidates`),
+
+  setRepresentative: (establishmentId: string, userId: string | null) => api<{ establishment: { id: string; name: string; representativeUser: { id: string; firstName: string; lastName: string; email: string } | null } }>(`/admin/establishments/${encodeURIComponent(establishmentId)}/representative`, { method: 'PATCH', body: JSON.stringify({ userId }) }),
+
   merchantApplications: () => api<{ applications: MerchantApplication[] }>('/admin/merchant-applications'),
 
   subscriptionRenewals: () => api<{ renewals: SubscriptionRenewal[]; overdue: OverdueSubscription[] }>('/admin/subscription-renewals'),
