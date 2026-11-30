@@ -16,11 +16,12 @@ export interface CartDto {
       name: string
       slug: string
       logoUrl: string | null
-      site: Site
+      site: Site | null
       deliveryModes: DeliveryMode[]
     }
     note: string
     subtotalCents: number
+    deliveryFeeCents: number
     items: Array<{
       id: string
       listingId: string
@@ -64,6 +65,7 @@ export interface OrderDto {
   statusUpdatedAt: string
   createdAt: string
   totalCents: number
+  deliveryFeeCents: number
   currency: string
   deliveryMode: DeliveryMode
   meetingPointLabel: string | null
@@ -75,7 +77,7 @@ export interface OrderDto {
     name: string
     slug: string
     logoUrl: string | null
-    site: Site
+    site: Site | null
     phone: string | null
   }
   items: OrderItemDto[]
