@@ -183,7 +183,7 @@ const listingBaseSchema = z.object({
   requirements: z.string().trim().max(2000).optional().nullable(),
   options: z.array(listingOptionSchema).max(8, '8 options maximum.').default([]),
   visibility: z.enum(LISTING_VISIBILITIES).default('ALL'),
-  deliveryEnabled: z.coerce.boolean().default(false),
+  deliveryEnabled: z.preprocess((value) => value === true || value === 'true', z.boolean()).default(false),
   deliveryFeeCents: z.coerce.number().int().min(0).max(100_000_000).optional().nullable(),
   status: z.enum(['DRAFT', 'PUBLISHED', 'PAUSED']).default('PUBLISHED'),
 })
