@@ -1,0 +1,311 @@
+import { createHash, randomBytes } from 'node:crypto'
+import type { FastifyInstance } from 'fastify'
+import { z } from 'zod'
+import { authenticate } from '../middlewares/authenticate'
+import { authorize } from '../middlewares/authorize'
+import { HttpError } from '../lib/errors'
+import { prisma } from '../lib/prisma'
+import { verifyAccessToken } from '../lib/tokens'
+
+const idSchema = z.object({ id: z.string().uuid() })
+const eventIdSchema = z.object({ eventId: z.string().uuid() })
+const eventInput = z.object({
+  title: z.string().trim().min(3).max(180),
+  description: z.string().trim().min(10).max(10000),
+  location: z.string().trim().min(2).max(240),
+  coverUrl: z.string().url().max(500).optional().nullable(),
+  startsAt: z.string().datetime(),
+  endsAt: z.string().datetime().optional().nullable(),
+  visibility: z.enum(['PUBLIC', 'ESTABLISHMENT']).default('ESTABLISHMENT'),
+  status: z.enum(['DRAFT', 'PUBLISHED']).default('DRAFT'),
+  ticketTypes: z.array(z.object({
+    name: z.string().trim().min(2).max(100),
+    description: z.string().trim().max(500).optional().nullable(),
+    priceCents: z.number().int().min(0).max(100000000).default(0),
+    quota: z.number().int().min(1).max(100000).default(100),
+  }).strict()).min(1).max(10),
+}).strict()
+const bookingInput = z.object({
+  ticketTypeId: z.string().uuid(),
+  quantity: z.number().int().min(1).max(10),
+}).strict()
+const scanInput = z.object({ token: z.string().min(32).max(256) }).strict()
+const digest = (token: string) => createHash('sha256').update(token).digest('hex')
+const opaqueToken = () => randomBytes(32).toString('base64url')
+const shortRef = (prefix: string) => `${prefix}-${randomBytes(8).toString('hex').toUpperCase()}`
+const eventInclude = {
+  establishment: { select: { id: true, name: true, acronym: true } },
+  ticketTypes: { where: { isActive: true }, orderBy: { priceCents: 'asc' as const } },
+  _count: { select: { bookings: true } },
+}
+
+async function optionalUserId(request: Parameters<typeof authenticate>[0]) {
+  const token = request.cookies.access_token
+  if (!token) return null
+  try { return verifyAccessToken(token) } catch { return null }
+}
+
+async function canViewEvent(event: { visibility: 'PUBLIC' | 'ESTABLISHMENT'; establishmentId: string }, userId: string | null) {
+  if (event.visibility === 'PUBLIC') return true
+  if (!userId) return false
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { establishmentId: true, status: true } })
+  return user?.status === 'ACTIVE' && user.establishmentId === event.establishmentId
+}
+
+async function representativeFor(userId: string) {
+  return prisma.establishment.findFirst({
+    where: { representativeUserId: userId, isActive: true },
+    select: { id: true, name: true },
+  })
+}
+
+export async function eventRoutes(app: FastifyInstance) {
+  // Public events are visible to everyone; school-only events require membership.
+  app.get('/events', async (request) => {
+    const userId = await optionalUserId(request)
+    const user = userId ? await prisma.user.findUnique({ where: { id: userId }, select: { establishmentId: true, status: true } }) : null
+    const events = await prisma.event.findMany({
+      where: {
+        status: 'PUBLISHED',
+        OR: [
+          { visibility: 'PUBLIC' },
+          ...(user?.status === 'ACTIVE' && user.establishmentId ? [{ visibility: 'ESTABLISHMENT' as const, establishmentId: user.establishmentId }] : []),
+        ],
+      },
+      include: eventInclude,
+      orderBy: { startsAt: 'asc' },
+      take: 100,
+    })
+    return { events }
+  })
+
+  app.get('/events/:id', async (request) => {
+    const { id } = idSchema.parse(request.params)
+    const event = await prisma.event.findUnique({ where: { id }, include: eventInclude })
+    if (!event || event.status === 'CANCELLED') throw new HttpError(404, 'EVENT_NOT_FOUND', 'Événement introuvable.')
+    if (event.status !== 'PUBLISHED') {
+      const userId = await optionalUserId(request)
+      const rep = userId ? await representativeFor(userId) : null
+      if (!rep || rep.id !== event.establishmentId) throw new HttpError(404, 'EVENT_NOT_FOUND', 'Événement introuvable.')
+    } else if (!(await canViewEvent(event, await optionalUserId(request)))) {
+      throw new HttpError(404, 'EVENT_NOT_FOUND', 'Événement introuvable.')
+    }
+    return { event }
+  })
+
+  app.post('/events', { preHandler: authenticate }, async (request, reply) => {
+    const payload = eventInput.parse(request.body)
+    const establishment = await representativeFor(request.user!.id)
+    if (!establishment) throw new HttpError(403, 'EVENT_REPRESENTATIVE_REQUIRED', 'Seul le représentant désigné de votre établissement peut gérer les événements.')
+    if (payload.endsAt && new Date(payload.endsAt) <= new Date(payload.startsAt)) {
+      throw new HttpError(400, 'INVALID_EVENT_DATES', 'La date de fin doit être postérieure à la date de début.')
+    }
+    const slug = `${payload.title.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 150)}-${randomBytes(3).toString('hex')}`
+    const event = await prisma.event.create({
+      data: {
+        establishmentId: establishment.id,
+        createdById: request.user!.id,
+        title: payload.title,
+        slug,
+        description: payload.description,
+        location: payload.location,
+        coverUrl: payload.coverUrl ?? null,
+        startsAt: new Date(payload.startsAt),
+        endsAt: payload.endsAt ? new Date(payload.endsAt) : null,
+        visibility: payload.visibility,
+        status: payload.status,
+        ticketTypes: { create: payload.ticketTypes },
+      },
+      include: eventInclude,
+    })
+    return reply.code(201).send({ event })
+  })
+
+  app.patch('/events/:id', { preHandler: authenticate }, async (request) => {
+    const { id } = idSchema.parse(request.params)
+    const payload = eventInput.partial().omit({ ticketTypes: true }).strict().parse(request.body)
+    const event = await prisma.event.findUnique({ where: { id }, select: { establishmentId: true } })
+    const rep = await representativeFor(request.user!.id)
+    if (!event || (!rep || rep.id !== event.establishmentId)) throw new HttpError(404, 'EVENT_NOT_FOUND', 'Événement introuvable.')
+    if (payload.startsAt && payload.endsAt && new Date(payload.endsAt) <= new Date(payload.startsAt)) {
+      throw new HttpError(400, 'INVALID_EVENT_DATES', 'La date de fin doit être postérieure à la date de début.')
+    }
+    return {
+      event: await prisma.event.update({
+        where: { id },
+        data: {
+          ...payload,
+          ...(payload.startsAt ? { startsAt: new Date(payload.startsAt) } : {}),
+          ...(payload.endsAt !== undefined ? { endsAt: payload.endsAt ? new Date(payload.endsAt) : null } : {}),
+        },
+        include: eventInclude,
+      }),
+    }
+  })
+
+  app.post('/events/:eventId/bookings', { preHandler: authenticate }, async (request, reply) => {
+    const { eventId } = eventIdSchema.parse(request.params)
+    const payload = bookingInput.parse(request.body)
+    const type = await prisma.eventTicketType.findUnique({
+      where: { id: payload.ticketTypeId },
+      include: { event: { select: { id: true, status: true, visibility: true, establishmentId: true, startsAt: true } } },
+    })
+    if (!type || type.eventId !== eventId || !type.isActive || type.event.status !== 'PUBLISHED') {
+      throw new HttpError(404, 'TICKET_TYPE_NOT_FOUND', 'Catégorie de billet introuvable.')
+    }
+    if (!(await canViewEvent(type.event, request.user!.id))) throw new HttpError(404, 'EVENT_NOT_FOUND', 'Événement introuvable.')
+    if (type.event.startsAt <= new Date()) throw new HttpError(409, 'EVENT_ALREADY_STARTED', 'La réservation est fermée.')
+    if (type.priceCents > 0) {
+      throw new HttpError(409, 'PAID_TICKETS_NOT_AVAILABLE', 'Le paiement des billets sera activé après l’intégration de Sas Pay. Aucun paiement ni billet payant ne peut être confirmé pour le moment.')
+    }
+    const tokens = Array.from({ length: payload.quantity }, opaqueToken)
+    const booking = await prisma.$transaction(async (tx) => {
+      const capacity = await tx.eventTicketType.updateMany({
+        where: { id: type.id, isActive: true, soldCount: { lte: type.quota - payload.quantity } },
+        data: { soldCount: { increment: payload.quantity } },
+      })
+      if (capacity.count !== 1) throw new HttpError(409, 'TICKET_QUOTA_EXCEEDED', 'Le nombre de billets disponibles est insuffisant.')
+      const created = await tx.eventBooking.create({
+        data: {
+          reference: shortRef('STU'),
+          eventId,
+          ticketTypeId: type.id,
+          userId: request.user!.id,
+          quantity: payload.quantity,
+          unitPriceCents: 0,
+          totalCents: 0,
+          paymentStatus: 'FREE_CONFIRMED',
+          tickets: {
+            create: tokens.map((token) => ({
+              reference: shortRef('TKT'),
+              qrTokenHash: digest(token),
+            })),
+          },
+        },
+        include: { tickets: true, event: { select: { title: true, startsAt: true, location: true } }, ticketType: { select: { name: true } } },
+      })
+      return created
+    })
+    return reply.code(201).send({
+      booking: {
+        id: booking.id,
+        reference: booking.reference,
+        paymentStatus: booking.paymentStatus,
+        tickets: booking.tickets.map((ticket, index) => ({
+          id: ticket.id,
+          reference: ticket.reference,
+          status: ticket.status,
+          qrToken: tokens[index],
+          qrPayload: `studify-ticket:${tokens[index]}`,
+          issuedAt: ticket.issuedAt.toISOString(),
+        })),
+        event: booking.event,
+        ticketType: booking.ticketType,
+      },
+    })
+  })
+
+  app.get('/me/event-tickets', { preHandler: authenticate }, async (request) => {
+    const bookings = await prisma.eventBooking.findMany({
+      where: { userId: request.user!.id },
+      include: {
+        event: { select: { id: true, title: true, startsAt: true, location: true, status: true } },
+        ticketType: { select: { name: true, priceCents: true } },
+        tickets: { select: { id: true, reference: true, status: true, issuedAt: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+    })
+    return { bookings }
+  })
+
+  app.post('/events/tickets/scan', { preHandler: [authenticate] }, async (request) => {
+    const { token } = scanInput.parse(request.body)
+    const tokenHash = digest(token)
+    const ticket = await prisma.eventTicket.findUnique({
+      where: { qrTokenHash: tokenHash },
+      include: {
+        booking: {
+          include: {
+            event: { select: { id: true, title: true, establishmentId: true, startsAt: true, location: true } },
+            ticketType: { select: { name: true } },
+          },
+        },
+        scanLogs: { select: { id: true }, take: 1 },
+      },
+    })
+    if (!ticket) {
+      await prisma.eventTicketScanLog.create({
+        data: { scannerId: request.user!.id, result: 'INVALID', tokenHash },
+      })
+      return { valid: false, result: 'INVALID', message: 'Billet introuvable.' }
+    }
+    const rep = await representativeFor(request.user!.id)
+    if (request.user!.role !== 'ADMIN' && (!rep || rep.id !== ticket.booking.event.establishmentId)) {
+      throw new HttpError(403, 'TICKET_SCAN_FORBIDDEN', 'Vous ne pouvez pas contrôler les billets de cet établissement.')
+    }
+    const result = ticket.status === 'VALID' ? (ticket.scanLogs.length ? 'REPEATED' : 'VALID') : 'REVOKED'
+    await prisma.eventTicketScanLog.create({
+      data: { ticketId: ticket.id, eventId: ticket.booking.event.id, scannerId: request.user!.id, result, tokenHash },
+    })
+    return {
+      valid: ticket.status === 'VALID',
+      result,
+      message: result === 'REPEATED' ? 'Billet valide. Ce QR code a déjà été contrôlé.' : result === 'VALID' ? 'Billet valide.' : 'Billet annulé ou remboursé.',
+      ticket: {
+        reference: ticket.reference,
+        status: ticket.status,
+        event: ticket.booking.event,
+        category: ticket.booking.ticketType.name,
+        attendee: `${ticket.booking.user.firstName} ${ticket.booking.user.lastName}`,
+      },
+    }
+  })
+
+  app.get('/admin/establishments/:id/representative-candidates', { preHandler: [authenticate, authorize('ADMIN')] }, async (request) => {
+    const { id } = idSchema.parse(request.params)
+    const establishment = await prisma.establishment.findUnique({ where: { id }, select: { id: true } })
+    if (!establishment) throw new HttpError(404, 'ESTABLISHMENT_NOT_FOUND', 'Établissement introuvable.')
+    const users = await prisma.user.findMany({
+      where: { establishmentId: id, status: 'ACTIVE' },
+      select: { id: true, firstName: true, lastName: true, email: true, role: true },
+      orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
+    })
+    return { users }
+  })
+
+  app.patch('/admin/establishments/:id/representative', { preHandler: [authenticate, authorize('ADMIN')] }, async (request) => {
+    const { id } = idSchema.parse(request.params)
+    const payload = z.object({ userId: z.string().uuid().nullable() }).strict().parse(request.body)
+    const establishment = await prisma.establishment.findUnique({ where: { id }, select: { id: true } })
+    if (!establishment) throw new HttpError(404, 'ESTABLISHMENT_NOT_FOUND', 'Établissement introuvable.')
+    if (payload.userId) {
+      const candidate = await prisma.user.findFirst({
+        where: { id: payload.userId, establishmentId: id, status: 'ACTIVE' },
+        select: { id: true },
+      })
+      if (!candidate) throw new HttpError(400, 'REPRESENTATIVE_MUST_BELONG_TO_SCHOOL', 'Le représentant doit être un utilisateur actif de cet établissement.')
+    }
+    const updated = await prisma.establishment.update({
+      where: { id },
+      data: { representativeUserId: payload.userId },
+      select: { id: true, name: true, representativeUser: { select: { id: true, firstName: true, lastName: true, email: true } } },
+    })
+    return { establishment: updated }
+  })
+
+  app.get('/events/:id/scan-history', { preHandler: authenticate }, async (request) => {
+    const { id } = idSchema.parse(request.params)
+    const rep = await representativeFor(request.user!.id)
+    const event = await prisma.event.findUnique({ where: { id }, select: { establishmentId: true } })
+    if (!event || (request.user!.role !== 'ADMIN' && (!rep || rep.id !== event.establishmentId))) {
+      throw new HttpError(404, 'EVENT_NOT_FOUND', 'Événement introuvable.')
+    }
+    const scans = await prisma.eventTicketScanLog.findMany({
+      where: { eventId: id },
+      orderBy: { scannedAt: 'desc' },
+      take: 500,
+      include: { scanner: { select: { firstName: true, lastName: true } }, ticket: { select: { reference: true, status: true } } },
+    })
+    return { scans }
+  })
+}
