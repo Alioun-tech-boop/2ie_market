@@ -110,10 +110,9 @@ export default function HomePage() {
         onSubmit={() => goSearch({ q: query, site })}
         onBrowse={() => goSearch()}
       />
-      <section className="container-premium py-4">
-        <Link to="/evenements" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-neutral-200 bg-white p-5 transition hover:border-black">
-          <div><p className="text-xs font-black uppercase tracking-[.16em] text-brand-600">Studify campus</p><h2 className="mt-1 text-lg font-black text-ink">Découvrez les événements de votre établissement</h2><p className="mt-1 text-sm text-ink-muted">Activités, rencontres et billets avec QR code individuel.</p></div>
-          <span className="rounded-xl bg-black px-4 py-3 text-sm font-black text-white">Voir les événements</span>
+      <section className="container-premium flex justify-end py-3">
+        <Link to="/evenements" className="inline-flex items-center justify-center rounded-xl bg-black px-5 py-3 text-sm font-black text-white transition hover:bg-neutral-800">
+          Voir les événements
         </Link>
       </section>
       <HomeDiscoverySection listings={[...popular, ...recent]} onSeeAll={() => goSearch({ sort: 'popular' })} />

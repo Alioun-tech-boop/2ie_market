@@ -23,6 +23,10 @@ export function CategoriesSection({
   loading: boolean
   onSelect: (slug: string) => void
 }) {
+  const populatedCategories = categories.filter((category) => category.count > 0)
+
+  if (!loading && populatedCategories.length === 0) return null
+
   return (
     <section id="categories" className="container-premium py-5 lg:py-8">
       <SectionHeader title="Catégories" />
@@ -31,7 +35,7 @@ export function CategoriesSection({
           ? Array.from({ length: 6 }).map((_, index) => (
               <Skeleton key={index} className="h-28 w-32 shrink-0 rounded-2xl lg:h-32 lg:w-auto" />
             ))
-          : categories.map((category, index) => {
+          : populatedCategories.map((category, index) => {
               const Icon = iconMap[category.icon ?? ''] ?? LayoutGrid
               return (
                 <button
