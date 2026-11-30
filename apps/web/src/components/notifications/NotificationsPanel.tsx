@@ -98,7 +98,7 @@ export function NotificationsPanel({ limit = 8 }: { limit?: number }) {
         )}
       </header>
 
-      {status === 'authenticated' && pushSupported && notificationPermission !== 'granted' && notificationPermission !== 'unsupported' && !pushEnabled && (
+      {status === 'authenticated' && pushSupported && !pushEnabled && (
         <div className="mb-3 flex items-center justify-between gap-3 rounded-xl bg-brand-50 px-3 py-2.5">
           <div className="min-w-0">
             <p className="text-xs font-bold text-ink">Activer les notifications Push</p>
