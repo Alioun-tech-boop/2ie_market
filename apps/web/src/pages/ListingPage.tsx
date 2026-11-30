@@ -6,7 +6,6 @@ import {
 } from 'lucide-react'
 import { FavoriteButton } from '../components/market/FavoriteButton'
 import { ReportListingButton } from '../components/market/ReportListingButton'
-import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
 import { EmptyState } from '../components/ui/EmptyState'
 import { Price } from '../components/ui/Price'
@@ -135,28 +134,15 @@ export default function ListingPage() {
               <img src={photo} alt="" loading="lazy" />
             </button>)}
           </div>}
-          <div className="listing-gallery-caption">
-            <span>{listing.category?.name ?? typeLabels[listing.type]}</span>
-            <span>Réf. {listing.reference}</span>
-          </div>
         </section>
 
         <section className="listing-info-panel">
           <div className="listing-info-content">
-            <div className="flex flex-wrap items-center gap-2">
-              {listing.isFeatured && <Badge tone="accent" dot>À la une</Badge>}
-              <Badge tone="brand">{typeLabels[listing.type]}</Badge>
-              {listing.category && <Badge tone="neutral">{listing.category.name}</Badge>}
-              <Badge tone={available ? 'success' : 'muted'} dot={available}>{availabilityLabels[listing.availability]}</Badge>
-            </div>
-
             <div className="listing-title-price">
               <div className="min-w-0">
-                <p className="listing-eyebrow">STUDIFY · ANNONCE</p>
                 <h1 className="listing-title">{listing.title}</h1>
-                <p className="listing-reference">Référence {listing.reference}</p>
               </div>
-              <div className="listing-price-block"><Price cents={listing.priceCents} size="lg" /><span>Prix affiché</span></div>
+              <div className="listing-price-block"><Price cents={listing.priceCents} size="lg" /></div>
             </div>
 
             {listing.deliveryEnabled && listing.deliveryFeeCents !== null && <div className="listing-delivery-note">Livraison disponible · {formatPrice(listing.deliveryFeeCents)} / commande</div>}
@@ -186,7 +172,6 @@ export default function ListingPage() {
               <div className="flex items-center gap-3">
                 <div className="listing-seller-avatar">{listing.store.logoUrl ? <img src={assetUrl(listing.store.logoUrl) ?? ''} alt="" /> : listing.store.name.slice(0, 2).toUpperCase()}</div>
                 <div className="min-w-0 flex-1">
-                  <p className="listing-eyebrow">VENDEUR</p>
                   <Link to="/boutique/$slug" params={{ slug: listing.store.slug }} className="block truncate text-sm font-extrabold text-black hover:underline">{listing.store.name}</Link>
                   <p className="mt-1 flex items-center gap-1 text-xs text-neutral-500"><MapPin className="h-3.5 w-3.5" />{listing.store.site ? siteLabel(listing.store.site) : listing.store.establishment?.name ?? 'Burkina Faso'}</p>
                 </div>
@@ -196,7 +181,7 @@ export default function ListingPage() {
             </section>
 
             {available && <div className="listing-quantity-row">
-              <div><span className="block text-sm font-bold text-black">Quantité</span><span className="text-xs text-neutral-500">Maximum : {maxQuantity}</span></div>
+              <div><span className="block text-base font-black text-black">{quantity} article(s)</span></div>
               <div className="listing-quantity-control">
                 <button type="button" aria-label="Diminuer la quantité" disabled={quantity <= 1 || adding} onClick={() => setQuantity((value) => Math.max(1, value - 1))}><Minus /></button>
                 <span>{quantity}</span>
@@ -216,7 +201,7 @@ export default function ListingPage() {
       </div>
 
       <div className="listing-mobile-buybar">
-        <div className="min-w-0"><span>Prix total · {quantity} article(s)</span><strong>{formatPrice(totalPrice)}</strong></div>
+        <div className="min-w-0"><strong>{formatPrice(totalPrice)}</strong></div>
         <Button variant="primary" size="lg" disabled={!available} loading={adding} onClick={() => void handleAdd()} iconLeft={<ShoppingCart className="h-4 w-4" />}>
           {available ? 'Commander' : 'Indisponible'}
         </Button>
