@@ -111,6 +111,11 @@ export async function authRoutes(app: FastifyInstance) {
       throw new HttpError(409, 'EMAIL_EXISTS', 'Un compte existe déjà avec cette adresse e-mail.')
     }
 
+    if (data.isStudent) {
+      const establishment = await prisma.establishment.findFirst({ where: { id: data.establishmentId!, isActive: true }, select: { id: true } })
+      if (!establishment) throw new HttpError(400, 'ESTABLISHMENT_INVALID', 'Cet établissement n’est pas disponible dans le catalogue.')
+    }
+
     const phone = toE164(data.phone)!
     const locationData = data.establishmentId === '2e1e0000-0000-4000-8000-000000000001'
       ? {
