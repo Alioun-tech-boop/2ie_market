@@ -171,7 +171,7 @@ export async function merchantRoutes(app: FastifyInstance) {
   app.post('/me/listings', guard, async (request, reply) => {
     const store = await prisma.store.findUnique({
       where: { ownerId: request.user!.id },
-      select: { id: true },
+      select: { id: true, establishmentId: true },
     })
     if (!store) throw new HttpError(404, 'STORE_NOT_FOUND', 'Boutique introuvable.')
 
