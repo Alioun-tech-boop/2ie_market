@@ -6,7 +6,6 @@ import {
   ChevronDown,
   Filter,
   MapPin,
-  Search,
   SlidersHorizontal,
   X,
 } from 'lucide-react'
