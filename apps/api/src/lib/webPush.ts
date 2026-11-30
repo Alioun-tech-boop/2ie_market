@@ -113,7 +113,6 @@ async function sendOne(subscription: StoredSubscription, notification: Notificat
       Authorization: `vapid t=${token}, k=${config.webPushPublicKey}`,
       'Content-Encoding': 'aes128gcm',
       'Content-Type': 'application/octet-stream',
-      'Content-Length': String(body.length),
       TTL: '86400',
       Urgency: 'normal',
     },
