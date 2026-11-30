@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate } from '@tanstack/react-router'
-import { Bell, ChevronDown, Heart, LayoutDashboard, LogOut, Package, Plus, Search, Settings, ShieldCheck, ShoppingCart, Store, UserRound } from 'lucide-react'
+import { Bell, Building2, ChevronDown, Heart, LayoutDashboard, LogOut, Package, Plus, Search, Settings, ShieldCheck, ShoppingCart, Store, UserRound } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useCart } from '../../context/CartContext'
 import { useNotifications } from '../../context/NotificationsContext'
@@ -9,6 +9,7 @@ import { NotificationsPanel } from '../notifications/NotificationsPanel'
 import { Avatar } from '../ui/Avatar'
 import { Button, buttonStyles } from '../ui/Button'
 import { Logo } from '../ui/Logo'
+import { marketApi, type Establishment } from '../../lib/market'
 
 export function Header({ onFocusSearch }: { onFocusSearch?: () => void }) {
   const { user, status, logout } = useAuth()
@@ -16,7 +17,26 @@ export function Header({ onFocusSearch }: { onFocusSearch?: () => void }) {
   const { unreadCount } = useNotifications()
   const navigate = useNavigate()
   const pathname = useLocation({ select: (location) => location.pathname })
-  const [openPanel, setOpenPanel] = useState<'shortcuts' | 'notifications' | 'account' | null>(null)
+  const [openPanel, setOpenPanel] = useState<'shortcuts' | 'notifications' | 'account' | 'establishments' | null>(null)
+  const [establishments, setEstablishments] = useState<Establishment[]>([])
+  const [selectedEstablishmentId, setSelectedEstablishmentId] = useState('ALL')
+  const [establishmentQuery, setEstablishmentQuery] = useState('')
+  const filteredEstablishments = useMemo(() => establishments.filter((item) => (item.name + ' ' + (item.acronym ?? '') + ' ' + (item.city ?? '')).toLowerCase().includes(establishmentQuery.toLowerCase())).slice(0, 40), [establishments, establishmentQuery])
+
+  useEffect(() => {
+    marketApi.establishments().then(({ establishments: rows }) => setEstablishments(rows)).catch(() => setEstablishments([]))
+  }, [])
+
+  useEffect(() => {
+    setSelectedEstablishmentId(user?.establishment?.id ?? 'ALL')
+  }, [user?.establishment?.id])
+
+  function chooseEstablishment(id: string) {
+    setSelectedEstablishmentId(id)
+    setOpenPanel(null)
+    setEstablishmentQuery('')
+    void navigate({ to: '/recherche', search: (previous) => ({ ...previous, establishmentId: id === 'ALL' ? '' : id, page: 1 }) })
+  }
 
   function handleSearch() {
     if (onFocusSearch) onFocusSearch()
@@ -42,12 +62,30 @@ export function Header({ onFocusSearch }: { onFocusSearch?: () => void }) {
 
         <nav aria-label="Navigation principale" className="hidden min-w-0 flex-1 items-center justify-center gap-1 md:flex">
           <Link to="/" aria-current={pathname === '/' ? 'page' : undefined} className={`rounded-xl px-2.5 py-2 text-xs font-bold transition-colors lg:px-3 lg:text-sm ${pathname === '/' ? 'bg-brand-50 text-brand-800' : 'text-ink-muted hover:bg-brand-50 hover:text-brand-800'}`}>Accueil</Link>
-          <Link to="/recherche" search={{ q: '', category: '', type: 'ALL', site: 'ALL', availability: 'ALL', sort: 'recent', page: 1, limit: 12 }} aria-current={pathname.startsWith('/recherche') ? 'page' : undefined} className={`rounded-xl px-2.5 py-2 text-xs font-bold transition-colors lg:px-3 lg:text-sm ${pathname.startsWith('/recherche') ? 'bg-brand-50 text-brand-800' : 'text-ink-muted hover:bg-brand-50 hover:text-brand-800'}`}>Explorer</Link>
+          <Link to="/recherche" search={{ q: '', category: '', type: 'ALL', site: 'ALL', establishmentId: '', availability: 'ALL', sort: 'recent', page: 1, limit: 12 }} aria-current={pathname.startsWith('/recherche') ? 'page' : undefined} className={`rounded-xl px-2.5 py-2 text-xs font-bold transition-colors lg:px-3 lg:text-sm ${pathname.startsWith('/recherche') ? 'bg-brand-50 text-brand-800' : 'text-ink-muted hover:bg-brand-50 hover:text-brand-800'}`}>Explorer</Link>
           <Link to="/favoris" aria-current={pathname.startsWith('/favoris') ? 'page' : undefined} className={`rounded-xl px-2.5 py-2 text-xs font-bold transition-colors lg:px-3 lg:text-sm ${pathname.startsWith('/favoris') ? 'bg-brand-50 text-brand-800' : 'text-ink-muted hover:bg-brand-50 hover:text-brand-800'}`}>Favoris</Link>
           <Link to={user?.store ? '/tableau-de-bord' : '/commandes'} aria-current={pathname.startsWith('/commandes') || pathname.startsWith('/tableau-de-bord') ? 'page' : undefined} className={`rounded-xl px-2.5 py-2 text-xs font-bold transition-colors lg:px-3 lg:text-sm ${pathname.startsWith('/commandes') || pathname.startsWith('/tableau-de-bord') ? 'bg-brand-50 text-brand-800' : 'text-ink-muted hover:bg-brand-50 hover:text-brand-800'}`}>{user?.store ? 'Espace vendeur' : 'Commandes'}</Link>
         </nav>
 
         <div className="flex min-w-0 shrink-0 items-center gap-1.5 sm:gap-2">
+          <div className="relative">
+            <button type="button" onClick={() => setOpenPanel((open) => open === 'establishments' ? null : 'establishments')} aria-label="Choisir un établissement" aria-expanded={openPanel === 'establishments'} className="flex h-10 max-w-[9.5rem] items-center gap-1.5 rounded-xl border border-line bg-white px-2.5 text-xs font-bold text-ink transition hover:border-brand-300 hover:text-brand-800 sm:max-w-[12rem] sm:px-3">
+              <Building2 className="h-4 w-4 shrink-0 text-brand-700" />
+              <span className="truncate">{selectedEstablishmentId === 'ALL' ? 'Tout' : establishments.find((item) => item.id === selectedEstablishmentId)?.acronym ?? establishments.find((item) => item.id === selectedEstablishmentId)?.name ?? 'Établissement'}</span>
+              <ChevronDown className="h-3 w-3 shrink-0" />
+            </button>
+            {openPanel === 'establishments' && <>
+              <button type="button" aria-label="Fermer le choix de l’établissement" className="fixed inset-0 z-40 cursor-default" onClick={() => setOpenPanel(null)} />
+              <div className="absolute left-0 top-full z-50 mt-2 w-[min(22rem,calc(100vw-1.5rem))] rounded-2xl border border-line bg-white p-2 shadow-lift">
+                <input value={establishmentQuery} onChange={(event) => setEstablishmentQuery(event.target.value)} placeholder="Rechercher une école…" className="h-10 w-full rounded-xl border border-line bg-canvas px-3 text-sm outline-none focus:border-brand-500" autoFocus />
+                <div className="mt-2 max-h-72 overflow-y-auto">
+                  <button type="button" onClick={() => chooseEstablishment('ALL')} className={`w-full rounded-xl px-3 py-2.5 text-left text-sm font-bold ${selectedEstablishmentId === 'ALL' ? 'bg-brand-50 text-brand-800' : 'text-ink hover:bg-canvas'}`}>Tout Studify</button>
+                  {filteredEstablishments.map((item) => <button key={item.id} type="button" onClick={() => chooseEstablishment(item.id)} className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left transition hover:bg-brand-50 ${selectedEstablishmentId === item.id ? 'bg-brand-50 text-brand-800' : 'text-ink'}`}><span className="min-w-0"><span className="block truncate text-sm font-semibold">{item.name}</span><span className="block text-[10px] text-ink-muted">{item.sector === 'PUBLIC' ? 'Public' : 'Privé'} · {item.city ?? 'Burkina Faso'}</span></span>{item.acronym && <span className="shrink-0 rounded-md bg-canvas px-2 py-1 text-[10px] font-extrabold">{item.acronym}</span>}</button>)}
+                  {!filteredEstablishments.length && <p className="px-3 py-4 text-xs text-ink-muted">Aucun établissement trouvé.</p>}
+                </div>
+              </div>
+            </>}
+          </div>
           <button
             type="button"
             onClick={handleSearch}
