@@ -43,9 +43,9 @@ export function PopularProductsSection({
           ))}
         </div>
       ) : listings.length > 0 ? (
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-4">
-          {listings.map((listing) => (
-            <ListingCard key={listing.id} listing={listing} />
+        <div className="grid grid-cols-2 items-start gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
+          {listings.map((listing, index) => (
+            <ListingCard key={listing.id} listing={listing} shape={index % 2 === 1 ? 'portrait' : 'square'} />
           ))}
         </div>
       ) : (
