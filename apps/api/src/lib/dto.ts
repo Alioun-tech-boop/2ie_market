@@ -66,8 +66,7 @@ export function toSelfUser(user: AuthUserRecord): SelfUser {
     isStudent: user.isStudent,
     establishment: user.establishment,
     location: user.location ? {
-      site: user.location?.site ?? null,
-    establishment: user.establishment,
+      site: user.location.site,
       buildingNumber: user.location.buildingNumber,
       roomNumber: user.location.roomNumber,
       floor: user.location.floor,
@@ -117,7 +116,8 @@ export function toAdminUser(user: AuthUserRecord) {
     phone: user.phoneE164,
     role: user.role,
     status: user.status,
-    site: user.location.site,
+    site: user.location?.site ?? null,
+    establishment: user.establishment,
     createdAt: user.createdAt.toISOString(),
   }
 }
