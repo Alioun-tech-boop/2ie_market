@@ -63,7 +63,7 @@ async function userFromAccess(reply: FastifyReply, token: string): Promise<SelfU
 
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    include: { location: true, store: { include: { location: true } } },
+    include: { location: true, establishment: true, store: { include: { location: true, establishment: true } } },
   })
   if (!user || user.status !== 'ACTIVE') {
     clearAuthCookies(reply)
