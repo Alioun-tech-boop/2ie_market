@@ -58,7 +58,7 @@ export function Header({ onFocusSearch }: { onFocusSearch?: () => void }) {
   return (
     <header className="relative z-50 bg-transparent">
       <div className="container-premium flex h-14 min-w-0 items-center justify-between gap-2 sm:gap-3 lg:h-16">
-        <Link to="/" aria-label="2ie Market — accueil" className="shrink-0">
+        <Link to="/" aria-label="Studify — accueil" className="shrink-0">
           <Logo />
         </Link>
 
