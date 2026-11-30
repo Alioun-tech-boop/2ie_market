@@ -134,7 +134,7 @@ export default function ListingPage() {
     if (!currentListing) return
     const url = window.location.href
     try {
-      if (navigator.share) await navigator.share({ title: currentListing.title, text: `Découvrez ${currentListing.title} sur 2iE Market`, url })
+      if (navigator.share) await navigator.share({ title: currentListing.title, text: `Découvrez ${currentListing.title} sur Studify`, url })
       else {
         await navigator.clipboard.writeText(url)
         showToast({ tone: 'success', title: 'Lien copié', description: 'Vous pouvez partager cette annonce.' })
