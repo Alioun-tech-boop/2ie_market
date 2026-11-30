@@ -5,6 +5,7 @@ import { HttpError } from '../lib/errors'
 import { signedPrivateImageUrl } from '../lib/images'
 import { authenticate } from '../middlewares/authenticate'
 import { authorize } from '../middlewares/authorize'
+import { publishNotification, toNotificationDto } from '../lib/notifications'
 
 const idParam = z.object({ id: z.string().uuid() })
 const PRICE = 500
@@ -65,12 +66,15 @@ export async function subscriptionRoutes(app: FastifyInstance) {
       })
     })
     const admins = await prisma.user.findMany({ where: { role: 'ADMIN', status: 'ACTIVE' }, select: { id: true } })
-    if (admins.length) await prisma.notification.createMany({
+    if (admins.length) {
+      const adminNotifications = await prisma.notification.createManyAndReturn({
       data: admins.map(({ id }) => ({
         userId: id, type: 'SUBSCRIPTION_PAYMENT_SUBMITTED',
         payload: { storeId: store.id, paymentId: payment.id, amount: PRICE, channel: 'WHATSAPP' },
       })),
-    })
+      })
+      for (const notification of adminNotifications) publishNotification(notification.userId, toNotificationDto(notification))
+    }
     return reply.code(201).send({ ok: true, submittedAt: payment.submittedAt.toISOString() })
   })
 
@@ -131,7 +135,7 @@ export async function subscriptionRoutes(app: FastifyInstance) {
     if (payment.status !== 'PENDING') throw new HttpError(409, 'SUBSCRIPTION_PAYMENT_REVIEWED', 'Ce renouvellement a déjà été traité.')
     const approved = payload.decision === 'APPROVE'
     const now = new Date()
-    await prisma.$transaction(async (tx) => {
+    const createdNotification = await prisma.$transaction(async (tx) => {
       // Un paiement ne peut être validé/refusé qu'une seule fois, même en cas
       // de clics concurrents de plusieurs administrateurs.
       const claimed = await tx.merchantSubscriptionPayment.updateMany({
@@ -158,7 +162,7 @@ export async function subscriptionRoutes(app: FastifyInstance) {
           },
         })
       }
-      await tx.notification.create({
+      const notification = await tx.notification.create({
         data: {
           userId: payment.store.ownerId,
           type: approved ? 'SUBSCRIPTION_PAYMENT_APPROVED' : 'SUBSCRIPTION_PAYMENT_REJECTED',
@@ -174,7 +178,9 @@ export async function subscriptionRoutes(app: FastifyInstance) {
           meta: { storeId: payment.storeId, amount: payment.amount, note: payload.note?.trim() || null },
         },
       })
+      return notification
     })
+    publishNotification(createdNotification.userId, toNotificationDto(createdNotification))
     return { ok: true, status: approved ? 'APPROVED' : 'REJECTED' }
   })
 }
