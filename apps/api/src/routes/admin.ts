@@ -457,7 +457,7 @@ export async function adminRoutes(app: FastifyInstance) {
       Promise.all(
         SITES.map(async (site) => {
           const [users, listings, orders, siteGmv] = await Promise.all([
-            prisma.user.count({ where: { location: { site } } }),
+            prisma.user.count({ where: { location: { is: { site } } } }),
             prisma.listing.count({ where: { store: { location: { site } } } }),
             prisma.order.count({ where: { snapshotSite: site } }),
             prisma.order.aggregate({
