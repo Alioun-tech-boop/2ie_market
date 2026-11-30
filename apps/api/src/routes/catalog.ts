@@ -21,6 +21,7 @@ const listQuery = z.object({
   type: z.enum(['PHYSICAL', 'SECOND_HAND', 'SERVICE']).optional(),
   q: z.string().trim().max(100).optional(),
   sort: z.enum(['recent', 'price-asc', 'price-desc']).default('recent'),
+  establishmentId: z.string().uuid().optional(),
 })
 
 const reviewSchema = z.object({
@@ -119,7 +120,7 @@ export async function catalogRoutes(app: FastifyInstance) {
 
   app.get('/stores/:slug/listings', async (request) => {
     const { slug } = slugParam.parse(request.params)
-    const { type, q, sort } = listQuery.parse(request.query)
+    const { type, q, sort, establishmentId } = listQuery.parse(request.query)
     const store = await findActiveStore(slug)
 
     const orderBy: Prisma.ListingOrderByWithRelationInput[] =
@@ -133,8 +134,13 @@ export async function catalogRoutes(app: FastifyInstance) {
       where: {
         storeId: store.id,
         status: 'PUBLISHED',
+        AND: [
+          establishmentId
+            ? { OR: [{ visibility: 'ALL' }, { visibility: 'ESTABLISHMENT', store: { establishmentId } }] }
+            : { visibility: 'ALL' },
+          ...(q ? [{ title: { contains: q, mode: 'insensitive' as const } }] : []),
+        ],
         ...(type ? { type } : {}),
-        ...(q ? { title: { contains: q, mode: 'insensitive' as const } } : {}),
       },
       include: listingInclude,
       orderBy,
@@ -219,9 +225,17 @@ export async function catalogRoutes(app: FastifyInstance) {
 
   app.get('/listings/:id', async (request) => {
     const { id } = idParam.parse(request.params)
+    const query = z.object({ establishmentId: z.string().uuid().optional() }).parse(request.query)
 
     const existing = await prisma.listing.findFirst({
-      where: { id, status: 'PUBLISHED', store: { isActive: true, approvalStatus: 'APPROVED', owner: { is: { status: 'ACTIVE' } } } },
+      where: {
+        id,
+        status: 'PUBLISHED',
+        AND: [query.establishmentId
+          ? { OR: [{ visibility: 'ALL' }, { visibility: 'ESTABLISHMENT', store: { establishmentId: query.establishmentId } }] }
+          : { visibility: 'ALL' }],
+        store: { isActive: true, approvalStatus: 'APPROVED', owner: { is: { status: 'ACTIVE' } } },
+      },
       select: { id: true },
     })
     if (!existing) throw new HttpError(404, 'LISTING_NOT_FOUND', 'Annonce introuvable.')
