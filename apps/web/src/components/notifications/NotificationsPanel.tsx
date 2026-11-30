@@ -98,17 +98,17 @@ export function NotificationsPanel({ limit = 8 }: { limit?: number }) {
         )}
       </header>
 
-      {status === 'authenticated' && notificationPermission !== 'granted' && notificationPermission !== 'unsupported' && !pushEnabled && (
+      {status === 'authenticated' && pushSupported && notificationPermission !== 'granted' && notificationPermission !== 'unsupported' && !pushEnabled && (
         <div className="mb-3 flex items-center justify-between gap-3 rounded-xl bg-brand-50 px-3 py-2.5">
           <div className="min-w-0">
             <p className="text-xs font-bold text-ink">Activer les notifications Push</p>
             <p className="text-[10px] text-ink-muted">Recevoir les alertes même lorsque Studify est fermé.</p>
           </div>
-          <button type="button" disabled={permissionBusy} onClick={async () => {
+          <button type="button" disabled={permissionBusy || notificationPermission === 'denied'} onClick={async () => {
             setPermissionBusy(true)
             try { await enablePushNotifications() } finally { setPermissionBusy(false) }
           }} className="shrink-0 rounded-lg bg-brand-700 px-3 py-2 text-[10px] font-extrabold text-white disabled:opacity-50">
-            {permissionBusy ? '…' : 'Activer'}
+            {permissionBusy ? '…' : notificationPermission === 'denied' ? 'Bloquées' : 'Activer'}
           </button>
         </div>
       )}
