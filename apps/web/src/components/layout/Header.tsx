@@ -21,7 +21,7 @@ export function Header({ onFocusSearch }: { onFocusSearch?: () => void }) {
   const [establishments, setEstablishments] = useState<Establishment[]>([])
   const [selectedEstablishmentId, setSelectedEstablishmentId] = useState('ALL')
   const [establishmentQuery, setEstablishmentQuery] = useState('')
-  const filteredEstablishments = useMemo(() => establishments.filter((item) => (item.name + ' ' + (item.acronym ?? '') + ' ' + (item.city ?? '')).toLowerCase().includes(establishmentQuery.toLowerCase())).slice(0, 40), [establishments, establishmentQuery])
+  const filteredEstablishments = useMemo(() => establishments.filter((item) => (item.name + ' ' + (item.acronym ?? '') + ' ' + (item.city ?? '')).toLowerCase().includes(establishmentQuery.toLowerCase())), [establishments, establishmentQuery])
 
   useEffect(() => {
     marketApi.establishments().then(({ establishments: rows }) => setEstablishments(rows)).catch(() => setEstablishments([]))
