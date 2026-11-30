@@ -124,7 +124,7 @@ async function sendOne(subscription: StoredSubscription, notification: Notificat
 }
 
 export async function sendPushToUser(userId: string, notification: NotificationDto): Promise<void> {
-  if (!config.webPushPublicKey || !config.webPushPrivateKey) return
+  if (!config.webPushPublicKey || !config.webPushPrivateKey || !config.webPushSubject) return
   const subscriptions = await prisma.pushSubscription.findMany({
     where: { userId },
     select: { id: true, endpoint: true, p256dh: true, auth: true },
