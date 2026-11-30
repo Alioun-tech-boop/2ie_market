@@ -28,7 +28,7 @@ export function Header({ onFocusSearch }: { onFocusSearch?: () => void }) {
   }, [])
 
   useEffect(() => {
-    const initial = user?.establishment?.id ?? (typeof window !== 'undefined' ? window.localStorage.getItem('studify-establishment-id') : null) ?? 'ALL'
+    const initial = user ? (user.establishment?.id ?? 'ALL') : ((typeof window !== 'undefined' ? window.localStorage.getItem('studify-establishment-id') : null) ?? 'ALL')
     setSelectedEstablishmentId(initial)
     if (typeof window !== 'undefined') window.localStorage.setItem('studify-establishment-id', initial)
   }, [user?.establishment?.id])
