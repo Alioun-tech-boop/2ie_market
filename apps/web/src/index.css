@@ -241,3 +241,162 @@
 @media (prefers-reduced-motion: reduce) {
   .listing-gallery-image { animation: none; }
 }
+
+
+/* Studify product detail — bold rounded, pure-white editorial redesign */
+.listing-detail-page {
+  background: #fff !important;
+  color: #050505;
+  font-family: "Arial Rounded MT Bold", "Nunito", "Avenir Next", system-ui, sans-serif;
+  font-weight: 800;
+}
+.listing-detail-shell { background: #fff; }
+.listing-gallery {
+  background:
+    radial-gradient(ellipse at 50% 44%, #34343a 0%, #141418 56%, #050506 100%) !important;
+  padding: 20px clamp(16px, 3vw, 40px) 24px;
+}
+.listing-gallery-image-wrap {
+  position: absolute;
+  inset: 76px 0 0;
+  z-index: 0;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 12px clamp(12px, 2vw, 28px) 30px;
+}
+.listing-gallery-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 26px 36px rgba(0,0,0,.34));
+}
+.listing-gallery-top { position: relative; z-index: 3; }
+.listing-gallery-thumbs,
+.listing-gallery-caption { position: relative; z-index: 2; }
+.listing-gallery-count { z-index: 2; }
+.listing-info-panel {
+  background: #fff !important;
+  border-radius: 36px 0 0 36px;
+  box-shadow: -20px 0 60px rgba(0,0,0,.10);
+}
+.listing-info-content { max-width: 660px; }
+.listing-title-price { align-items: flex-start; margin-top: 2px; gap: 14px; }
+.listing-title {
+  margin: 0;
+  color: #050505;
+  font-family: "Arial Rounded MT Bold", "Nunito", "Avenir Next", system-ui, sans-serif;
+  font-size: clamp(32px, 4.3vw, 54px);
+  font-weight: 1000;
+  line-height: .99;
+  letter-spacing: -.065em;
+}
+.listing-price-block { padding-top: 2px; }
+.listing-price-block > * {
+  color: #050505 !important;
+  font-size: clamp(22px, 2.3vw, 32px) !important;
+  font-weight: 1000 !important;
+  letter-spacing: -.055em;
+}
+.listing-reference, .listing-eyebrow { display: none !important; }
+.listing-detail-divider { margin: 22px 0; background: #f0f0f0; }
+.listing-section h2, .listing-extra-panel h2 {
+  color: #050505;
+  font-size: 20px;
+  font-weight: 1000;
+  letter-spacing: -.045em;
+}
+.listing-description {
+  color: #333338;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.65;
+}
+.listing-fact, .listing-extra-panel, .listing-seller-card {
+  border-color: #ededed;
+  background: #fff;
+  border-radius: 22px;
+}
+.listing-fact dt { color: #686868; font-size: 12px; font-weight: 900; }
+.listing-fact dd { color: #050505; font-size: 16px; font-weight: 1000; }
+.listing-extra-panel > p { color: #333338; font-size: 14px; font-weight: 650; }
+.listing-seller-card { padding: 20px; }
+.listing-seller-card a:not(.listing-store-link) { color: #050505; font-size: 16px; font-weight: 1000; }
+.listing-store-link {
+  border: 0;
+  border-radius: 999px;
+  background: #f2f2f2;
+  color: #050505;
+  font-size: 12px;
+  font-weight: 1000;
+}
+.listing-quantity-row { border-color: #ededed; }
+.listing-quantity-row > div:first-child { color: #050505; font-size: 16px; font-weight: 1000; }
+.listing-quantity-control { border: 0; background: #f3f3f3; }
+.listing-quantity-control button { background: #fff; }
+.listing-quantity-control span { font-size: 16px; font-weight: 1000; }
+.listing-desktop-action button,
+.listing-mobile-buybar button {
+  min-height: 62px;
+  border: 0;
+  border-radius: 999px;
+  background: #050505 !important;
+  color: #fff !important;
+  font-size: 16px;
+  font-weight: 1000;
+  letter-spacing: -.02em;
+  box-shadow: 0 10px 24px rgba(0,0,0,.16);
+}
+.listing-desktop-action button:hover,
+.listing-mobile-buybar button:hover { background: #262626 !important; }
+.listing-mobile-buybar {
+  background: #fff !important;
+  border-top: 1px solid #f0f0f0;
+}
+.listing-mobile-buybar strong {
+  color: #050505;
+  font-size: 23px;
+  font-weight: 1000;
+  letter-spacing: -.055em;
+}
+@media (max-width: 900px) {
+  .listing-detail-page { background: #fff !important; }
+  .listing-gallery {
+    height: 76svh;
+    min-height: 510px;
+    max-height: 760px;
+    padding: max(18px, env(safe-area-inset-top)) 18px 24px;
+    background: radial-gradient(ellipse at 50% 46%, #34343a 0%, #121216 57%, #050506 100%) !important;
+  }
+  .listing-gallery-image-wrap {
+    inset: 66px 0 0;
+    height: auto;
+    min-height: 0;
+    padding: 0 8px 26px;
+  }
+  .listing-gallery-image { object-fit: contain; }
+  .listing-gallery-thumbs { margin-top: auto; }
+  .listing-info-panel {
+    margin-top: -34px;
+    padding: 32px 24px 34px;
+    border-radius: 36px 36px 0 0;
+    background: #fff !important;
+    box-shadow: 0 -18px 44px rgba(0,0,0,.15);
+  }
+  .listing-title { font-size: clamp(32px, 8vw, 43px); }
+  .listing-price-block > * { font-size: clamp(21px, 5.4vw, 27px) !important; }
+  .listing-mobile-buybar {
+    bottom: calc(4.7rem + env(safe-area-inset-bottom));
+    padding: 13px 18px;
+    background: #fff !important;
+  }
+  .listing-mobile-buybar button { min-height: 54px; }
+}
+@media (max-width: 420px) {
+  .listing-gallery { height: 72svh; min-height: 470px; }
+  .listing-info-panel { padding-inline: 20px; }
+  .listing-title-price { gap: 8px; }
+  .listing-title { font-size: clamp(29px, 8vw, 36px); }
+  .listing-price-block > * { font-size: 20px !important; }
+}
