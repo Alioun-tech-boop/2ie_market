@@ -31,7 +31,6 @@ const bookingInput = z.object({
 }).strict()
 const scanInput = z.object({ token: z.string().min(32).max(256) }).strict()
 const digest = (token: string) => createHash('sha256').update(token).digest('hex')
-const opaqueToken = () => randomBytes(32).toString('base64url')
 const shortRef = (prefix: string) => `${prefix}-${randomBytes(8).toString('hex').toUpperCase()}`
 const eventInclude = {
   establishment: { select: { id: true, name: true, acronym: true } },
@@ -234,6 +233,7 @@ export async function eventRoutes(app: FastifyInstance) {
           include: {
             event: { select: { id: true, title: true, establishmentId: true, startsAt: true, location: true } },
             ticketType: { select: { name: true } },
+            user: { select: { firstName: true, lastName: true } },
           },
         },
         scanLogs: { select: { id: true }, take: 1 },
