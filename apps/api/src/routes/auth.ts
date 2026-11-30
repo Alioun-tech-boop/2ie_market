@@ -6,6 +6,7 @@ import {
   loginSchema,
   registerSchema,
   toE164,
+  TWO_IE_ESTABLISHMENT_ID,
   updateProfileSchema,
   updateStoreSchema,
 } from '@2ie/shared'
@@ -117,7 +118,7 @@ export async function authRoutes(app: FastifyInstance) {
     }
 
     const phone = toE164(data.phone)!
-    const locationData = data.establishmentId === '2e1e0000-0000-4000-8000-000000000001'
+    const locationData = data.establishmentId === TWO_IE_ESTABLISHMENT_ID
       ? {
           site: data.site!,
           buildingNumber: data.buildingNumber!,
