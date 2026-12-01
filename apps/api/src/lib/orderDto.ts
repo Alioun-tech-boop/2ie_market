@@ -236,9 +236,6 @@ export function buildCartDto(items: CartItemRecord[], notes: Array<{ storeId: st
     const lineTotalCents = listing.priceCents * item.quantity
     const available =
       listing.status === 'PUBLISHED' && store.isActive && listing.availability === 'AVAILABLE'
-    if (listing.deliveryEnabled && listing.deliveryFeeCents !== null) {
-      group.deliveryFeeCents = Math.max(group.deliveryFeeCents, listing.deliveryFeeCents)
-    }
     group.items.push({
       id: item.id,
       listingId: listing.id,
