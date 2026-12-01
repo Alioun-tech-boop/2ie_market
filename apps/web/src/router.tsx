@@ -122,7 +122,7 @@ const dashboardRoute = createRoute({
     section: typeof search.section === 'string' ? search.section : undefined,
   }),
   component: () => (
-    <RequireAuth roles={MERCHANTS}>
+    <RequireAuth roles={MERCHANTS} space="MERCHANT">
       <DashboardPage />
     </RequireAuth>
   ),
