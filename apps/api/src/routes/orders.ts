@@ -84,7 +84,10 @@ export async function orderRoutes(app: FastifyInstance) {
   app.post('/orders', clientGuard, async (request) => {
     const input = checkoutSchema.parse(request.body)
     const userId = request.user!.id
-    const clientAccount = await prisma.user.findUnique({ where: { id: userId }, select: { establishmentId: true } })
+    const clientAccount = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { establishmentId: true, establishment: { select: { name: true } } },
+    })
     const isTwoIE = clientAccount?.establishmentId === TWO_IE_ESTABLISHMENT_ID
     if (!isTwoIE && (!input.deliveryLocationType || !input.deliveryLocationDetail?.trim())) {
       throw new HttpError(400, 'DELIVERY_LOCATION_REQUIRED', 'Indiquez un lieu précis de réception avant de confirmer la commande.')
@@ -188,7 +191,9 @@ export async function orderRoutes(app: FastifyInstance) {
           snapshotFloor: input.floor,
           snapshotLocationRef: locationRef,
           snapshotDeliveryLocationType: isTwoIE ? null : input.deliveryLocationType ?? null,
-          snapshotDeliveryLocationDetail: isTwoIE ? null : input.deliveryLocationDetail?.trim() ?? null,
+          snapshotDeliveryLocationDetail: isTwoIE ? null : input.deliveryLocationType === 'SCHOOL'
+            ? [clientAccount?.establishment?.name, input.deliveryLocationDetail?.trim()].filter(Boolean).join(' — ')
+            : input.deliveryLocationDetail?.trim() ?? null,
         },
       })
 
