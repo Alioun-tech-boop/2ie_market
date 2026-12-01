@@ -32,7 +32,7 @@ export function RequireAuth({
     ) {
       void navigate({ to: '/profil' })
     } else if (status === 'authenticated' && user && space && activeSpace !== space) {
-      void navigate({ to: space === 'CLIENT' ? '/espace-client' : '/tableau-de-bord' })
+      void navigate({ to: activeSpace === 'CLIENT' ? '/espace-client' : '/tableau-de-bord' })
     }
   }, [status, user, roles, merchantOnly, space, activeSpace, navigate])
 
