@@ -18,7 +18,7 @@ function currentTab(pathname: string) {
   if (pathname.startsWith('/recherche')) return 'search'
   if (pathname.startsWith('/favoris')) return 'favorites'
   if (pathname.startsWith('/panier') || pathname.startsWith('/commande/nouvelle')) return 'cart'
-  if (pathname.startsWith('/commandes') || pathname.startsWith('/commande/')) return 'orders'
+  if (pathname.startsWith('/commandes') || pathname.startsWith('/commande/') || pathname.startsWith('/espace-client')) return 'orders'
   if (pathname.startsWith('/tableau-de-bord')) return 'orders'
   if (pathname.startsWith('/profil') || pathname.startsWith('/connexion') || pathname.startsWith('/inscription')) return 'profile'
   return null
@@ -35,7 +35,7 @@ export function MobileBottomNav() {
       className="fixed inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-40 isolate rounded-2xl border border-white/10 bg-black px-1.5 pb-1.5 pt-2 shadow-[0_16px_38px_rgba(15,23,42,0.28)] md:hidden"
       aria-label="Navigation principale"
     >
-      <div className="mx-auto grid max-w-lg grid-cols-6 gap-0.5">
+      <div className={`mx-auto grid max-w-lg ${activeSpace === 'CLIENT' ? 'grid-cols-6' : 'grid-cols-5'} gap-0.5`}>
         {items.filter((item) => activeSpace === 'CLIENT' || item.id !== 'cart').map((item) => {
           const Icon = item.icon
           const selected = active === item.id
