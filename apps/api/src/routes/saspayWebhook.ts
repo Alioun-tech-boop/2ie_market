@@ -96,7 +96,7 @@ export async function saspayWebhookRoutes(app: FastifyInstance) {
             const next = new Date(base)
             const day = next.getDate()
             next.setDate(1)
-            next.setFullYear(next.getFullYear() + 1)
+            next.setMonth(next.getMonth() + payment.durationMonths)
             const lastDay = new Date(next.getFullYear(), next.getMonth() + 1, 0).getDate()
             next.setDate(Math.min(day, lastDay))
             await tx.merchantSubscriptionPayment.update({
