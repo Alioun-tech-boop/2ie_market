@@ -226,6 +226,7 @@ export function toMerchantOrder(order: OrderWithRelations) {
       locationRef: order.snapshotLocationRef,
       deliveryLocationType: (order.orderGroup?.snapshotDeliveryLocationType as 'SCHOOL' | 'ADDRESS' | null) ?? null,
       deliveryLocationDetail: order.orderGroup?.snapshotDeliveryLocationDetail ?? null,
+      deliveryCity: order.orderGroup?.snapshotDeliveryCity ?? null,
     },
     items: order.items.map((item) => ({
       title: item.snapshotTitle,
