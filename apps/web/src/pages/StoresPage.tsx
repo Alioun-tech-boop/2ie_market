@@ -13,6 +13,7 @@ export default function StoresPage() {
   const [establishmentId, setEstablishmentId] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
+  const [retryCount, setRetryCount] = useState(0)
 
   useEffect(() => {
     marketApi.establishments().then(({ establishments: items }) => setEstablishments(items)).catch(() => setEstablishments([]))
@@ -27,7 +28,7 @@ export default function StoresPage() {
       .catch(() => { if (active) setError(true) })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
-  }, [establishmentId])
+  }, [establishmentId, retryCount])
 
   return (
     <main className="min-h-screen bg-canvas pb-16">
@@ -55,7 +56,7 @@ export default function StoresPage() {
         {loading ? (
           <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-5">{Array.from({ length: 8 }, (_, index) => <Skeleton key={index} className="h-52 rounded-2xl" />)}</div>
         ) : error ? (
-          <div className="mt-8"><EmptyState title="Boutiques indisponibles" description="Impossible de charger les boutiques pour le moment. Réessayez dans quelques instants." /><div className="mt-4 flex justify-center"><Button variant="outline" onClick={() => setEstablishmentId((value) => value)}>Réessayer</Button></div></div>
+          <div className="mt-8"><EmptyState title="Boutiques indisponibles" description="Impossible de charger les boutiques pour le moment. Réessayez dans quelques instants." /><div className="mt-4 flex justify-center"><Button variant="outline" onClick={() => setRetryCount((value) => value + 1)}>Réessayer</Button></div></div>
         ) : stores.length === 0 ? (
           <div className="mt-8"><EmptyState title="Aucune boutique pour cet établissement" description="Aucune boutique active n’est actuellement disponible avec ce filtre." /></div>
         ) : (
