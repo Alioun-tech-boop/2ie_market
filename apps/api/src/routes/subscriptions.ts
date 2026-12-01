@@ -75,15 +75,26 @@ export async function subscriptionRoutes(app: FastifyInstance) {
     if (payment.reused) {
       throw new HttpError(409, 'SUBSCRIPTION_CHECKOUT_UNCERTAIN', 'Une tentative précédente n’a pas encore été réconciliée. Évitez de créer un second paiement.')
     }
-    const checkout = await createSasPayCheckout({
-      amount: PRICE,
-      description: 'Renouvellement abonnement vendeur Studify',
-      customerName: `${store.owner.firstName} ${store.owner.lastName}`,
-      customerEmail: store.owner.email,
-      customerPhone: store.owner.phoneE164,
-      returnUrl: `${config.frontendUrl}/profil?payment=subscription`,
-      metadata: { purpose: 'MERCHANT_SUBSCRIPTION', record_id: payment.id },
-    })
+    let checkout: Awaited<ReturnType<typeof createSasPayCheckout>>
+    try {
+      checkout = await createSasPayCheckout({
+        amount: PRICE,
+        description: 'Renouvellement abonnement vendeur Studify',
+        customerName: `${store.owner.firstName} ${store.owner.lastName}`,
+        customerEmail: store.owner.email,
+        customerPhone: store.owner.phoneE164,
+        returnUrl: `${config.frontendUrl}/profil?payment=subscription`,
+        metadata: { purpose: 'MERCHANT_SUBSCRIPTION', record_id: payment.id },
+      })
+    } catch (error) {
+      if (!(error instanceof HttpError && error.code === 'SASPAY_CHECKOUT_UNCERTAIN')) {
+        await prisma.merchantSubscriptionPayment.updateMany({
+          where: { id: payment.id, status: 'PENDING', saspaySessionId: null },
+          data: { status: 'REJECTED', reviewNote: 'Création de la session SasPay impossible.', reviewedAt: new Date() },
+        })
+      }
+      throw error
+    }
     const updated = await prisma.merchantSubscriptionPayment.updateMany({
       where: { id: payment.id, status: 'PENDING', saspaySessionId: null },
       data: { saspaySessionId: checkout.sessionId, checkoutUrl: checkout.checkoutUrl },
@@ -94,7 +105,7 @@ export async function subscriptionRoutes(app: FastifyInstance) {
 
   app.get('/admin/subscription-renewals', adminGuard, async () => {
     const payments = await prisma.merchantSubscriptionPayment.findMany({
-      where: { status: 'PENDING' },
+      where: { status: 'PENDING', saspaySessionId: null },
       include: {
         store: {
           include: {
@@ -146,7 +157,7 @@ export async function subscriptionRoutes(app: FastifyInstance) {
       include: { store: { include: { owner: true } } },
     })
     if (!payment) throw new HttpError(404, 'SUBSCRIPTION_PAYMENT_NOT_FOUND', 'Renouvellement introuvable.')
-    if (payment.status !== 'PENDING') throw new HttpError(409, 'SUBSCRIPTION_PAYMENT_REVIEWED', 'Ce renouvellement a déjà été traité.')
+    if (payment.status !== 'PENDING' || payment.saspaySessionId) throw new HttpError(409, 'SUBSCRIPTION_PAYMENT_REVIEWED', 'Ce renouvellement est déjà traité ou géré par SasPay.')
     const approved = payload.decision === 'APPROVE'
     const now = new Date()
     const createdNotification = await prisma.$transaction(async (tx) => {
