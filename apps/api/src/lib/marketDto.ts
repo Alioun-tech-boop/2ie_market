@@ -26,7 +26,7 @@ export type ListingWithRelations = Listing & {
 export type OrderWithRelations = Order & {
   items: OrderItem[]
   meetingPoint: { site: Site; label: string } | null
-  orderGroup: { reference: string } | null
+  orderGroup: { reference: string; snapshotDeliveryLocationType: string | null; snapshotDeliveryLocationDetail: string | null } | null
   store: Store & { location: Location | null; owner: Pick<User, 'phoneE164'> }
 }
 
@@ -224,6 +224,8 @@ export function toMerchantOrder(order: OrderWithRelations) {
       roomNumber: order.snapshotRoomNumber,
       floor: order.snapshotFloor,
       locationRef: order.snapshotLocationRef,
+      deliveryLocationType: (order.orderGroup?.snapshotDeliveryLocationType as 'SCHOOL' | 'ADDRESS' | null) ?? null,
+      deliveryLocationDetail: order.orderGroup?.snapshotDeliveryLocationDetail ?? null,
     },
     items: order.items.map((item) => ({
       title: item.snapshotTitle,
