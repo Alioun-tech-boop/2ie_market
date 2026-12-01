@@ -28,6 +28,7 @@ export default function RegisterPage() {
   const [isStudent, setIsStudent] = useState(true)
   const [establishmentId, setEstablishmentId] = useState<string>(TWO_IE_ESTABLISHMENT_ID)
   const [establishments, setEstablishments] = useState<Establishment[]>([])
+  const [establishmentsLoading, setEstablishmentsLoading] = useState(true)
   const [establishmentSearch, setEstablishmentSearch] = useState('Institut International d’Ingénierie de l’Eau et de l’Environnement (2iE)')
   const [establishmentMenuOpen, setEstablishmentMenuOpen] = useState(false)
   const [firstName, setFirstName] = useState('')
@@ -54,12 +55,14 @@ export default function RegisterPage() {
 
   useEffect(() => {
     let active = true
+    setEstablishmentsLoading(true)
     marketApi.establishments().then(({ establishments: rows }) => {
       if (!active) return
       setEstablishments(rows)
       const initial = rows.find((item) => item.id === TWO_IE_ESTABLISHMENT_ID)
       if (initial) setEstablishmentSearch(initial.name + ' (' + (initial.acronym ?? '2iE') + ')')
     }).catch(() => { if (active) setGeneralError('Le catalogue des établissements est temporairement indisponible.') })
+      .finally(() => { if (active) setEstablishmentsLoading(false) })
     return () => { active = false }
   }, [])
 
@@ -197,15 +200,15 @@ export default function RegisterPage() {
           {isStudent && (
             <div className="relative">
               <label htmlFor="register-establishment" className="mb-2 block text-sm font-semibold text-ink">Université, école ou institut</label>
-              <input id="register-establishment" value={establishmentSearch} onFocus={() => setEstablishmentMenuOpen(true)} onChange={(event) => { setEstablishmentSearch(event.target.value); setEstablishmentMenuOpen(true); setEstablishmentId('') }} placeholder="Rechercher un établissement…" autoComplete="off" aria-invalid={Boolean(errorOf('establishmentId'))} className={cn('h-12 w-full rounded-xl border-2 border-line bg-white px-4 text-sm font-semibold text-ink outline-none transition focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10', errorOf('establishmentId') && 'border-rose-400')} />
+              <input id="register-establishment" value={establishmentSearch} onFocus={() => { setEstablishmentMenuOpen(true); setEstablishmentSearch('') }} onChange={(event) => { setEstablishmentSearch(event.target.value); setEstablishmentMenuOpen(true); setEstablishmentId('') }} placeholder="Rechercher un établissement…" autoComplete="off" aria-invalid={Boolean(errorOf('establishmentId'))} className={cn('h-12 w-full rounded-xl border-2 border-line bg-white px-4 text-sm font-semibold text-ink outline-none transition focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10', errorOf('establishmentId') && 'border-rose-400')} />
               {establishmentMenuOpen && (
                 <div className="absolute z-30 mt-2 max-h-64 w-full overflow-y-auto rounded-2xl border border-line bg-white p-2 shadow-lift">
-                  {filteredEstablishments.length ? filteredEstablishments.map((item) => (
+                  {establishmentsLoading ? <p className="px-3 py-4 text-sm text-ink-muted">Chargement des établissements…</p> : filteredEstablishments.length ? filteredEstablishments.map((item) => (
                     <button key={item.id} type="button" onClick={() => { setEstablishmentId(item.id); setEstablishmentSearch(item.name + (item.acronym ? ' (' + item.acronym + ')' : '')); setEstablishmentMenuOpen(false) }} className={cn('flex w-full items-start justify-between gap-3 rounded-xl px-3 py-3 text-left transition hover:bg-brand-50', establishmentId === item.id && 'bg-brand-50')}>
                       <span className="min-w-0"><span className="block text-sm font-bold text-ink">{item.name}</span><span className="mt-0.5 block text-xs text-ink-muted">{item.city ?? 'Burkina Faso'} · {item.sector === 'PUBLIC' ? 'Public' : 'Privé'}</span></span>
                       {item.acronym && <span className="shrink-0 rounded-lg bg-canvas px-2 py-1 text-[10px] font-extrabold text-brand-800">{item.acronym}</span>}
                     </button>
-                  )) : <p className="px-3 py-4 text-sm text-ink-muted">Aucun établissement trouvé.</p>}
+                  )) : <p className="px-3 py-4 text-sm text-ink-muted">Aucun établissement trouvé. Vérifiez votre recherche.</p>}
                 </div>
               )}
               {errorOf('establishmentId') && <p className="mt-1.5 text-xs font-medium text-rose-600">{errorOf('establishmentId')}</p>}
