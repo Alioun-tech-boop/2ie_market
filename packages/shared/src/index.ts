@@ -5,7 +5,7 @@ export const TWO_IE_ESTABLISHMENT_ID = '2e1e0000-0000-4000-8000-000000000001' as
 export const SITES = ['KAMBOINSIN', 'OUAGA'] as const
 export const LISTING_VISIBILITIES = ['ESTABLISHMENT', 'ALL'] as const
 export const REGISTER_ROLES = ['CLIENT', 'MERCHANT'] as const
-export const DELIVERY_MODES = ['HAND_DELIVERY', 'MEETUP_POINT'] as const
+export const DELIVERY_MODES = ['HAND_DELIVERY', 'MEETUP_POINT', 'COURIER_DELIVERY'] as const
 export const LISTING_TYPES = ['PHYSICAL', 'SECOND_HAND', 'SERVICE'] as const
 export const LISTING_STATUSES = ['DRAFT', 'PUBLISHED', 'PAUSED', 'ARCHIVED'] as const
 export const CONDITIONS = ['NEW', 'LIKE_NEW', 'GOOD', 'FAIR'] as const
@@ -350,7 +350,7 @@ export const checkoutSchema = z
   })
   .strict('Champ non autorisé.')
   .superRefine((data, ctx) => {
-    if (data.deliveryMode === 'HAND_DELIVERY' && !data.deliveryCity?.trim()) {
+    if (data.deliveryMode === 'COURIER_DELIVERY' && !data.deliveryCity?.trim()) {
       ctx.addIssue({ code: 'custom', path: ['deliveryCity'], message: 'Indiquez la ville de livraison.' })
     }
     if (data.deliveryMode === 'MEETUP_POINT' && !data.meetingPointId) {
@@ -360,12 +360,15 @@ export const checkoutSchema = z
         message: 'Choisissez un point de rendez-vous.',
       })
     }
-    if (data.deliveryMode === 'HAND_DELIVERY' && data.meetingPointId) {
+    if (data.deliveryMode !== 'MEETUP_POINT' && data.meetingPointId) {
       ctx.addIssue({
         code: 'custom',
         path: ['meetingPointId'],
-        message: 'Aucun point de rendez-vous ne doit être choisi pour une remise en main propre.',
+        message: 'Aucun point de rendez-vous ne doit être choisi pour ce mode de remise.',
       })
+    }
+    if (data.deliveryMode === 'COURIER_DELIVERY' && !data.deliveryLocationDetail?.trim() && data.deliveryLocationType) {
+      ctx.addIssue({ code: 'custom', path: ['deliveryLocationDetail'], message: 'Indiquez le lieu précis pour le livreur.' })
     }
     if (data.deliveryLocationType && !data.deliveryLocationDetail?.trim()) {
       ctx.addIssue({ code: 'custom', path: ['deliveryLocationDetail'], message: 'Indiquez le lieu précis de réception.' })
