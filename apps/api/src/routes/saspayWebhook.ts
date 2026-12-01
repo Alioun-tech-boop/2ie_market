@@ -86,7 +86,7 @@ export async function saspayWebhookRoutes(app: FastifyInstance) {
         if (purpose === 'MERCHANT_SUBSCRIPTION') {
           const payment = await tx.merchantSubscriptionPayment.findUnique({
             where: { id: recordId },
-            include: { store: true },
+            include: { store: { include: { owner: { select: { status: true } } } } },
           })
           if (!payment || payment.status !== 'PENDING' || payment.amount !== receivedAmount) return
           if (succeeded) {
@@ -105,7 +105,7 @@ export async function saspayWebhookRoutes(app: FastifyInstance) {
             })
             await tx.store.update({
               where: { id: payment.storeId },
-              data: { subscriptionExpiresAt: next, lastSubscriptionReminderAt: null, isActive: true },
+              data: { subscriptionExpiresAt: next, lastSubscriptionReminderAt: null, isActive: payment.store.owner.status === 'ACTIVE' },
             })
           } else {
             await tx.merchantSubscriptionPayment.update({
