@@ -99,6 +99,8 @@ export interface StoreSummary {
   name: string
   slug: string
   logoUrl: string | null
+  /** Visuel de couverture de boutique, si fourni par l'API. */
+  coverUrl?: string | null
   site: Site | null
   establishment?: Pick<Establishment, 'id' | 'name' | 'acronym'> | null
 }
