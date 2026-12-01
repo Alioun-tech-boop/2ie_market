@@ -111,7 +111,7 @@ export default function ListingPage() {
     if (!reviewComment.trim()) { showToast({ tone: 'info', title: 'Commentaire requis', description: 'Ajoutez un commentaire pour accompagner votre note.' }); return }
     setReviewSubmitting(true)
     try {
-      const result = await marketApi.submitListingReview(id, { rating: reviewRating, comment: reviewComment.trim() })
+      await marketApi.submitListingReview(id, { rating: reviewRating, comment: reviewComment.trim() })
       const refreshed = await marketApi.listingReviews(id)
       setReviews(refreshed.reviews)
       setReviewCount(refreshed.count)
