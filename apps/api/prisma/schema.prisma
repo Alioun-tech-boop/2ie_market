@@ -599,6 +599,7 @@ model OrderGroup {
   snapshotLocationRef   String        @map("snapshot_location_ref") @db.VarChar(32)
   snapshotDeliveryLocationType   String? @map("snapshot_delivery_location_type") @db.VarChar(20)
   snapshotDeliveryLocationDetail String? @map("snapshot_delivery_location_detail") @db.VarChar(500)
+  snapshotDeliveryCity String? @map("snapshot_delivery_city") @db.VarChar(100)
   orders                Order[]
   createdAt             DateTime      @default(now()) @map("created_at")
   updatedAt             DateTime      @updatedAt @map("updated_at")
