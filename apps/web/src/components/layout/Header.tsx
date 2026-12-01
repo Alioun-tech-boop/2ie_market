@@ -129,7 +129,7 @@ export function Header() {
                     <p className="truncate text-sm font-bold text-ink">{user.firstName} {user.lastName}</p>
                     <p className="truncate text-xs text-ink-muted">{user.email}</p>
                     <p className="mt-1 text-[10px] font-bold uppercase tracking-wide text-brand-600">
-                      {user.role === 'ADMIN' ? 'Administrateur' : user.role === 'MERCHANT' ? 'Commerçant' : 'Client'}
+                      {user.role === 'ADMIN' ? 'Administrateur' : user.role === 'MERCHANT' ? 'Vendeur + client' : 'Client'}
                     </p>
                   </div>
                   <button
