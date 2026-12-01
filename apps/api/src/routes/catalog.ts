@@ -135,9 +135,7 @@ export async function catalogRoutes(app: FastifyInstance) {
         storeId: store.id,
         status: 'PUBLISHED',
         AND: [
-          establishmentId
-            ? { OR: [{ visibility: 'ALL' }, { visibility: 'ESTABLISHMENT', store: { establishmentId } }] }
-            : { visibility: 'ALL' },
+          ...(establishmentId ? [{ store: { establishmentId } }] : []),
           ...(q ? [{ title: { contains: q, mode: 'insensitive' as const } }] : []),
         ],
         ...(type ? { type } : {}),
@@ -161,9 +159,7 @@ export async function catalogRoutes(app: FastifyInstance) {
     const where: Prisma.ListingWhereInput = {
       status: 'PUBLISHED',
       AND: [
-        establishmentId
-          ? { OR: [{ visibility: 'ALL' }, { visibility: 'ESTABLISHMENT', store: { establishmentId } }] }
-          : { visibility: 'ALL' },
+        ...(establishmentId ? [{ store: { establishmentId } }] : []),
         ...(q ? [{
           OR: [
             { title: { contains: q, mode: 'insensitive' as const } },
@@ -231,9 +227,7 @@ export async function catalogRoutes(app: FastifyInstance) {
       where: {
         id,
         status: 'PUBLISHED',
-        AND: [query.establishmentId
-          ? { OR: [{ visibility: 'ALL' }, { visibility: 'ESTABLISHMENT', store: { establishmentId: query.establishmentId } }] }
-          : { visibility: 'ALL' }],
+        AND: query.establishmentId ? [{ store: { establishmentId: query.establishmentId } }] : [],
         store: { isActive: true, approvalStatus: 'APPROVED', owner: { is: { status: 'ACTIVE' } } },
       },
       select: { id: true },
