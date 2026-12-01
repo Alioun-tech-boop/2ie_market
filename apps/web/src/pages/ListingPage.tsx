@@ -67,8 +67,6 @@ export default function ListingPage() {
       setReviews(result.reviews)
       setReviewCount(result.count)
       setReviewAverage(result.average)
-      const ownReview = result.reviews.find((review) => review.author.firstName === '')
-      if (ownReview) { setReviewRating(ownReview.rating); setReviewComment(ownReview.comment ?? '') }
     }).catch(() => undefined)
     return () => { active = false }
   }, [id])
@@ -114,12 +112,11 @@ export default function ListingPage() {
     setReviewSubmitting(true)
     try {
       const result = await marketApi.submitListingReview(id, { rating: reviewRating, comment: reviewComment.trim() })
-      setReviews((current) => [result.review, ...current.filter((item) => item.author.firstName !== result.review.author.firstName || item.author.lastName !== result.review.author.lastName)])
-      const nextCount = Math.max(reviewCount, reviews.length) + (reviews.some((item) => item.author.firstName === result.review.author.firstName && item.author.lastName === result.review.author.lastName) ? 0 : 1)
-      setReviewCount(nextCount)
-      const ratings = [...reviews.filter((item) => item.author.firstName !== result.review.author.firstName || item.author.lastName !== result.review.author.lastName).map((item) => item.rating), result.review.rating]
-      setReviewAverage(Math.round((ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length) * 10) / 10)
-      setReviewComment(result.review.comment ?? '')
+      const refreshed = await marketApi.listingReviews(id)
+      setReviews(refreshed.reviews)
+      setReviewCount(refreshed.count)
+      setReviewAverage(refreshed.average)
+      setReviewComment('')
       showToast({ tone: 'success', title: 'Avis publié', description: 'Merci pour votre retour.' })
     } catch (error) {
       showToast({ tone: 'info', title: 'Publication impossible', description: error instanceof ApiError ? error.message : 'Réessayez dans un instant.' })
