@@ -2,10 +2,10 @@
 
 ## Fonctionnement
 1. Au checkout, le client choisit le mode « Livraison par livreur » et renseigne la ville ainsi que le lieu précis de réception. Pour le parcours 2iE, la ville est déduite du site choisi (Kamboinsin ou Ouagadougou) ; les modes existants « Remise en main propre » et « Point de rendez-vous » restent inchangés.
-2. Lorsqu'un vendeur confirme sa sous-commande, l'espace vendeur ouvre la liste des livreurs couvrant cette ville.
+2. Une commande choisissant ce mode est créée en attente de confirmation par le vendeur. Lorsqu'il la confirme, l'espace vendeur ouvre la liste des livreurs couvrant cette ville.
 3. La liste affiche les jours et heures de service. Les livreurs hors service sont consultables mais ne peuvent pas être sélectionnés.
 4. Le vendeur sélectionne un livreur ; Studify enregistre l'affectation et prépare une conversation WhatsApp avec les références de commande, la boutique, le contact vendeur, le client, son numéro, la ville, le lieu de réception et les articles.
-5. Le vendeur ouvre WhatsApp et envoie le message manuellement. WhatsApp exige cette action explicite ; Studify ne peut pas envoyer un message à la place de l'utilisateur via un simple lien wa.me.
+5. Le client est informé au checkout que son nom, son téléphone et son lieu de réception seront transmis au livreur sélectionné. Le vendeur ouvre WhatsApp et envoie le message manuellement. WhatsApp exige cette action explicite ; Studify ne peut pas envoyer un message à la place de l'utilisateur via un simple lien wa.me.
 6. Le tarif de livraison est convenu directement dans la conversation. Il n'est pas affiché, calculé, facturé ou encaissé par Studify.
 
 ## Administration
