@@ -59,6 +59,9 @@ export default function HomePage() {
   useEffect(() => {
     let active = true
     setLoading(true)
+    setPopular([])
+    setRecent([])
+    setServices([])
     const cacheKey = `studify-home-v2:${establishmentId || 'ALL'}`
     let cachedSnapshot: {
       categories?: PublicCategory[]; popular?: Listing[]; recent?: Listing[]; services?: Listing[]
