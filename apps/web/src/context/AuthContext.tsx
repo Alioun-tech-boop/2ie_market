@@ -58,7 +58,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     const fallback: ActiveSpace = user.role === 'MERCHANT' ? 'MERCHANT' : 'CLIENT'
     const saved = window.localStorage.getItem(`studify-active-space:${user.id}`)
-    setActiveSpace(saved === 'CLIENT' || saved === 'MERCHANT' ? saved : fallback)
+    const next = saved === 'CLIENT' || saved === 'MERCHANT' ? saved : fallback
+    setActiveSpace(next)
+    window.localStorage.setItem('studify-active-space', next)
   }, [user?.id, user?.role])
 
   const switchSpace = useCallback((space: ActiveSpace) => {
@@ -66,6 +68,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (space === 'MERCHANT' && (user.role !== 'MERCHANT' || user.store?.approvalStatus !== 'APPROVED')) return
     setActiveSpace(space)
     window.localStorage.setItem(`studify-active-space:${user.id}`, space)
+    window.localStorage.setItem('studify-active-space', space)
   }, [user])
 
   useEffect(() => {
@@ -112,6 +115,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(null)
       setStatus('guest')
       setActiveSpace('CLIENT')
+      window.localStorage.setItem('studify-active-space', 'CLIENT')
     }
   }, [])
 
