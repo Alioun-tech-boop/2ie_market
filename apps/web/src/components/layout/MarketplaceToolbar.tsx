@@ -29,7 +29,14 @@ export function MarketplaceToolbar({ value, onChange, onSubmit }: Props) {
 
   function chooseSchool(id: string) {
     setSelected(id)
-    if (typeof window !== 'undefined') window.localStorage.setItem('studify-establishment-id', id)
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem('studify-establishment-id', id)
+      if (window.location.pathname === '/') {
+        window.dispatchEvent(new CustomEvent('studify-establishment-change', { detail: id }))
+        setPanel(null); setSchoolQuery('')
+        return
+      }
+    }
     setPanel(null); setSchoolQuery('')
     const nextSearch: SearchState = {
       ...defaultSearchState,
