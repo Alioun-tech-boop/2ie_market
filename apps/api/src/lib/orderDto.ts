@@ -54,6 +54,7 @@ export interface ClientSnapshotDto {
   locationRef: string
   deliveryLocationType: 'SCHOOL' | 'ADDRESS' | null
   deliveryLocationDetail: string | null
+  deliveryCity: string | null
 }
 
 export interface OrderDto {
@@ -138,6 +139,7 @@ function clientFromOrder(order: OrderRecord): ClientSnapshotDto {
     locationRef: order.snapshotLocationRef,
     deliveryLocationType: (order.orderGroup?.snapshotDeliveryLocationType as 'SCHOOL' | 'ADDRESS' | null) ?? null,
     deliveryLocationDetail: order.orderGroup?.snapshotDeliveryLocationDetail ?? null,
+    deliveryCity: order.orderGroup?.snapshotDeliveryCity ?? null,
   }
 }
 
@@ -187,6 +189,7 @@ export function toOrderGroupDto(group: OrderGroupRecord): OrderGroupDto {
     locationRef: group.snapshotLocationRef,
     deliveryLocationType: (group.snapshotDeliveryLocationType as 'SCHOOL' | 'ADDRESS' | null) ?? null,
     deliveryLocationDetail: group.snapshotDeliveryLocationDetail ?? null,
+    deliveryCity: group.snapshotDeliveryCity ?? null,
   }
 
   return {
