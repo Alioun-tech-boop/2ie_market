@@ -188,7 +188,7 @@ const clientDashboardRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/espace-client',
   component: () => (
-    <RequireAuth roles={ALL_ROLES}>
+    <RequireAuth roles={ALL_ROLES} space="CLIENT">
       <OrdersPage />
     </RequireAuth>
   ),
