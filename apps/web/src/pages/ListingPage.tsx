@@ -20,7 +20,7 @@ import { marketApi, type Listing } from '../lib/market'
 
 export default function ListingPage() {
   const { id } = useParams({ from: '/annonce/$id' })
-  const { status } = useAuth()
+  const { status, activeSpace, switchSpace } = useAuth()
   const { addItem } = useCart()
   const { showToast } = useToast()
   const navigate = useNavigate()
@@ -77,6 +77,7 @@ export default function ListingPage() {
   const totalPrice = listing.priceCents * Math.min(quantity, maxQuantity)
 
   async function handleAdd() {
+    if (activeSpace !== 'CLIENT') { showToast({ tone: 'info', title: 'Espace vendeur', description: 'Passez à votre espace client pour commander.' }); return }
     if (status !== 'authenticated') { void navigate({ to: '/connexion' }); return }
     if (!available || adding) return
     setAdding(true)
@@ -138,7 +139,7 @@ export default function ListingPage() {
 
         <section className="listing-info-panel">
           <div className="listing-info-content">
-            {available && <div className="listing-quantity-row">
+            {available && activeSpace === 'CLIENT' && <div className="listing-quantity-row">
               <div><span className="block text-base font-black text-black">{quantity} article(s)</span></div>
               <div className="listing-quantity-control">
                 <button type="button" aria-label="Diminuer la quantité" disabled={quantity <= 1 || adding} onClick={() => setQuantity((value) => Math.max(1, value - 1))}><Minus /></button>
@@ -190,8 +191,8 @@ export default function ListingPage() {
             </section>
 
             <div className="listing-desktop-action">
-              <Button fullWidth size="lg" variant="primary" disabled={!available} loading={adding} onClick={() => void handleAdd()} iconLeft={<ShoppingCart className="h-4 w-4" />}>
-                {available ? 'Ajouter au panier' : 'Indisponible'}
+              <Button fullWidth size="lg" variant="primary" disabled={!available || adding} loading={adding} onClick={() => activeSpace === 'CLIENT' ? void handleAdd() : switchSpace('CLIENT')} iconLeft={<ShoppingCart className="h-4 w-4" />}>
+                {!available ? 'Indisponible' : activeSpace === 'CLIENT' ? 'Ajouter au panier' : 'Passer à l’espace client'}
               </Button>
               <p className="mt-3 text-center text-[11px] leading-relaxed text-neutral-500">La commande et la remise s’organisent directement avec le commerçant. Aucun paiement en ligne.</p>
             </div>
@@ -202,8 +203,8 @@ export default function ListingPage() {
 
       <div className="listing-mobile-buybar">
         <div className="min-w-0"><strong>{formatPrice(totalPrice)}</strong></div>
-        <Button variant="primary" size="lg" disabled={!available} loading={adding} onClick={() => void handleAdd()} iconLeft={<ShoppingCart className="h-4 w-4" />}>
-          {available ? 'Commander' : 'Indisponible'}
+        <Button variant="primary" size="lg" disabled={!available || adding} loading={adding} onClick={() => activeSpace === 'CLIENT' ? void handleAdd() : switchSpace('CLIENT')} iconLeft={<ShoppingCart className="h-4 w-4" />}>
+          {!available ? 'Indisponible' : activeSpace === 'CLIENT' ? 'Commander' : 'Espace client'}
         </Button>
       </div>
     </main>
