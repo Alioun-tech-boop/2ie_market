@@ -159,6 +159,7 @@ async function seedDemoMarketplace() {
 
     let store = await prisma.store.findUnique({ where: { slug: demo.slug } })
     if (!store) {
+      if (!user.locationId) throw new Error(`Emplacement manquant pour ${demo.slug}`)
       const location = await prisma.location.findUnique({ where: { id: user.locationId } })
       if (!location) throw new Error(`Emplacement manquant pour ${demo.slug}`)
       store = await prisma.store.create({
