@@ -16,7 +16,7 @@ export default function EventDetailPage() {
   const [issued,setIssued]=useState<Array<{reference:string;qrPayload:string}>|null>(null)
   const [isRepresentative,setIsRepresentative]=useState(false)
   const [stock,setStock]=useState<TicketStock|null>(null)
-  const [lotCount,setLotCount]=useState('1')
+  const [lotCount,setLotCount]=useState('2')
   const [buyingLots,setBuyingLots]=useState(false)
 
   async function loadStock() {
@@ -53,7 +53,7 @@ export default function EventDetailPage() {
 
   async function purchaseLots(){
     const count=Number(lotCount)
-    if(!Number.isInteger(count)||count<1||count>500){setError('Choisissez entre 1 et 500 lots.');return}
+    if(!Number.isInteger(count)||count<2||count>500){setError('Choisissez entre 1 et 500 lots.');return}
     setBuyingLots(true);setError('')
     try{
       const result=await eventsApi.purchaseLots(id,count)
@@ -78,14 +78,14 @@ export default function EventDetailPage() {
 
     {isRepresentative&&<Card className="space-y-4 border-brand-100 p-5 sm:p-7">
       <div className="flex items-center gap-2"><Wallet className="h-5 w-5 text-brand-700"/><h2 className="text-xl font-black text-ink">Stock de tickets du représentant</h2></div>
-      <p className="text-sm text-ink-muted">Vous devez acheter les lots avant de pouvoir vendre des billets payants. Chaque lot contient 200 tickets et coûte 100 FCFA. Vous fixez librement le prix de revente lors de la création de la catégorie.</p>
+      <p className="text-sm text-ink-muted">Vous devez acheter les lots avant de pouvoir vendre des billets payants. Chaque lot contient 200 tickets et coûte 100 FCFA. SasPay exige un paiement minimum de 200 FCFA : l’achat minimum est donc de 2 lots (400 tickets). Vous fixez librement le prix de revente lors de la création de la catégorie.</p>
       <div className="grid grid-cols-3 gap-2">
         <div className="rounded-xl bg-brand-50 p-3"><p className="text-[10px] font-bold text-ink-muted">Achetés</p><p className="mt-1 text-xl font-black text-ink">{stock?.totals.purchased??0}</p></div>
         <div className="rounded-xl bg-emerald-50 p-3"><p className="text-[10px] font-bold text-ink-muted">Disponibles</p><p className="mt-1 text-xl font-black text-emerald-700">{stock?.totals.available??0}</p></div>
         <div className="rounded-xl bg-slate-100 p-3"><p className="text-[10px] font-bold text-ink-muted">Vendus</p><p className="mt-1 text-xl font-black text-ink">{stock?.totals.sold??0}</p></div>
       </div>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-        <label className="grid flex-1 gap-1 text-sm font-bold text-ink">Nombre de lots<input type="number" min="1" max="500" value={lotCount} onChange={e=>setLotCount(e.target.value)} className="h-11 rounded-xl border border-line px-3 font-semibold"/></label>
+        <label className="grid flex-1 gap-1 text-sm font-bold text-ink">Nombre de lots<input type="number" min="2" max="500" value={lotCount} onChange={e=>setLotCount(e.target.value)} className="h-11 rounded-xl border border-line px-3 font-semibold"/></label>
         <div className="text-sm font-bold text-ink">{Math.max(0,Number(lotCount)||0)*200} tickets · {Math.max(0,Number(lotCount)||0)*100} FCFA</div>
         <Button loading={buyingLots} onClick={()=>void purchaseLots()}>Acheter les lots</Button>
       </div>
