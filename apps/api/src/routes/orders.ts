@@ -191,6 +191,7 @@ export async function orderRoutes(app: FastifyInstance) {
           snapshotFloor: input.floor,
           snapshotLocationRef: locationRef,
           snapshotDeliveryLocationType: isTwoIE ? null : input.deliveryLocationType ?? null,
+          snapshotDeliveryCity: input.deliveryMode === 'HAND_DELIVERY' ? (isTwoIE ? (input.site === 'KAMBOINSIN' ? 'Kamboinsin' : 'Ouagadougou') : input.deliveryCity?.trim() ?? clientAccount?.establishment?.city ?? null) : null,
           snapshotDeliveryLocationDetail: isTwoIE ? null : input.deliveryLocationType === 'SCHOOL'
             ? [clientAccount?.establishment?.name, input.deliveryLocationDetail?.trim()].filter(Boolean).join(' — ')
             : input.deliveryLocationDetail?.trim() ?? null,
