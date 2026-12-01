@@ -339,7 +339,7 @@ export default function SearchPage() {
               <fieldset>
                 <legend className="mb-2.5 text-xs font-extrabold uppercase tracking-wider text-ink-muted">Promotions</legend>
                 <button type="button" aria-pressed={promoOnly} onClick={() => setFilter('promoOnly', !promoOnly)}
-                  className={optionClasses(promoOnly)}>
+                  className={optionClasses(Boolean(promoOnly))}>
                   Voir uniquement les promos
                 </button>
               </fieldset>
