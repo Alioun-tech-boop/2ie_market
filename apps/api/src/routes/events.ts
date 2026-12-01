@@ -215,15 +215,23 @@ export async function eventRoutes(app: FastifyInstance) {
       where: { id: request.user!.id },
       select: { firstName: true, lastName: true, email: true, phoneE164: true },
     })
-    const checkout = await createSasPayCheckout({
-      amount: lot.lot.purchaseAmount,
-      description: `Studify — ${lot.lot.totalTickets} tickets pour ${event.title}`,
-      customerName: `${buyer.firstName} ${buyer.lastName}`,
-      customerEmail: buyer.email,
-      customerPhone: buyer.phoneE164,
-      returnUrl: `${config.frontendUrl}/evenements/${eventId}?payment=ticket-lots`,
-      metadata: { purpose: 'EVENT_TICKET_LOT', record_id: lot.lot.id },
-    })
+    let checkout: Awaited<ReturnType<typeof createSasPayCheckout>>
+    try {
+      checkout = await createSasPayCheckout({
+        amount: lot.lot.purchaseAmount,
+        description: `Studify — ${lot.lot.totalTickets} tickets pour ${event.title}`,
+        customerName: `${buyer.firstName} ${buyer.lastName}`,
+        customerEmail: buyer.email,
+        customerPhone: buyer.phoneE164,
+        returnUrl: `${config.frontendUrl}/evenements/${eventId}?payment=ticket-lots`,
+        metadata: { purpose: 'EVENT_TICKET_LOT', record_id: lot.lot.id },
+      })
+    } catch (error) {
+      if (!(error instanceof HttpError && error.code === 'SASPAY_CHECKOUT_UNCERTAIN')) {
+        await prisma.eventTicketLot.updateMany({ where: { id: lot.lot.id, status: 'INITIATING' }, data: { status: 'FAILED' } })
+      }
+      throw error
+    }
     const persisted = await prisma.eventTicketLot.updateMany({
       where: { id: lot.lot.id, status: 'INITIATING' },
       data: { status: 'PENDING', saspaySessionId: checkout.sessionId, checkoutUrl: checkout.checkoutUrl },
