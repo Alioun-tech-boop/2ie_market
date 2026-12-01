@@ -214,7 +214,7 @@ export default function DashboardPage() {
         description: `${order.orderNumber} : ${orderStatusLabels[next]}`,
       })
       await load()
-      if (next === 'CONFIRMED' && order.deliveryMode === 'HAND_DELIVERY') await showCouriers(order)
+      if (next === 'CONFIRMED' && order.deliveryMode === 'COURIER_DELIVERY') await showCouriers(order)
     } catch {
       showToast({ tone: 'info', title: 'Action impossible', description: 'Réessayez.' })
     } finally {
@@ -758,7 +758,7 @@ export default function DashboardPage() {
                 </div>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {store.deliveryModes.map((mode) => (
-                    <Badge key={mode} tone="neutral">{mode === 'HAND_DELIVERY' ? 'Remise en main propre' : 'Point de rendez-vous'}</Badge>
+                    <Badge key={mode} tone="neutral">{mode === 'HAND_DELIVERY' ? 'Remise en main propre' : mode === 'COURIER_DELIVERY' ? 'Livraison par livreur' : 'Point de rendez-vous'}</Badge>
                   ))}
                 </div>
               </div>
