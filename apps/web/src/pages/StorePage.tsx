@@ -201,7 +201,7 @@ export default function StorePage() {
             <EmptyState title="Aucune annonce pour le moment" description={query ? 'Aucun résultat pour cette recherche dans cette boutique.' : 'Le commerçant n’a pas encore publié d’annonce dans cette catégorie.'} />
           </div>
         ) : (
-          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-4" style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
             {visibleListings.map((listing) => <ListingCard key={listing.id} listing={listing} />)}
           </div>
         )}
