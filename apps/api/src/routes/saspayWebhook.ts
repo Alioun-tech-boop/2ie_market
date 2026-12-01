@@ -88,7 +88,7 @@ export async function saspayWebhookRoutes(app: FastifyInstance) {
             where: { id: recordId },
             include: { store: true },
           })
-          if (!payment || payment.status !== 'PENDING' || payment.amount !== receivedAmount || payment.saspaySessionId === null) return
+          if (!payment || payment.status !== 'PENDING' || payment.amount !== receivedAmount) return
           if (succeeded) {
             const now = new Date()
             const base = payment.store.subscriptionExpiresAt && payment.store.subscriptionExpiresAt > now
@@ -118,7 +118,7 @@ export async function saspayWebhookRoutes(app: FastifyInstance) {
 
         if (purpose === 'EVENT_TICKET_LOT') {
           const lot = await tx.eventTicketLot.findUnique({ where: { id: recordId } })
-          if (!lot || lot.status !== 'PENDING' || lot.purchaseAmount !== receivedAmount || !lot.saspaySessionId) return
+          if (!lot || lot.status !== 'PENDING' || lot.purchaseAmount !== receivedAmount) return
           await tx.eventTicketLot.update({
             where: { id: lot.id },
             data: succeeded
@@ -132,7 +132,7 @@ export async function saspayWebhookRoutes(app: FastifyInstance) {
           where: { id: recordId },
           include: { lotAllocations: true },
         })
-        if (!booking || booking.paymentStatus !== 'PENDING' || booking.totalCents !== receivedAmount || !booking.saspaySessionId) return
+        if (!booking || booking.paymentStatus !== 'PENDING' || booking.totalCents !== receivedAmount) return
         if (succeeded) {
           const tokens = Array.from({ length: booking.quantity }, ticketReference)
           await tx.eventBooking.update({
