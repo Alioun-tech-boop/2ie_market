@@ -19,7 +19,7 @@ function currentTab(pathname: string) {
   if (pathname.startsWith('/favoris')) return 'favorites'
   if (pathname.startsWith('/panier') || pathname.startsWith('/commande/nouvelle')) return 'cart'
   if (pathname.startsWith('/commandes') || pathname.startsWith('/commande/') || pathname.startsWith('/espace-client')) return 'orders'
-  if (pathname.startsWith('/tableau-de-bord')) return 'orders'
+  if (pathname.startsWith('/tableau-de-bord') || pathname.startsWith('/espace-client')) return 'orders'
   if (pathname.startsWith('/profil') || pathname.startsWith('/connexion') || pathname.startsWith('/inscription')) return 'profile'
   return null
 }
