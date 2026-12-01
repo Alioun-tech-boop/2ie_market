@@ -303,11 +303,11 @@ export default function DashboardPage() {
     date.setDate(today.getDate() - (6 - index))
     return date
   })
-  const dailyOrders = recentDays.map((date) => {
+  const dailyOrders = analyticsOrders.length === 0 ? [] : recentDays.map((date) => {
     const key = date.toLocaleDateString('fr-CA')
     return { label: date.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' }), value: analyticsOrders.filter((order) => new Date(order.createdAt).toLocaleDateString('fr-CA') === key).length }
   })
-  const dailyOrderValues = recentDays.map((date) => {
+  const dailyOrderValues = analyticsOrders.length === 0 ? [] : recentDays.map((date) => {
     const key = date.toLocaleDateString('fr-CA')
     const total = analyticsOrders.filter((order) => new Date(order.createdAt).toLocaleDateString('fr-CA') === key).reduce((sum, order) => sum + order.totalCents, 0)
     return { label: date.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' }), value: Math.round(total / 100) }
