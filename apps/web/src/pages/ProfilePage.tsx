@@ -161,7 +161,7 @@ export default function ProfilePage() {
               <p className="truncate text-sm text-ink-muted">{user.email}</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 <Badge tone="brand" dot>
-                  {user.role === 'ADMIN' ? 'Administrateur' : user.role === 'MERCHANT' ? 'Commerçant' : 'Client'}
+                  {user.role === 'ADMIN' ? 'Administrateur' : user.role === 'MERCHANT' ? 'Vendeur · Client' : 'Client'}
                 </Badge>
                 <Badge tone={user.status === 'ACTIVE' ? 'success' : 'muted'}>
                   {user.status === 'ACTIVE' ? 'Compte actif' : 'Compte suspendu'}
