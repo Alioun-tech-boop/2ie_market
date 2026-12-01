@@ -17,7 +17,7 @@ export async function authenticate(request: FastifyRequest) {
   // Le rôle est toujours relu depuis la base : un token ne peut pas élever les privilèges.
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    include: { location: true, store: { include: { location: true } } },
+    include: { location: true, establishment: true, store: { include: { location: true, establishment: true } } },
   })
   if (!user) throw new HttpError(401, 'UNAUTHENTICATED', 'Compte introuvable.')
   if (user.status !== 'ACTIVE') {
