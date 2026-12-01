@@ -7,11 +7,13 @@ import type { Role } from '../../lib/auth'
 export function RequireAuth({
   roles,
   children,
+  space,
 }: {
   roles?: Role[]
+  space?: 'CLIENT' | 'MERCHANT'
   children: ReactNode
 }) {
-  const { status, user } = useAuth()
+  const { status, user, activeSpace } = useAuth()
   const navigate = useNavigate()
 
   // L'approbation du magasin ne concerne que les espaces réservés aux commerçants.
@@ -29,8 +31,10 @@ export function RequireAuth({
       user.store?.approvalStatus !== 'APPROVED'
     ) {
       void navigate({ to: '/profil' })
+    } else if (status === 'authenticated' && user && space && activeSpace !== space) {
+      void navigate({ to: space === 'CLIENT' ? '/espace-client' : '/tableau-de-bord' })
     }
-  }, [status, user, roles, merchantOnly, navigate])
+  }, [status, user, roles, merchantOnly, space, activeSpace, navigate])
 
   if (status === 'loading') {
     return (
@@ -42,5 +46,6 @@ export function RequireAuth({
   if (!user) return null
   if (roles && !roles.includes(user.role)) return null
   if (merchantOnly && user.store?.approvalStatus !== 'APPROVED') return null
+  if (space && activeSpace !== space) return null
   return <>{children}</>
 }
