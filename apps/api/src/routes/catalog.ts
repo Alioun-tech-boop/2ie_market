@@ -273,6 +273,69 @@ export async function catalogRoutes(app: FastifyInstance) {
     return { listing: toPublicListing(listing) }
   })
 
+  app.get('/listings/:id/reviews', async (request) => {
+    const { id } = idParam.parse(request.params)
+    const listing = await prisma.listing.findFirst({
+      where: { id, status: 'PUBLISHED', store: { isActive: true, approvalStatus: 'APPROVED', owner: { is: { status: 'ACTIVE' } } } },
+      select: { id: true },
+    })
+    if (!listing) throw new HttpError(404, 'LISTING_NOT_FOUND', 'Annonce introuvable.')
+    const settings = await getPlatformSettings()
+    if (!settings.reviewsEnabled) return { enabled: false, count: 0, average: null, reviews: [] }
+    const [aggregate, reviews] = await Promise.all([
+      prisma.listingReview.aggregate({ where: { listingId: id }, _avg: { rating: true }, _count: true }),
+      prisma.listingReview.findMany({
+        where: { listingId: id },
+        include: { author: { select: { firstName: true, lastName: true, profilePhotoUrl: true } } },
+        orderBy: { createdAt: 'desc' },
+        take: 50,
+      }),
+    ])
+    return {
+      enabled: true,
+      count: aggregate._count,
+      average: aggregate._avg.rating === null ? null : Math.round(aggregate._avg.rating * 10) / 10,
+      reviews: reviews.map((review) => ({
+        id: review.id,
+        rating: review.rating,
+        comment: review.comment,
+        createdAt: review.createdAt.toISOString(),
+        author: { firstName: review.author.firstName, lastName: review.author.lastName, profilePhotoUrl: review.author.profilePhotoUrl },
+      })),
+    }
+  })
+
+  app.post('/listings/:id/reviews', { preHandler: [authenticate] }, async (request, reply) => {
+    const { id } = idParam.parse(request.params)
+    const payload = reviewSchema.parse(request.body)
+    const listing = await prisma.listing.findFirst({
+      where: { id, status: 'PUBLISHED', store: { isActive: true, approvalStatus: 'APPROVED', owner: { is: { status: 'ACTIVE' } } } },
+      select: { id: true, store: { select: { ownerId: true } } },
+    })
+    if (!listing) throw new HttpError(404, 'LISTING_NOT_FOUND', 'Annonce introuvable.')
+    if (listing.store.ownerId === request.user!.id) {
+      throw new HttpError(403, 'OWN_LISTING_REVIEW', 'Vous ne pouvez pas noter votre propre annonce.')
+    }
+    const settings = await getPlatformSettings()
+    if (!settings.reviewsEnabled) throw new HttpError(403, 'REVIEWS_DISABLED', 'Les avis sont temporairement désactivés.')
+    const review = await prisma.listingReview.upsert({
+      where: { listingId_authorId: { listingId: id, authorId: request.user!.id } },
+      create: { listingId: id, authorId: request.user!.id, rating: payload.rating, comment: payload.comment?.trim() || null },
+      update: { rating: payload.rating, comment: payload.comment?.trim() || null },
+      include: { author: { select: { firstName: true, lastName: true, profilePhotoUrl: true } } },
+    })
+    reply.code(201)
+    return {
+      review: {
+        id: review.id,
+        rating: review.rating,
+        comment: review.comment,
+        createdAt: review.createdAt.toISOString(),
+        author: { firstName: review.author.firstName, lastName: review.author.lastName, profilePhotoUrl: review.author.profilePhotoUrl },
+      },
+    }
+  })
+
   app.post('/listings/:id/reports', { preHandler: [authenticate] }, async (request, reply) => {
     const { id } = idParam.parse(request.params)
     const payload = reportSchema.parse(request.body)
