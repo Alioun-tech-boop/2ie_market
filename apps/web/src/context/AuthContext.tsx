@@ -16,10 +16,13 @@ import {
 } from '../lib/auth'
 
 type AuthStatus = 'loading' | 'authenticated' | 'guest'
+export type ActiveSpace = 'CLIENT' | 'MERCHANT'
 
 interface AuthContextValue {
   user: SelfUser | null
   status: AuthStatus
+  activeSpace: ActiveSpace
+  switchSpace: (space: ActiveSpace) => void
   login: (payload: LoginPayload) => Promise<SelfUser>
   register: (payload: RegisterPayload) => Promise<SelfUser>
   logout: () => Promise<void>
@@ -36,6 +39,7 @@ const AuthContext = createContext<AuthContextValue | null>(null)
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<SelfUser | null>(null)
   const [status, setStatus] = useState<AuthStatus>('loading')
+  const [activeSpace, setActiveSpace] = useState<ActiveSpace>('CLIENT')
 
   const apply = useCallback((next: SelfUser) => {
     setUser(next)
@@ -46,6 +50,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { user: next } = await authApi.refresh()
     apply(next)
   }, [apply])
+
+  useEffect(() => {
+    if (!user) {
+      setActiveSpace('CLIENT')
+      return
+    }
+    const fallback: ActiveSpace = user.role === 'MERCHANT' ? 'MERCHANT' : 'CLIENT'
+    const saved = window.localStorage.getItem(`studify-active-space:${user.id}`)
+    setActiveSpace(saved === 'CLIENT' || saved === 'MERCHANT' ? saved : fallback)
+  }, [user?.id, user?.role])
+
+  const switchSpace = useCallback((space: ActiveSpace) => {
+    if (!user) return
+    if (space === 'MERCHANT' && (user.role !== 'MERCHANT' || user.store?.approvalStatus !== 'APPROVED')) return
+    setActiveSpace(space)
+    window.localStorage.setItem(`studify-active-space:${user.id}`, space)
+  }, [user])
 
   useEffect(() => {
     let active = true
@@ -90,6 +111,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       setUser(null)
       setStatus('guest')
+      setActiveSpace('CLIENT')
     }
   }, [])
 
@@ -135,6 +157,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       user,
       status,
+      activeSpace,
+      switchSpace,
       login,
       register,
       logout,
@@ -145,7 +169,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       uploadPhoto,
       hasRole,
     }),
-    [user, status, login, register, logout, refresh, updateProfile, updateLocation, updateStore, uploadPhoto, hasRole],
+    [user, status, activeSpace, switchSpace, login, register, logout, refresh, updateProfile, updateLocation, updateStore, uploadPhoto, hasRole],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
