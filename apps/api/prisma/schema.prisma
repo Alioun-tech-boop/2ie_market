@@ -7,6 +7,13 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum SecurityEventStatus {
+  OPEN
+  REVIEWED
+  FALSE_POSITIVE
+  BLOCKED
+}
+
 enum Role {
   CLIENT
   MERCHANT
@@ -754,6 +761,31 @@ model AuditLog {
   @@index([actorId])
   @@index([createdAt])
   @@map("audit_logs")
+}
+
+
+model SecurityEvent {
+  id             String              @id @default(uuid()) @db.Uuid
+  actorId        String?             @map("actor_id") @db.Uuid
+  actor          User?               @relation("SecurityEventActor", fields: [actorId], references: [id], onDelete: SetNull)
+  eventType      String              @map("event_type") @db.VarChar(80)
+  severity       String              @db.VarChar(16)
+  riskScore      Int                 @map("risk_score")
+  status         SecurityEventStatus @default(OPEN)
+  ipHash         String?             @map("ip_hash") @db.VarChar(64)
+  emailHash      String?             @map("email_hash") @db.VarChar(64)
+  userAgent      String?             @map("user_agent") @db.VarChar(300)
+  details        Json?
+  reviewedById   String?             @map("reviewed_by_id") @db.Uuid
+  reviewedAt     DateTime?           @map("reviewed_at")
+  resolutionNote String?             @map("resolution_note") @db.VarChar(500)
+  createdAt      DateTime            @default(now()) @map("created_at")
+
+  @@index([status, createdAt])
+  @@index([eventType, createdAt])
+  @@index([actorId, createdAt])
+  @@index([ipHash, createdAt])
+  @@map("security_events")
 }
 
 model Report {
