@@ -92,7 +92,9 @@ function contentFor(type: NotificationType, payload: Record<string, unknown>) {
     case 'SUBSCRIPTION_REMINDER':
       return {
         title: 'Renouvellement bientôt nécessaire',
-        message: 'Votre abonnement vendeur arrive à échéance. Renouvelez-le pour conserver votre boutique active (1 000 FCFA).',
+        message: payload.daysLeft === 1
+          ? 'Votre abonnement vendeur expire demain. Renouvelez-le aujourd’hui pour conserver votre boutique active (1 000 FCFA).'
+          : 'Votre abonnement vendeur expire dans 7 jours. Pensez à le renouveler pour conserver votre boutique active (1 000 FCFA).',
         href: '/profil?tab=boutique',
       }
     case 'SUBSCRIPTION_EXPIRED':
