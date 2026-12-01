@@ -242,6 +242,7 @@ model User {
   reports         Report[]       @relation("ReportReporter")
   resolvedReports Report[]       @relation("ReportResolver")
   auditLogs       AuditLog[]     @relation("AuditActor")
+  securityEvents  SecurityEvent[] @relation("SecurityEventActor")
   createdAt       DateTime       @default(now()) @map("created_at")
   updatedAt       DateTime       @updatedAt @map("updated_at")
 
