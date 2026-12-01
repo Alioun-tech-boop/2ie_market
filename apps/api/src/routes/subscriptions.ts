@@ -38,14 +38,14 @@ export async function subscriptionRoutes(app: FastifyInstance) {
     }
     const pending = await prisma.merchantSubscriptionPayment.findFirst({
       where: { storeId: store.id, status: 'PENDING' },
-      select: { id: true, submittedAt: true, checkoutUrl: true },
+      select: { id: true, submittedAt: true, checkoutUrl: true, amount: true, durationMonths: true },
       orderBy: { submittedAt: 'desc' },
     })
     return {
       amount: payment.amount,
         durationMonths: payment.durationMonths,
       expiresAt: store.subscriptionExpiresAt?.toISOString() ?? null,
-      pending: pending ? { submittedAt: pending.submittedAt.toISOString(), checkoutUrl: pending.checkoutUrl } : null,
+      pending: pending ? { submittedAt: pending.submittedAt.toISOString(), checkoutUrl: pending.checkoutUrl, amount: pending.amount, durationMonths: pending.durationMonths } : null,
       expired: !store.subscriptionExpiresAt || store.subscriptionExpiresAt <= new Date(),
     }
   })
@@ -84,8 +84,8 @@ export async function subscriptionRoutes(app: FastifyInstance) {
     let checkout: Awaited<ReturnType<typeof createSasPayCheckout>>
     try {
       checkout = await createSasPayCheckout({
-        amount: PRICE,
-        description: 'Renouvellement abonnement vendeur Studify',
+        amount: payment.amount,
+        description: `Renouvellement abonnement vendeur Studify (${durationMonths === 12 ? 'annuel' : 'mensuel'})`,
         customerName: `${store.owner.firstName} ${store.owner.lastName}`,
         customerEmail: store.owner.email,
         customerPhone: store.owner.phoneE164,
