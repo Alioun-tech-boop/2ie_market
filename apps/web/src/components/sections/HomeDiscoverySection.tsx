@@ -4,10 +4,6 @@ import { ArrowLeft, ArrowRight, Store } from 'lucide-react'
 import { assetUrl } from '../../lib/auth'
 import type { Listing } from '../../lib/market'
 
-function imageFor(listing: Listing) {
-  return assetUrl(listing.photos[0]?.url ?? listing.photos[0]?.thumbUrl)
-}
-
 export function HomeDiscoverySection({
   listings,
   onSeeAll,
@@ -18,7 +14,6 @@ export function HomeDiscoverySection({
   const stores = Array.from(
     new Map(listings.map((listing) => [listing.store.id, {
       ...listing.store,
-      cover: imageFor(listing),
     }])).values(),
   ).slice(0, 12)
   const slides = Array.from(new Map(
@@ -56,8 +51,8 @@ export function HomeDiscoverySection({
                   className="group flex w-[76px] shrink-0 flex-col items-center gap-2 text-center">
                   <span className="relative h-[68px] w-[68px] overflow-hidden rounded-full bg-neutral-100 shadow-sm transition-transform group-hover:-translate-y-1">
                     <span className="block h-full w-full overflow-hidden rounded-full bg-neutral-200">
-                      {store.logoUrl || store.cover ? (
-                        <img src={assetUrl(store.logoUrl) ?? store.cover ?? ''} alt="" loading="lazy"
+                      {store.coverUrl || store.logoUrl ? (
+                        <img src={assetUrl(store.coverUrl ?? store.logoUrl) ?? ''} alt={`Visuel de ${store.name}`} loading="lazy"
                           className="h-full w-full object-cover" />
                       ) : (
                         <span className="flex h-full w-full items-center justify-center text-neutral-500"><Store className="h-6 w-6" /></span>
