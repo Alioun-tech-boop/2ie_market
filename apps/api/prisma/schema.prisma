@@ -651,6 +651,9 @@ model Order {
   snapshotSite              Site        @map("snapshot_site")
   snapshotMeetingPointLabel String?     @map("snapshot_meeting_point_label") @db.VarChar(120)
   items                     OrderItem[]
+  courierId                 String?       @map("courier_id") @db.Uuid
+  courier                   Courier?      @relation(fields: [courierId], references: [id], onDelete: SetNull)
+  courierAssignedAt         DateTime?     @map("courier_assigned_at")
   createdAt                 DateTime    @default(now()) @map("created_at")
   updatedAt                 DateTime    @updatedAt @map("updated_at")
   statusUpdatedAt           DateTime    @default(now()) @map("status_updated_at")
@@ -659,7 +662,26 @@ model Order {
   @@index([clientId, createdAt])
   @@index([storeId])
   @@index([status])
+  @@index([courierId])
   @@map("orders")
+}
+
+
+model Courier {
+  id          String   @id @default(uuid()) @db.Uuid
+  fullName    String   @map("full_name") @db.VarChar(160)
+  phoneE164   String   @map("phone_e164") @db.VarChar(16)
+  coverageCities String[] @map("coverage_cities")
+  serviceDays String[] @map("service_days")
+  startTime   String   @map("start_time") @db.VarChar(5)
+  endTime     String   @map("end_time") @db.VarChar(5)
+  isActive    Boolean  @default(true) @map("is_active")
+  notes       String?  @db.VarChar(500)
+  orders      Order[]
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  @@index([isActive])
+  @@map("couriers")
 }
 
 model OrderItem {
