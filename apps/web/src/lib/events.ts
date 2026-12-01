@@ -31,7 +31,9 @@ export interface EventTicket {
 export const eventsApi = {
   list: () => api<{ events: StudifyEvent[] }>('/events'),
   get: (id: string) => api<{ event: StudifyEvent }>(`/events/${id}`),
-  book: (eventId: string, ticketTypeId: string, quantity = 1) => api<{ booking: { reference: string; tickets: Array<{ id: string; reference: string; status: string; qrPayload: string }> } }>(`/events/${eventId}/bookings`, { method: 'POST', body: JSON.stringify({ ticketTypeId, quantity }) }),
+  book: (eventId: string, ticketTypeId: string, quantity = 1) => api<{ booking: { reference: string; paymentStatus: string; tickets: Array<{ id: string; reference: string; status: string; qrPayload: string }> }; checkoutUrl?: string }>(`/events/${eventId}/bookings`, { method: 'POST', body: JSON.stringify({ ticketTypeId, quantity }) }),
+  ticketStock: (eventId: string) => api<{ pricePerLot: number; ticketsPerLot: number; totals: { purchased: number; available: number; sold: number }; lots: Array<{ id: string; lotCount: number; totalTickets: number; remainingTickets: number; soldTickets: number; purchaseAmount: number; status: string; createdAt: string }> }>(`/events/${eventId}/ticket-stock`),
+  purchaseLots: (eventId: string, lotCount: number) => api<{ checkoutUrl: string; lot: { id: string; lotCount: number; totalTickets: number; purchaseAmount: number } }>(`/events/${eventId}/ticket-lots/checkout`, { method: 'POST', body: JSON.stringify({ lotCount }) }),
   representation: () => api<{ establishment: { id: string; name: string } | null }>('/me/event-representation'),
   create: (payload: {
     title: string; description: string; location: string; startsAt: string; endsAt?: string | null
