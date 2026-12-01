@@ -33,12 +33,13 @@ Le serveur vérifie la signature HMAC-SHA256 sur `timestamp.rawBody`, refuse les
 
 ### Abonnement vendeur
 
+- Offre mensuelle : 500 FCFA pour 1 mois.
 - Offre annuelle : 5 500 FCFA pour 12 mois.
 - Le vendeur ouvre une session de paiement SasPay.
-- L'abonnement est prolongé de 12 mois uniquement après réception et vérification du webhook `transaction.success`.
+- La durée payée est ajoutée uniquement après réception et vérification du webhook `transaction.success` : 1 mois pour 500 FCFA ou 12 mois pour 5 500 FCFA.
 - Un paiement échoué ou annulé ne prolonge pas l'abonnement.
 
-**Limite importante :** l'API publique SasPay consultée documente le checkout et les webhooks, mais ne fournit pas d'endpoint public documenté permettant de débiter automatiquement un moyen de paiement enregistré à chaque échéance. Le renouvellement de la période est automatisé après paiement, mais le vendeur doit encore initier/autoriser son paiement à chaque échéance annuelle. Ne pas présenter cela comme un prélèvement automatique sans mandat ou fonctionnalité récurrente confirmée par SasPay.
+**Limite importante :** l'API publique SasPay consultée documente le checkout et les webhooks, mais ne fournit pas d'endpoint public documenté permettant de débiter automatiquement un moyen de paiement enregistré à chaque échéance. Le renouvellement de la période est automatisé après paiement, mais le vendeur doit encore initier/autoriser son paiement à chaque échéance de la formule choisie. Ne pas présenter cela comme un prélèvement automatique sans mandat ou fonctionnalité récurrente confirmée par SasPay.
 
 ### Tickets d'événement
 
