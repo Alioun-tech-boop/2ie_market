@@ -1,0 +1,164 @@
+import { createHmac, timingSafeEqual, randomBytes, createHash } from 'node:crypto'
+import { Readable } from 'node:stream'
+import type { FastifyInstance } from 'fastify'
+import { Prisma } from '@prisma/client'
+import { z } from 'zod'
+import { config } from '../config'
+import { prisma } from '../lib/prisma'
+
+const webhookSchema = z.object({
+  event: z.string().min(1).max(80),
+  data: z.object({
+    id: z.string().min(1).max(120),
+    status: z.string().optional(),
+    amount: z.string().optional(),
+    currency: z.string().optional(),
+    metadata: z.record(z.unknown()).optional(),
+  }).passthrough(),
+}).passthrough()
+
+function validSignature(rawBody: Buffer, signature: string, timestamp: string) {
+  if (!config.saspayWebhookSecret || !/^\d{10,}$/.test(timestamp) || !/^[a-f0-9]{64}$/.test(signature)) return false
+  const seconds = Number(timestamp)
+  if (!Number.isSafeInteger(seconds) || Math.abs(Math.floor(Date.now() / 1000) - seconds) > 300) return false
+  const expected = createHmac('sha256', config.saspayWebhookSecret)
+    .update(timestamp).update('.').update(rawBody).digest()
+  const supplied = Buffer.from(signature, 'hex')
+  return supplied.length === expected.length && timingSafeEqual(supplied, expected)
+}
+
+const qrDigest = (value: string) => createHash('sha256').update(value).digest('hex')
+const ticketReference = () => randomBytes(16).toString('hex').toUpperCase()
+
+export async function saspayWebhookRoutes(app: FastifyInstance) {
+  app.post('/webhooks/saspay', {
+    bodyLimit: 256 * 1024,
+    preParsing: async (request, _reply, payload) => {
+      const chunks: Buffer[] = []
+      for await (const chunk of payload) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk))
+      const rawBody = Buffer.concat(chunks)
+      ;(request as typeof request & { rawBody?: Buffer }).rawBody = rawBody
+      return Readable.from([rawBody])
+    },
+  }, async (request, reply) => {
+    const rawBody = (request as typeof request & { rawBody?: Buffer }).rawBody
+    const signature = request.headers['x-webhook-signature']
+    const timestamp = request.headers['x-webhook-timestamp']
+    if (!rawBody || typeof signature !== 'string' || typeof timestamp !== 'string' || !validSignature(rawBody, signature, timestamp)) {
+      return reply.code(403).send({ ok: false })
+    }
+
+    let parsed: unknown
+    try { parsed = JSON.parse(rawBody.toString('utf8')) } catch {
+      return reply.code(400).send({ ok: false })
+    }
+    const event = webhookSchema.safeParse(parsed)
+    if (!event.success) return reply.code(400).send({ ok: false })
+    const { data } = event.data
+    if (!event.data.event.startsWith('transaction.')) return reply.code(200).send({ ok: true })
+    const metadata = data.metadata ?? {}
+    const purpose = metadata.purpose
+    const recordId = typeof metadata.record_id === 'string' ? metadata.record_id : ''
+    if (!recordId || !['MERCHANT_SUBSCRIPTION', 'EVENT_TICKET_LOT', 'EVENT_TICKET_SALE'].includes(String(purpose))) {
+      return reply.code(200).send({ ok: true })
+    }
+
+    const succeeded = event.data.event === 'transaction.success' && data.status === 'SUCCESS'
+    const failed = event.data.event === 'transaction.failed' || event.data.event === 'transaction.cancelled'
+    if (!succeeded && !failed) return reply.code(200).send({ ok: true })
+
+    const receivedAmount = Number(data.amount)
+    if (!Number.isFinite(receivedAmount) || !Number.isInteger(receivedAmount) || data.currency !== 'XOF') {
+      request.log.warn({ providerTransactionId: data.id }, 'SasPay webhook amount or currency rejected')
+      return reply.code(200).send({ ok: true })
+    }
+
+    try {
+      await prisma.$transaction(async (tx) => {
+        await tx.sasPayWebhookEvent.create({
+          data: {
+            providerTransactionId: data.id,
+            eventType: event.data.event,
+            payload: parsed as Prisma.InputJsonValue,
+          },
+        })
+
+        if (purpose === 'MERCHANT_SUBSCRIPTION') {
+          const payment = await tx.merchantSubscriptionPayment.findUnique({
+            where: { id: recordId },
+            include: { store: true },
+          })
+          if (!payment || payment.status !== 'PENDING' || payment.amount !== receivedAmount || payment.saspaySessionId === null) return
+          if (succeeded) {
+            const now = new Date()
+            const base = payment.store.subscriptionExpiresAt && payment.store.subscriptionExpiresAt > now
+              ? payment.store.subscriptionExpiresAt : now
+            const next = new Date(base)
+            const day = next.getDate()
+            next.setDate(1)
+            next.setMonth(next.getMonth() + 1)
+            const lastDay = new Date(next.getFullYear(), next.getMonth() + 1, 0).getDate()
+            next.setDate(Math.min(day, lastDay))
+            await tx.merchantSubscriptionPayment.update({
+              where: { id: payment.id },
+              data: { status: 'APPROVED', providerTransactionId: data.id, reviewedAt: now },
+            })
+            await tx.store.update({
+              where: { id: payment.storeId },
+              data: { subscriptionExpiresAt: next, lastSubscriptionReminderAt: null, isActive: true },
+            })
+          } else {
+            await tx.merchantSubscriptionPayment.update({
+              where: { id: payment.id },
+              data: { status: 'REJECTED', reviewNote: 'Paiement SasPay échoué ou annulé.', reviewedAt: new Date() },
+            })
+          }
+          return
+        }
+
+        if (purpose === 'EVENT_TICKET_LOT') {
+          const lot = await tx.eventTicketLot.findUnique({ where: { id: recordId } })
+          if (!lot || lot.status !== 'PENDING' || lot.purchaseAmount !== receivedAmount || !lot.saspaySessionId) return
+          await tx.eventTicketLot.update({
+            where: { id: lot.id },
+            data: succeeded
+              ? { status: 'PAID', remainingTickets: lot.totalTickets, providerTransactionId: data.id, paidAt: new Date() }
+              : { status: 'FAILED', providerTransactionId: data.id },
+          })
+          return
+        }
+
+        const booking = await tx.eventBooking.findUnique({
+          where: { id: recordId },
+          include: { lotAllocations: true },
+        })
+        if (!booking || booking.paymentStatus !== 'PENDING' || booking.totalCents !== receivedAmount || !booking.saspaySessionId) return
+        if (succeeded) {
+          const tokens = Array.from({ length: booking.quantity }, ticketReference)
+          await tx.eventBooking.update({
+            where: { id: booking.id },
+            data: { paymentStatus: 'PAID', providerTransactionId: data.id, tickets: { create: tokens.map((token) => ({ reference: token, qrTokenHash: qrDigest(token) })) } },
+          })
+        } else {
+          await tx.eventBooking.update({
+            where: { id: booking.id },
+            data: { paymentStatus: 'CANCELLED', providerTransactionId: data.id },
+          })
+          for (const allocation of booking.lotAllocations) {
+            await tx.eventTicketLot.update({
+              where: { id: allocation.lotId },
+              data: { remainingTickets: { increment: allocation.quantity } },
+            })
+          }
+        }
+      })
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        return reply.code(200).send({ ok: true, duplicate: true })
+      }
+      request.log.error({ err: error, providerTransactionId: data.id }, 'SasPay webhook processing failed')
+      return reply.code(500).send({ ok: false })
+    }
+    return reply.code(200).send({ ok: true })
+  })
+}
