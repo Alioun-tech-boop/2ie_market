@@ -58,7 +58,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     const fallback: ActiveSpace = user.role === 'MERCHANT' ? 'MERCHANT' : 'CLIENT'
     const saved = window.localStorage.getItem(`studify-active-space:${user.id}`)
-    const next = saved === 'CLIENT' || saved === 'MERCHANT' ? saved : fallback
+    const next: ActiveSpace = user.role === 'MERCHANT' && saved === 'CLIENT' ? 'CLIENT' : fallback
     setActiveSpace(next)
     window.localStorage.setItem('studify-active-space', next)
   }, [user?.id, user?.role])
