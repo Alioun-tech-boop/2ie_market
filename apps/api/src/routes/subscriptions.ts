@@ -6,6 +6,8 @@ import { signedPrivateImageUrl } from '../lib/images'
 import { authenticate } from '../middlewares/authenticate'
 import { authorize } from '../middlewares/authorize'
 import { publishNotification, toNotificationDto } from '../lib/notifications'
+import { createSasPayCheckout } from '../lib/saspay'
+import { config } from '../config'
 
 const idParam = z.object({ id: z.string().uuid() })
 const PRICE = 500
@@ -34,13 +36,13 @@ export async function subscriptionRoutes(app: FastifyInstance) {
     }
     const pending = await prisma.merchantSubscriptionPayment.findFirst({
       where: { storeId: store.id, status: 'PENDING' },
-      select: { id: true, submittedAt: true },
+      select: { id: true, submittedAt: true, checkoutUrl: true },
       orderBy: { submittedAt: 'desc' },
     })
     return {
       amount: PRICE,
       expiresAt: store.subscriptionExpiresAt?.toISOString() ?? null,
-      pending: pending ? { submittedAt: pending.submittedAt.toISOString() } : null,
+      pending: pending ? { submittedAt: pending.submittedAt.toISOString(), checkoutUrl: pending.checkoutUrl } : null,
       expired: !store.subscriptionExpiresAt || store.subscriptionExpiresAt <= new Date(),
     }
   })
@@ -48,7 +50,7 @@ export async function subscriptionRoutes(app: FastifyInstance) {
   app.post('/me/subscription/renewal', merchantGuard, async (request, reply) => {
     const store = await prisma.store.findUnique({
       where: { ownerId: request.user!.id },
-      select: { id: true, approvalStatus: true },
+      include: { owner: { select: { firstName: true, lastName: true, email: true, phoneE164: true } } },
     })
     if (!store || store.approvalStatus !== 'APPROVED') {
       throw new HttpError(403, 'MERCHANT_NOT_APPROVED', 'Votre boutique doit être validée avant le renouvellement.')
@@ -57,30 +59,53 @@ export async function subscriptionRoutes(app: FastifyInstance) {
       await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${store.id}, 0))`
       const pending = await tx.merchantSubscriptionPayment.findFirst({
         where: { storeId: store.id, status: 'PENDING' },
-        select: { id: true, submittedAt: true },
+        select: { id: true, submittedAt: true, checkoutUrl: true },
+        orderBy: { submittedAt: 'desc' },
       })
-      if (pending) throw new HttpError(409, 'SUBSCRIPTION_PAYMENT_PENDING', 'Votre demande de renouvellement est déjà en attente de validation.')
-      return tx.merchantSubscriptionPayment.create({
+      if (pending) return { ...pending, reused: true }
+      const created = await tx.merchantSubscriptionPayment.create({
         data: { storeId: store.id, amount: PRICE },
-        select: { id: true, submittedAt: true },
+        select: { id: true, submittedAt: true, checkoutUrl: true },
       })
+      return { ...created, reused: false }
     })
-    const admins = await prisma.user.findMany({ where: { role: 'ADMIN', status: 'ACTIVE' }, select: { id: true } })
-    if (admins.length) {
-      const adminNotifications = await prisma.notification.createManyAndReturn({
-      data: admins.map(({ id }) => ({
-        userId: id, type: 'SUBSCRIPTION_PAYMENT_SUBMITTED',
-        payload: { storeId: store.id, paymentId: payment.id, amount: PRICE, channel: 'WHATSAPP' },
-      })),
-      })
-      for (const notification of adminNotifications) publishNotification(notification.userId, toNotificationDto(notification))
+    if (payment.checkoutUrl) {
+      return reply.code(200).send({ ok: true, reused: true, checkoutUrl: payment.checkoutUrl, submittedAt: payment.submittedAt.toISOString() })
     }
-    return reply.code(201).send({ ok: true, submittedAt: payment.submittedAt.toISOString() })
+    if (payment.reused) {
+      throw new HttpError(409, 'SUBSCRIPTION_CHECKOUT_UNCERTAIN', 'Une tentative précédente n’a pas encore été réconciliée. Évitez de créer un second paiement.')
+    }
+    let checkout: Awaited<ReturnType<typeof createSasPayCheckout>>
+    try {
+      checkout = await createSasPayCheckout({
+        amount: PRICE,
+        description: 'Renouvellement abonnement vendeur Studify',
+        customerName: `${store.owner.firstName} ${store.owner.lastName}`,
+        customerEmail: store.owner.email,
+        customerPhone: store.owner.phoneE164,
+        returnUrl: `${config.frontendUrl}/profil?payment=subscription`,
+        metadata: { purpose: 'MERCHANT_SUBSCRIPTION', record_id: payment.id },
+      })
+    } catch (error) {
+      if (!(error instanceof HttpError && error.code === 'SASPAY_CHECKOUT_UNCERTAIN')) {
+        await prisma.merchantSubscriptionPayment.updateMany({
+          where: { id: payment.id, status: 'PENDING', saspaySessionId: null },
+          data: { status: 'REJECTED', reviewNote: 'Création de la session SasPay impossible.', reviewedAt: new Date() },
+        })
+      }
+      throw error
+    }
+    const updated = await prisma.merchantSubscriptionPayment.updateMany({
+      where: { id: payment.id, status: 'PENDING', saspaySessionId: null },
+      data: { saspaySessionId: checkout.sessionId, checkoutUrl: checkout.checkoutUrl },
+    })
+    if (updated.count !== 1) throw new HttpError(409, 'SUBSCRIPTION_CHECKOUT_RACE', 'La session de paiement a déjà été créée.')
+    return reply.code(201).send({ ok: true, checkoutUrl: checkout.checkoutUrl, submittedAt: payment.submittedAt.toISOString() })
   })
 
   app.get('/admin/subscription-renewals', adminGuard, async () => {
     const payments = await prisma.merchantSubscriptionPayment.findMany({
-      where: { status: 'PENDING' },
+      where: { status: 'PENDING', saspaySessionId: null },
       include: {
         store: {
           include: {
@@ -132,7 +157,7 @@ export async function subscriptionRoutes(app: FastifyInstance) {
       include: { store: { include: { owner: true } } },
     })
     if (!payment) throw new HttpError(404, 'SUBSCRIPTION_PAYMENT_NOT_FOUND', 'Renouvellement introuvable.')
-    if (payment.status !== 'PENDING') throw new HttpError(409, 'SUBSCRIPTION_PAYMENT_REVIEWED', 'Ce renouvellement a déjà été traité.')
+    if (payment.status !== 'PENDING' || payment.saspaySessionId) throw new HttpError(409, 'SUBSCRIPTION_PAYMENT_REVIEWED', 'Ce renouvellement est déjà traité ou géré par SasPay.')
     const approved = payload.decision === 'APPROVE'
     const now = new Date()
     const createdNotification = await prisma.$transaction(async (tx) => {
