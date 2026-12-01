@@ -90,6 +90,36 @@ export async function catalogRoutes(app: FastifyInstance) {
     }
   })
 
+  app.get('/stores', async (request) => {
+    const query = z.object({ establishmentId: z.string().uuid().optional() }).parse(request.query)
+    const stores = await prisma.store.findMany({
+      where: {
+        isActive: true,
+        approvalStatus: 'APPROVED',
+        owner: { is: { status: 'ACTIVE' } },
+        ...(query.establishmentId ? { establishmentId: query.establishmentId } : {}),
+      },
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        logoUrl: true,
+        location: { select: { site: true } },
+        establishment: { select: { id: true, name: true, acronym: true } },
+        _count: { select: { listings: { where: { status: 'PUBLISHED' } } } },
+      },
+      orderBy: [{ name: 'asc' }],
+    })
+
+    return {
+      stores: stores.map(({ _count, ...store }) => ({
+        ...store,
+        site: store.location?.site ?? null,
+        listingCount: _count.listings,
+      })),
+    }
+  })
+
   app.get('/stores/:slug', async (request) => {
     const { slug } = slugParam.parse(request.params)
     const store = await findActiveStore(slug)
