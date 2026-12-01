@@ -43,4 +43,8 @@ export const config = {
   webPushPrivateKey: process.env.WEB_PUSH_PRIVATE_KEY ?? '',
   webPushSubject: process.env.WEB_PUSH_SUBJECT ?? '',
   internalCronSecret: process.env.INTERNAL_CRON_SECRET ?? '',
+  // SasPay sandbox is the safe default; live mode requires an explicit URL and key.
+  saspayApiKey: process.env.SASPAY_API_KEY ?? '',
+  saspayWebhookSecret: process.env.SASPAY_WEBHOOK_SECRET ?? '',
+  saspayBaseUrl: (process.env.SASPAY_BASE_URL ?? 'https://sandbox-api.saspay.me').replace(/\\/+$/, ''),
 }
