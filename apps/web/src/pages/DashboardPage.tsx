@@ -628,7 +628,7 @@ export default function DashboardPage() {
                     <div className="mt-4 flex items-center justify-between gap-3">
                       <div className="min-w-0">
                         <p className="truncate text-xs font-bold text-ink">{order.client.name}</p>
-                        <p className="mt-0.5 text-[11px] text-ink-muted">Tél. : {order.client.phone}</p>
+                        <p className="mt-0.5 text-[11px] text-ink-muted">WhatsApp : {order.client.phone}</p>
                         {order.client.deliveryLocationType ? (
                           <div className="mt-1.5 rounded-lg border border-brand-100 bg-brand-50 px-3 py-2">
                             <p className="text-[11px] font-bold text-brand-900">{order.client.deliveryLocationType === 'SCHOOL' ? 'Lieu dans l’école' : 'Adresse de réception'}</p>
