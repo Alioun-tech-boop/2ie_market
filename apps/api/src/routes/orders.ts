@@ -178,7 +178,7 @@ export async function orderRoutes(app: FastifyInstance) {
           totalCents,
           deliveryFeeCents: totalDeliveryFeesCents,
           currency: 'XOF',
-          status: 'CONFIRMED',
+          status: input.deliveryMode === 'COURIER_DELIVERY' ? 'PENDING' : 'CONFIRMED',
           deliveryMode: input.deliveryMode,
           meetingPointId: meetingPoint?.id ?? null,
           snapshotClientName: input.clientName,
@@ -229,7 +229,7 @@ export async function orderRoutes(app: FastifyInstance) {
             orderGroupId: group.id,
             clientId: userId,
             storeId,
-            status: 'CONFIRMED',
+            status: input.deliveryMode === 'COURIER_DELIVERY' ? 'PENDING' : 'CONFIRMED',
             totalCents: orderTotal,
             deliveryFeeCents,
             currency: 'XOF',
@@ -439,7 +439,7 @@ export async function orderRoutes(app: FastifyInstance) {
       include: { items: true, orderGroup: true, store: { select: { name: true, whatsappE164: true } } },
     })
     if (!order) throw new HttpError(404, 'ORDER_NOT_FOUND', 'Commande introuvable.')
-    if (order.deliveryMode !== 'HAND_DELIVERY' || !order.orderGroup?.snapshotDeliveryCity) {
+    if (order.deliveryMode !== 'COURIER_DELIVERY' || !order.orderGroup?.snapshotDeliveryCity) {
       throw new HttpError(400, 'DELIVERY_NOT_APPLICABLE', 'Cette commande ne nécessite pas une livraison à domicile.')
     }
     if (!['CONFIRMED', 'PREPARING', 'READY'].includes(order.status)) {
