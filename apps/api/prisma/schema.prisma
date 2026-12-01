@@ -138,6 +138,7 @@ enum OrderStatus {
 enum DeliveryMode {
   HAND_DELIVERY
   MEETUP_POINT
+  COURIER_DELIVERY
 }
 
 enum NotificationType {
