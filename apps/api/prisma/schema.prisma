@@ -219,6 +219,7 @@ model User {
   orders          Order[]
   orderGroups     OrderGroup[]
   reviews         Review[]
+  listingReviews  ListingReview[]
   notifications   Notification[]
   pushSubscriptions PushSubscription[]
   favorites       Favorite[]
@@ -442,6 +443,7 @@ model Listing {
   orderItems  OrderItem[]
   favorites   Favorite[]
   reports     Report[]
+  listingReviews ListingReview[]
   createdAt   DateTime      @default(now()) @map("created_at")
   updatedAt   DateTime      @updatedAt @map("updated_at")
 
@@ -652,6 +654,21 @@ model Review {
   @@unique([storeId, authorId])
   @@index([storeId])
   @@map("reviews")
+}
+
+model ListingReview {
+  id        String   @id @default(uuid()) @db.Uuid
+  listingId String   @map("listing_id") @db.Uuid
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  authorId  String   @map("author_id") @db.Uuid
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  rating    Int      @db.SmallInt
+  comment   String?  @db.VarChar(1000)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([listingId, authorId])
+  @@index([listingId, createdAt])
+  @@map("listing_reviews")
 }
 
 model AuditLog {
