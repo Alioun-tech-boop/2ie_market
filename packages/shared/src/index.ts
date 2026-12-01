@@ -6,6 +6,7 @@ export const SITES = ['KAMBOINSIN', 'OUAGA'] as const
 export const LISTING_VISIBILITIES = ['ESTABLISHMENT', 'ALL'] as const
 export const REGISTER_ROLES = ['CLIENT', 'MERCHANT'] as const
 export const DELIVERY_MODES = ['HAND_DELIVERY', 'MEETUP_POINT', 'COURIER_DELIVERY'] as const
+export const STORE_DELIVERY_MODES = ['HAND_DELIVERY', 'MEETUP_POINT'] as const
 export const LISTING_TYPES = ['PHYSICAL', 'SECOND_HAND', 'SERVICE'] as const
 export const LISTING_STATUSES = ['DRAFT', 'PUBLISHED', 'PAUSED', 'ARCHIVED'] as const
 export const CONDITIONS = ['NEW', 'LIKE_NEW', 'GOOD', 'FAIR'] as const
@@ -158,7 +159,7 @@ export const updateStoreSchema = z
     name: z.string().trim().min(2).max(120).optional(),
     description: z.string().trim().min(20).max(2000).optional(),
     logoUrl: z.string().trim().max(500).optional().nullable(),
-    deliveryModes: z.array(z.enum(DELIVERY_MODES)).min(1).optional(),
+    deliveryModes: z.array(z.enum(STORE_DELIVERY_MODES)).min(1).optional(),
   })
   .strict('Champ non autorisé.')
 
