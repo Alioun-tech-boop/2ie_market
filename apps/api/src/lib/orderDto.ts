@@ -52,6 +52,8 @@ export interface ClientSnapshotDto {
   roomNumber: string
   floor: number
   locationRef: string
+  deliveryLocationType: 'SCHOOL' | 'ADDRESS' | null
+  deliveryLocationDetail: string | null
 }
 
 export interface OrderDto {
@@ -134,6 +136,8 @@ function clientFromOrder(order: OrderRecord): ClientSnapshotDto {
     roomNumber: order.snapshotRoomNumber,
     floor: order.snapshotFloor,
     locationRef: order.snapshotLocationRef,
+    deliveryLocationType: (order.orderGroup?.snapshotDeliveryLocationType as 'SCHOOL' | 'ADDRESS' | null) ?? null,
+    deliveryLocationDetail: order.orderGroup?.snapshotDeliveryLocationDetail ?? null,
   }
 }
 
@@ -181,6 +185,8 @@ export function toOrderGroupDto(group: OrderGroupRecord): OrderGroupDto {
     roomNumber: group.snapshotRoomNumber,
     floor: group.snapshotFloor,
     locationRef: group.snapshotLocationRef,
+    deliveryLocationType: (group.snapshotDeliveryLocationType as 'SCHOOL' | 'ADDRESS' | null) ?? null,
+    deliveryLocationDetail: group.snapshotDeliveryLocationDetail ?? null,
   }
 
   return {

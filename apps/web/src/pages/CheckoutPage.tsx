@@ -13,7 +13,7 @@ import {
   Store as StoreIcon,
   UserRound,
 } from 'lucide-react'
-import { generateReference, SITES, type Site } from '@2ie/shared'
+import { generateReference, SITES, TWO_IE_ESTABLISHMENT_ID, type Site } from '@2ie/shared'
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
@@ -36,6 +36,19 @@ import { ordersApi } from '../lib/orders'
 const selectClasses =
   'h-11 w-full appearance-none rounded-xl border border-line bg-white px-4 pr-10 text-sm font-medium text-ink outline-none transition-all duration-200 focus:border-brand-400 focus:ring-4 focus:ring-brand-500/10 disabled:opacity-60'
 
+type DeliveryLocationType = 'SCHOOL' | 'ADDRESS'
+
+function readSavedDeliveryLocation(userId?: string): { type: DeliveryLocationType; detail: string } | null {
+  if (!userId || typeof window === 'undefined') return null
+  try {
+    const raw = window.localStorage.getItem('studify-delivery-location:' + userId)
+    if (!raw) return null
+    const value = JSON.parse(raw) as { type?: string; detail?: string }
+    if ((value.type !== 'SCHOOL' && value.type !== 'ADDRESS') || typeof value.detail !== 'string') return null
+    return { type: value.type, detail: value.detail }
+  } catch { return null }
+}
+
 function floorLabel(floor: number): string {
   if (floor === 0) return 'R0 — Rez-de-chaussée'
   return `R${floor} — ${floor}${floor === 1 ? 'er' : 'e'} étage`
@@ -46,6 +59,8 @@ export default function CheckoutPage() {
   const { cart, loading, refresh } = useCart()
   const { showToast } = useToast()
   const navigate = useNavigate()
+  const isTwoIE = user?.establishment?.id === TWO_IE_ESTABLISHMENT_ID
+  const savedDeliveryLocation = readSavedDeliveryLocation(user?.id)
 
   const [clientName, setClientName] = useState(
     [user?.firstName, user?.lastName].filter(Boolean).join(' '),
@@ -55,6 +70,9 @@ export default function CheckoutPage() {
   const [buildingNumber, setBuildingNumber] = useState(user?.location?.buildingNumber ?? '')
   const [roomNumber, setRoomNumber] = useState(user?.location?.roomNumber ?? '')
   const [floor, setFloor] = useState(user?.location?.floor ?? 0)
+  const [deliveryLocationType, setDeliveryLocationType] = useState<DeliveryLocationType>(savedDeliveryLocation?.type ?? 'SCHOOL')
+  const [deliveryLocationDetail, setDeliveryLocationDetail] = useState(savedDeliveryLocation?.detail ?? '')
+  const [rememberDeliveryLocation, setRememberDeliveryLocation] = useState(Boolean(savedDeliveryLocation))
   const [deliveryMode, setDeliveryMode] = useState<DeliveryMode>('HAND_DELIVERY')
   const [meetingPointId, setMeetingPointId] = useState('')
   const [meetingPoints, setMeetingPoints] = useState<MeetingPointDto[]>([])
@@ -63,10 +81,7 @@ export default function CheckoutPage() {
   const [formError, setFormError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const submittedRef = useRef(false)
-  const [orderConfirmation, setOrderConfirmation] = useState<{
-    reference: string
-    whatsappLinks: Array<{ label: string; orderNumber: string; url: string }>
-  } | null>(null)
+  const [orderConfirmation, setOrderConfirmation] = useState<{ reference: string } | null>(null)
 
   // Seuls les modes acceptés par toutes les boutiques du panier sont proposés.
   const availableModes = cart.groups.reduce<DeliveryMode[]>(
@@ -110,15 +125,26 @@ export default function CheckoutPage() {
     setSubmitting(true)
 
     try {
+      if (!isTwoIE && user?.id) {
+        try {
+          const key = 'studify-delivery-location:' + user.id
+          if (rememberDeliveryLocation) window.localStorage.setItem(key, JSON.stringify({ type: deliveryLocationType, detail: deliveryLocationDetail.trim() }))
+          else window.localStorage.removeItem(key)
+        } catch {
+          // L'enregistrement local est facultatif et ne doit jamais bloquer la commande.
+        }
+      }
       const result = await ordersApi.checkout({
         clientName: clientName.trim(),
         clientPhone: clientPhone.trim(),
-        site,
-        buildingNumber: buildingNumber.trim(),
-        roomNumber: roomNumber.trim(),
-        floor,
+        site: isTwoIE ? site : 'OUAGA',
+        buildingNumber: isTwoIE ? buildingNumber.trim() : '—',
+        roomNumber: isTwoIE ? roomNumber.trim() : '—',
+        floor: isTwoIE ? floor : 0,
         deliveryMode: selectedMode,
         meetingPointId: selectedMode === 'MEETUP_POINT' ? meetingPointId : null,
+        deliveryLocationType: isTwoIE ? null : deliveryLocationType,
+        deliveryLocationDetail: isTwoIE ? null : deliveryLocationDetail.trim(),
       })
 
       // Certaines anciennes versions de l'API peuvent répondre avec un DTO incomplet.
@@ -156,35 +182,8 @@ export default function CheckoutPage() {
         description: `Référence ${reference} — le vendeur reçoit une notification et peut gérer la commande depuis son espace.`,
       })
 
-      // Prépare un lien par vendeur. L'ouverture doit venir d'un clic utilisateur :
-      // les popups déclenchés après l'appel API sont souvent bloqués par les navigateurs.
-      const sellerOrders = (result?.group?.orders ?? []).filter(
-        (order) => typeof order.merchant?.phone === 'string' && order.merchant.phone.trim(),
-      )
-      const whatsappLinks = sellerOrders.map((order) => {
-        const phone = (order.merchant.phone ?? '').replace(/\\D/g, '')
-        const orderUrl = new URL('/tableau-de-bord', window.location.origin)
-        orderUrl.searchParams.set('section', 'orders')
-        orderUrl.searchParams.set('orderId', order.id)
-        const itemLines = order.items.map((item) => `• ${item.quantity} × ${item.title}`).join('\n')
-        const message = [
-          'Bonjour ! Vous avez reçu une nouvelle commande sur 2iE Market.',
-          `Commande : ${order.orderNumber}`,
-          `Boutique : ${order.merchant.name}`,
-          itemLines,
-          `Total : ${formatPrice(order.totalCents)}`,
-          '',
-          'Ouvrez ce lien pour consulter et accepter la commande :',
-          orderUrl.toString(),
-        ].filter(Boolean).join('\n')
-        return {
-          label: order.merchant.name,
-          orderNumber: order.orderNumber,
-          url: `https://wa.me/${phone}?text=${encodeURIComponent(message)}`,
-        }
-      })
-
-      setOrderConfirmation({ reference, whatsappLinks })
+      // La commande est gérée depuis l'espace vendeur ; aucun message WhatsApp n'est généré ni envoyé.
+      setOrderConfirmation({ reference })
 
       // La mise à jour du panier est secondaire : elle ne doit pas empêcher l'accès au suivi.
       await refresh().catch(() => undefined)
@@ -215,28 +214,8 @@ export default function CheckoutPage() {
               </div>
             </div>
             <p className="mt-5 text-sm text-ink-muted">
-              Votre commande est enregistrée. Appuyez sur le bouton WhatsApp correspondant pour transmettre
-              directement le récapitulatif au vendeur. Le message contient le lien pour consulter et accepter la commande.
+              Votre commande est enregistrée. Le vendeur reçoit une notification et retrouve les détails, votre lieu de réception et votre numéro WhatsApp dans son espace vendeur.
             </p>
-            {orderConfirmation.whatsappLinks.length > 0 ? (
-              <div className="mt-6 space-y-3">
-                {orderConfirmation.whatsappLinks.map((link) => (
-                  <a
-                    key={link.orderNumber}
-                    href={link.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex min-h-12 items-center justify-center rounded-xl bg-[#25D366] px-4 py-3 text-sm font-extrabold text-white transition hover:brightness-95"
-                  >
-                    Envoyer à {link.label} sur WhatsApp
-                  </a>
-                ))}
-              </div>
-            ) : (
-              <p className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-                Aucun numéro WhatsApp n'est renseigné sur le compte vendeur. La notification interne de la commande reste disponible dans son espace vendeur.
-              </p>
-            )}
             <Link
               to="/commandes"
               className="mt-6 inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-line px-4 py-3 text-sm font-bold text-ink hover:bg-canvas"
@@ -294,7 +273,7 @@ export default function CheckoutPage() {
           <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-accent-600">Dernière étape</p>
           <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-brand-900">Confirmer la commande</h1>
           <p className="mt-2 max-w-2xl text-sm text-ink-muted">
-            Vérifiez vos coordonnées et le détail par boutique. Votre commande est enregistrée automatiquement. WhatsApp s’ouvre pour vous permettre d’envoyer le récapitulatif à chaque vendeur.
+            Vérifiez vos coordonnées et le détail par boutique. Votre commande est enregistrée automatiquement et transmise dans l’espace vendeur.
           </p>
         </div>
 
@@ -329,6 +308,7 @@ export default function CheckoutPage() {
               </div>
             </Card>
 
+            {isTwoIE ? (
             <Card className="p-5 sm:p-6">
               <div className="flex items-center gap-2">
                 <MapPin className="h-4 w-4 text-brand-600" />
@@ -402,6 +382,35 @@ export default function CheckoutPage() {
                 </span>
               </div>
             </Card>
+            ) : (
+              <Card className="p-5 sm:p-6">
+                <div className="flex items-center gap-2">
+                  <MapPin className="h-4 w-4 text-brand-600" />
+                  <h2 className="text-sm font-bold text-ink">Lieu de réception</h2>
+                </div>
+                <p className="mt-1.5 text-xs text-ink-muted">Indiquez où le vendeur doit vous remettre votre commande.</p>
+                <fieldset className="mt-5 grid gap-3 sm:grid-cols-2">
+                  <legend className="sr-only">Choisissez le lieu de réception</legend>
+                  <label className={deliveryLocationType === "SCHOOL" ? "flex cursor-pointer items-start gap-3 rounded-xl border border-brand-400 bg-brand-50 px-4 py-3.5" : "flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-white px-4 py-3.5"}>
+                    <input type="radio" name="deliveryLocationType" value="SCHOOL" checked={deliveryLocationType === "SCHOOL"} onChange={() => setDeliveryLocationType("SCHOOL")} className="mt-1 h-4 w-4 accent-[#163274]" />
+                    <span><span className="block text-sm font-bold text-ink">À l’école</span><span className="mt-0.5 block text-xs text-ink-muted">Je récupère ma commande dans mon établissement.</span></span>
+                  </label>
+                  <label className={deliveryLocationType === "ADDRESS" ? "flex cursor-pointer items-start gap-3 rounded-xl border border-brand-400 bg-brand-50 px-4 py-3.5" : "flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-white px-4 py-3.5"}>
+                    <input type="radio" name="deliveryLocationType" value="ADDRESS" checked={deliveryLocationType === "ADDRESS"} onChange={() => setDeliveryLocationType("ADDRESS")} className="mt-1 h-4 w-4 accent-[#163274]" />
+                    <span><span className="block text-sm font-bold text-ink">À une adresse</span><span className="mt-0.5 block text-xs text-ink-muted">Je souhaite recevoir ma commande à une adresse précise.</span></span>
+                  </label>
+                </fieldset>
+                <label htmlFor="checkout-delivery-location" className="mb-2 mt-5 block text-sm font-semibold text-ink">
+                  {deliveryLocationType === "SCHOOL" ? (user?.establishment?.name ? "Lieu exact dans l’école — " + user.establishment.name : "Nom de l’école et lieu exact") : "Adresse complète de réception"}
+                </label>
+                <textarea id="checkout-delivery-location" value={deliveryLocationDetail} onChange={(event) => setDeliveryLocationDetail(event.target.value)} placeholder={deliveryLocationType === "SCHOOL" ? (user?.establishment?.name ? "Ex. : Bâtiment A, salle 204, bibliothèque, entrée principale…" : "Ex. : Université X, bâtiment A, salle 204, bibliothèque…") : "Ex. : quartier, rue, repère, porte ou indication pour trouver votre domicile…"} maxLength={500} rows={3} required className="w-full resize-y rounded-xl border border-line bg-white px-4 py-3 text-sm text-ink outline-none transition focus:border-brand-400 focus:ring-4 focus:ring-brand-500/10" />
+                {errorFor("deliveryLocationDetail") && <p className="mt-1.5 text-xs font-medium text-rose-600">{errorFor("deliveryLocationDetail")}</p>}
+                <label className="mt-4 flex cursor-pointer items-center gap-2.5 text-xs font-semibold text-ink-muted">
+                  <input type="checkbox" checked={rememberDeliveryLocation} onChange={(event) => setRememberDeliveryLocation(event.target.checked)} className="h-4 w-4 rounded accent-[#163274]" />
+                  Enregistrer ce lieu pour mes prochaines commandes sur cet appareil
+                </label>
+              </Card>
+            )}
 
             <Card className="p-5 sm:p-6">
               <div className="flex items-center gap-2">
@@ -522,7 +531,7 @@ export default function CheckoutPage() {
 
               <div className="mt-4 space-y-2 border-t border-line pt-4 text-xs text-ink-muted">
                 <p className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500" /> Livraison : {deliveryModeLabels[selectedMode]}</p>
-                <p className="flex items-start gap-2"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500" /> Site : {siteLabel(site)} · Réf. {locationRef || '—'}</p>
+                {isTwoIE ? <p className="flex items-start gap-2"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500" /> Site : {siteLabel(site)} · Réf. {locationRef || '—'}</p> : <p className="flex items-start gap-2"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500" /> Réception : {deliveryLocationType === 'SCHOOL' ? (user?.establishment?.name ?? 'À l’école') : 'À une adresse'} · {deliveryLocationDetail.trim() || 'À préciser'}</p>}
                 {selectedMode === 'MEETUP_POINT' && meetingPointId && (
                   <p className="flex items-start gap-2"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500" /> RDV : {meetingPoints.find((point) => point.id === meetingPointId)?.label ?? 'Point choisi'}</p>
                 )}
@@ -537,7 +546,7 @@ export default function CheckoutPage() {
                 Confirmer la commande
               </Button>
               <p className="mt-3 text-center text-[11px] leading-relaxed text-ink-muted">
-                Après confirmation, WhatsApp s’ouvrira avec un message prêt à envoyer à chaque vendeur. Vous devrez appuyer sur Envoyer dans WhatsApp.
+                Après confirmation, le vendeur sera notifié dans son espace Studify. Vous pourrez retrouver votre commande dans « Mes commandes ».
               </p>
             </Card>
           </aside>

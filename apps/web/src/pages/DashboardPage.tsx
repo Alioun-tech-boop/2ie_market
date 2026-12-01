@@ -628,14 +628,21 @@ export default function DashboardPage() {
                     <div className="mt-4 flex items-center justify-between gap-3">
                       <div className="min-w-0">
                         <p className="truncate text-xs font-bold text-ink">{order.client.name}</p>
-                        <p className="mt-0.5 text-[11px] text-ink-muted">Tél. : {order.client.phone}</p>
-                        <p className="mt-0.5 text-[11px] text-ink-muted">{siteLabel(order.client.site)}</p>
-                        {(order.client.buildingNumber || order.client.roomNumber || order.client.floor !== undefined) && (
-                          <p className="mt-0.5 text-[11px] text-ink-muted">
-                            Bât. {order.client.buildingNumber ?? '—'} · Chambre {order.client.roomNumber ?? '—'} · Étage {order.client.floor ?? '—'}
-                          </p>
+                        <p className="mt-0.5 text-[11px] text-ink-muted">WhatsApp : {order.client.phone}</p>
+                        {order.client.deliveryLocationType ? (
+                          <div className="mt-1.5 rounded-lg border border-brand-100 bg-brand-50 px-3 py-2">
+                            <p className="text-[11px] font-bold text-brand-900">{order.client.deliveryLocationType === 'SCHOOL' ? 'Lieu dans l’école' : 'Adresse de réception'}</p>
+                            <p className="mt-0.5 whitespace-pre-wrap text-[11px] text-ink">{order.client.deliveryLocationDetail}</p>
+                          </div>
+                        ) : (
+                          <>
+                            <p className="mt-0.5 text-[11px] text-ink-muted">{siteLabel(order.client.site)}</p>
+                            {(order.client.buildingNumber || order.client.roomNumber || order.client.floor !== undefined) && (
+                              <p className="mt-0.5 text-[11px] text-ink-muted">Bât. {order.client.buildingNumber ?? '—'} · Chambre {order.client.roomNumber ?? '—'} · Étage {order.client.floor ?? '—'}</p>
+                            )}
+                            {order.client.locationRef && <p className="flex items-center gap-1 text-[11px] text-ink-muted"><MapPin className="h-3 w-3" /> {order.client.locationRef}</p>}
+                          </>
                         )}
-                        {order.client.locationRef && <p className="flex items-center gap-1 text-[11px] text-ink-muted"><MapPin className="h-3 w-3" /> {order.client.locationRef}</p>}
                         {order.meetingPointLabel && <p className="mt-0.5 text-[11px] text-ink-muted">RDV : {order.meetingPointLabel}</p>}
                         {order.clientNote && <p className="mt-2 rounded-lg bg-accent-50 px-2 py-1.5 text-[11px] leading-relaxed text-accent-700"><span className="font-bold">Instructions :</span> {order.clientNote}</p>}
                       </div>

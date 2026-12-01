@@ -180,6 +180,8 @@ export interface MerchantOrder {
     buildingNumber?: string
     roomNumber?: string
     floor?: number
+    deliveryLocationType?: 'SCHOOL' | 'ADDRESS' | null
+    deliveryLocationDetail?: string | null
   }
   items: {
     title: string
