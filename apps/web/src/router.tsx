@@ -134,7 +134,7 @@ const publishRoute = createRoute({
     kind: search.kind === 'service' ? 'service' : 'product',
   }),
   component: () => (
-    <RequireAuth roles={MERCHANTS}>
+    <RequireAuth roles={MERCHANTS} space="MERCHANT">
       <NewListingPage />
     </RequireAuth>
   ),
@@ -143,7 +143,7 @@ const editListingRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/annonces/$id/modifier',
   component: () => (
-    <RequireAuth roles={MERCHANTS}>
+    <RequireAuth roles={MERCHANTS} space="MERCHANT">
       <EditListingPage />
     </RequireAuth>
   ),
@@ -161,7 +161,7 @@ const cartRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/panier',
   component: () => (
-    <RequireAuth roles={ALL_ROLES}>
+    <RequireAuth roles={ALL_ROLES} space="CLIENT">
       <CartPage />
     </RequireAuth>
   ),
@@ -170,7 +170,7 @@ const checkoutRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/commande/nouvelle',
   component: () => (
-    <RequireAuth roles={ALL_ROLES}>
+    <RequireAuth roles={ALL_ROLES} space="CLIENT">
       <CheckoutPage />
     </RequireAuth>
   ),
@@ -179,7 +179,7 @@ const ordersRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/commandes',
   component: () => (
-    <RequireAuth roles={ALL_ROLES}>
+    <RequireAuth roles={ALL_ROLES} space="CLIENT">
       <OrdersPage />
     </RequireAuth>
   ),
@@ -200,7 +200,7 @@ const orderDetailRoute = createRoute({
     created: search.created === '1' || search.created === 'true' || search.created === true ? true : undefined,
   }),
   component: () => (
-    <RequireAuth roles={ALL_ROLES}>
+    <RequireAuth roles={ALL_ROLES} space="CLIENT">
       <OrderDetailPage />
     </RequireAuth>
   ),
