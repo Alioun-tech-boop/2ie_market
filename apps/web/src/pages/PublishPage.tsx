@@ -44,6 +44,7 @@ function PublishPage({ listingId, initialKind = 'product' }: { listingId?: strin
   const [description, setDescription] = useState('')
   const [categoryId, setCategoryId] = useState('')
   const [priceXof, setPriceXof] = useState('')
+  const [originalPriceXof, setOriginalPriceXof] = useState('')
   const [condition, setCondition] = useState<Condition>('NEW')
   const [quantity, setQuantity] = useState('1')
   const [duration, setDuration] = useState('')
@@ -73,6 +74,7 @@ function PublishPage({ listingId, initialKind = 'product' }: { listingId?: strin
         setDescription(listing.description)
         setCategoryId(listing.category?.id ?? categoryResult.categories[0]?.id ?? '')
         setPriceXof(String(listing.priceCents / 100))
+        setOriginalPriceXof(listing.originalPriceCents ? String(listing.originalPriceCents / 100) : '')
         setCondition(listing.condition ?? 'NEW')
         setQuantity(String(listing.quantity ?? 1))
         setDuration(listing.durationMinutes ? String(listing.durationMinutes) : '')
@@ -99,6 +101,7 @@ function PublishPage({ listingId, initialKind = 'product' }: { listingId?: strin
     categoryId,
     type: kind === 'service' ? 'SERVICE' : condition === 'NEW' ? 'PHYSICAL' : 'SECOND_HAND',
     priceCents: Math.round(Number(priceXof || 0)) * 100,
+    originalPriceCents: originalPriceXof.trim() ? Math.round(Number(originalPriceXof)) * 100 : null,
     quantity: kind === 'service' ? null : Math.round(Number(quantity || 0)),
     condition: kind === 'service' ? null : condition,
     availability,
@@ -109,7 +112,7 @@ function PublishPage({ listingId, initialKind = 'product' }: { listingId?: strin
     deliveryEnabled,
     deliveryFeeCents: deliveryEnabled ? Math.round(Number(deliveryFeeXof || 0)) * 100 : null,
     status,
-  }), [kind, title, description, categoryId, condition, priceXof, quantity, availability, duration, requirements, options, status, visibility, deliveryEnabled, deliveryFeeXof])
+  }), [kind, title, description, categoryId, condition, priceXof, originalPriceXof, quantity, availability, duration, requirements, options, status, visibility, deliveryEnabled, deliveryFeeXof])
 
   function handleFiles(selected: FileList | null) {
     if (!selected) return
@@ -132,6 +135,7 @@ function PublishPage({ listingId, initialKind = 'product' }: { listingId?: strin
         form.append('categoryId', payload.categoryId)
         form.append('type', payload.type)
         form.append('priceCents', String(payload.priceCents))
+        if (payload.originalPriceCents != null) form.append('originalPriceCents', String(payload.originalPriceCents))
         form.append('availability', payload.availability)
         form.append('status', payload.status)
         form.append('options', JSON.stringify(payload.options))
@@ -214,7 +218,10 @@ function PublishPage({ listingId, initialKind = 'product' }: { listingId?: strin
                   </div>
                   {error('categoryId') && <p className="mt-1.5 text-xs font-medium text-rose-600">{error('categoryId')}</p>}
                 </div>
-                <Input label="Prix (F CFA)" value={priceXof} onChange={(e) => setPriceXof(e.target.value.replace(/\D/g, ''))} inputMode="numeric" placeholder="Ex. 1500" hint="Saisissez 0 pour indiquer « Gratuit »." error={error('priceCents')} />
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Input label="Prix actuel / promotionnel (F CFA)" value={priceXof} onChange={(e) => setPriceXof(e.target.value.replace(/\D/g, ''))} inputMode="numeric" placeholder="Ex. 1200" hint="Le prix affiché aux acheteurs." error={error('priceCents')} />
+                  <Input label="Ancien prix (facultatif)" value={originalPriceXof} onChange={(e) => setOriginalPriceXof(e.target.value.replace(/\D/g, ''))} inputMode="numeric" placeholder="Ex. 1500" hint="Renseignez-le pour activer le badge PROMO." error={error('originalPriceCents')} />
+                </div>
               </div>
 
               {kind === 'product' ? (
@@ -323,7 +330,7 @@ function PublishPage({ listingId, initialKind = 'product' }: { listingId?: strin
               <div className="flex items-center gap-2 text-brand-700"><Sparkles className="h-4 w-4" /><h2 className="text-sm font-bold">Récapitulatif</h2></div>
               <dl className="mt-4 space-y-3 text-xs">
                 <div className="flex justify-between gap-3"><dt className="text-ink-muted">Type</dt><dd className="font-semibold text-ink">{kind === 'service' ? 'Service' : condition === 'NEW' ? 'Produit neuf' : 'Occasion'}</dd></div>
-                <div className="flex justify-between gap-3"><dt className="text-ink-muted">Tarif</dt><dd className="font-semibold text-ink">{formatPrice(payload.priceCents)}</dd></div>
+                <div className="flex justify-between gap-3"><dt className="text-ink-muted">Tarif</dt><dd className="text-right font-semibold text-ink">{payload.originalPriceCents ? <><span className="mr-2 text-rose-600 line-through">{formatPrice(payload.originalPriceCents)}</span><span className="text-emerald-600">{formatPrice(payload.priceCents)}</span></> : formatPrice(payload.priceCents)}</dd></div>
                 <div className="flex justify-between gap-3"><dt className="text-ink-muted">Photos</dt><dd className="font-semibold text-ink">{totalPhotos}/6</dd></div>
               </dl>
               <div className="mt-5 border-t border-line pt-5">
