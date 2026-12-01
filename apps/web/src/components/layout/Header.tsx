@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate } from '@tanstack/react-router'
-import { Building2, ChevronDown, Heart, LayoutDashboard, LogOut, Package, Plus, ShieldCheck, ShoppingCart, Store, UserRound } from 'lucide-react'
+import { ArrowLeftRight, Building2, ChevronDown, Heart, LayoutDashboard, LogOut, Package, Plus, ShieldCheck, ShoppingCart, Store, UserRound } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useCart } from '../../context/CartContext'
 import { assetUrl } from '../../lib/auth'
@@ -11,7 +11,7 @@ import { NotificationBell } from './NotificationBell'
 import { marketApi, type Establishment } from '../../lib/market'
 
 export function Header() {
-  const { user, status, logout } = useAuth()
+  const { user, status, activeSpace, switchSpace, logout } = useAuth()
   const { itemCount } = useCart()
   const navigate = useNavigate()
   const pathname = useLocation({ select: (location) => location.pathname })
@@ -61,7 +61,7 @@ export function Header() {
           <Link to="/" aria-current={pathname === '/' ? 'page' : undefined} className={`rounded-xl px-2.5 py-2 text-xs font-bold transition-colors lg:px-3 lg:text-sm ${pathname === '/' ? 'bg-brand-50 text-brand-800' : 'text-ink-muted hover:bg-brand-50 hover:text-brand-800'}`}>Accueil</Link>
           <Link to="/recherche" search={{ q: '', category: '', type: 'ALL', site: 'ALL', establishmentId: '', availability: 'ALL', sort: 'recent', page: 1, limit: 12 }} aria-current={pathname.startsWith('/recherche') ? 'page' : undefined} className={`rounded-xl px-2.5 py-2 text-xs font-bold transition-colors lg:px-3 lg:text-sm ${pathname.startsWith('/recherche') ? 'bg-brand-50 text-brand-800' : 'text-ink-muted hover:bg-brand-50 hover:text-brand-800'}`}>Explorer</Link>
           <Link to="/favoris" aria-current={pathname.startsWith('/favoris') ? 'page' : undefined} className={`rounded-xl px-2.5 py-2 text-xs font-bold transition-colors lg:px-3 lg:text-sm ${pathname.startsWith('/favoris') ? 'bg-brand-50 text-brand-800' : 'text-ink-muted hover:bg-brand-50 hover:text-brand-800'}`}>Favoris</Link>
-          <Link to={user?.store ? '/tableau-de-bord' : '/commandes'} aria-current={pathname.startsWith('/commandes') || pathname.startsWith('/tableau-de-bord') ? 'page' : undefined} className={`rounded-xl px-2.5 py-2 text-xs font-bold transition-colors lg:px-3 lg:text-sm ${pathname.startsWith('/commandes') || pathname.startsWith('/tableau-de-bord') ? 'bg-brand-50 text-brand-800' : 'text-ink-muted hover:bg-brand-50 hover:text-brand-800'}`}>{user?.store ? 'Espace vendeur' : 'Commandes'}</Link>
+          <Link to={user?.store && activeSpace === 'MERCHANT' ? '/tableau-de-bord' : '/espace-client'} aria-current={pathname.startsWith('/commandes') || pathname.startsWith('/tableau-de-bord') || pathname.startsWith('/espace-client') ? 'page' : undefined} className={`rounded-xl px-2.5 py-2 text-xs font-bold transition-colors lg:px-3 lg:text-sm ${pathname.startsWith('/commandes') || pathname.startsWith('/tableau-de-bord') || pathname.startsWith('/espace-client') ? 'bg-brand-50 text-brand-800' : 'text-ink-muted hover:bg-brand-50 hover:text-brand-800'}`}>{user?.store && activeSpace === 'MERCHANT' ? 'Espace vendeur' : 'Espace client'}</Link>
         </nav>
 
         <div className="flex min-w-0 shrink-0 items-center gap-1.5 sm:gap-2">
@@ -86,7 +86,7 @@ export function Header() {
 
           <NotificationBell />
 
-          <button
+          {activeSpace === 'CLIENT' && <button
             type="button"
             onClick={() => void navigate({ to: '/panier' })}
             aria-label={`Panier${itemCount > 0 ? `, ${itemCount} article${itemCount > 1 ? 's' : ''}` : ''}`}
@@ -98,7 +98,7 @@ export function Header() {
                 {itemCount > 99 ? '99+' : itemCount}
               </span>
             )}
-          </button>
+          </button>}
 
           {status === 'loading' ? (
             <span className="h-9 w-24 animate-pulse rounded-xl bg-brand-50" />
@@ -139,6 +139,21 @@ export function Header() {
                   >
                     <UserRound className="h-4 w-4" /> Mon profil
                   </button>
+                  {user.role === 'MERCHANT' && (
+                    <button
+                      type="button"
+                      disabled={activeSpace === 'CLIENT' && user.store?.approvalStatus !== 'APPROVED'}
+                      onClick={() => {
+                        const next = activeSpace === 'MERCHANT' ? 'CLIENT' : 'MERCHANT'
+                        switchSpace(next)
+                        setOpenPanel(null)
+                        void navigate({ to: next === 'CLIENT' ? '/espace-client' : '/tableau-de-bord' })
+                      }}
+                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-bold text-brand-800 hover:bg-brand-50 disabled:opacity-40"
+                    >
+                      <ArrowLeftRight className="h-4 w-4" /> {activeSpace === 'MERCHANT' ? 'Passer à l’espace client' : 'Passer à l’espace vendeur'}
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => { setOpenPanel(null); void navigate(user.store ? { to: '/tableau-de-bord', search: { section: 'orders' } } : { to: '/commandes' }) }}
