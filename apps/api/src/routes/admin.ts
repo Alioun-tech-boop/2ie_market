@@ -1212,9 +1212,9 @@ export async function adminRoutes(app: FastifyInstance) {
   app.patch('/couriers/:id', adminWriteGuard, async (request) => {
     const { id } = idParamSchema.parse(request.params)
     const payload = courierSchema.partial().parse(request.body)
-    if (payload.startTime && payload.endTime && payload.startTime >= payload.endTime) throw new HttpError(400, 'COURIER_HOURS_INVALID', 'L’heure de fin doit être après l’heure de début.')
-    const existing = await prisma.courier.findUnique({ where: { id }, select: { id: true } })
+    const existing = await prisma.courier.findUnique({ where: { id }, select: { id: true, startTime: true, endTime: true } })
     if (!existing) throw new HttpError(404, 'COURIER_NOT_FOUND', 'Livreur introuvable.')
+    if ((payload.startTime ?? existing.startTime) >= (payload.endTime ?? existing.endTime)) throw new HttpError(400, 'COURIER_HOURS_INVALID', 'L’heure de fin doit être après l’heure de début.')
     const courier = await prisma.courier.update({ where: { id }, data: payload })
     await prisma.auditLog.create({ data: { actorId: request.user!.id, action: 'COURIER_UPDATED', targetType: 'Courier', targetId: id, meta: { isActive: courier.isActive } } })
     return { courier }
