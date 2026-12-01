@@ -176,7 +176,7 @@ export default function OrderDetailPage() {
               <p className="flex items-center gap-2"><MapPin className="h-3.5 w-3.5 text-brand-500" /> Référence : <strong className="font-mono text-ink">{client.locationRef}</strong></p>
             </div>
             )}
-            <p className="mt-4 border-t border-line pt-3 text-xs text-ink-muted">Contact : <strong className="text-ink">{client.name}</strong> · {client.phone}</p>
+            <p className="mt-4 border-t border-line pt-3 text-xs text-ink-muted">Contact : <strong className="text-ink">{client.name}</strong> · WhatsApp : <strong className="text-ink">{client.phone}</strong></p>
           </Card>
         </div>
 
