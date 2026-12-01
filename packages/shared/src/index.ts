@@ -344,6 +344,8 @@ export const checkoutSchema = z
     floor: z.coerce.number().int().min(0).max(20),
     deliveryMode: z.enum(DELIVERY_MODES),
     meetingPointId: z.string().uuid().optional().nullable(),
+    deliveryLocationType: z.enum(['SCHOOL', 'ADDRESS']).optional().nullable(),
+    deliveryLocationDetail: z.string().trim().max(500).optional().nullable(),
   })
   .strict('Champ non autorisé.')
   .superRefine((data, ctx) => {
@@ -360,6 +362,12 @@ export const checkoutSchema = z
         path: ['meetingPointId'],
         message: 'Aucun point de rendez-vous ne doit être choisi pour une remise en main propre.',
       })
+    }
+    if (data.deliveryLocationType && !data.deliveryLocationDetail?.trim()) {
+      ctx.addIssue({ code: 'custom', path: ['deliveryLocationDetail'], message: 'Indiquez le lieu précis de réception.' })
+    }
+    if (!data.deliveryLocationType && data.deliveryLocationDetail) {
+      ctx.addIssue({ code: 'custom', path: ['deliveryLocationType'], message: 'Choisissez le type de lieu de réception.' })
     }
   })
 
