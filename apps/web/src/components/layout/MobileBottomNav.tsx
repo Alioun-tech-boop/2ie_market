@@ -19,7 +19,7 @@ function currentTab(pathname: string) {
   if (pathname.startsWith('/favoris')) return 'favorites'
   if (pathname.startsWith('/panier') || pathname.startsWith('/commande/nouvelle')) return 'cart'
   if (pathname.startsWith('/commandes') || pathname.startsWith('/commande/') || pathname.startsWith('/espace-client')) return 'orders'
-  if (pathname.startsWith('/tableau-de-bord') || pathname.startsWith('/espace-client')) return 'orders'
+  if (pathname.startsWith('/tableau-de-bord')) return 'orders'
   if (pathname.startsWith('/profil') || pathname.startsWith('/connexion') || pathname.startsWith('/inscription')) return 'profile'
   return null
 }
@@ -32,10 +32,11 @@ export function MobileBottomNav() {
 
   return (
     <nav
-      className="fixed inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-40 isolate rounded-2xl border border-white/10 bg-black px-1.5 pb-1.5 pt-2 shadow-[0_16px_38px_rgba(15,23,42,0.28)] md:hidden"
+      className="fixed inset-x-2 bottom-2 z-50 isolate rounded-2xl border border-white/10 bg-black px-1.5 pb-1.5 pt-2 shadow-[0_16px_38px_rgba(15,23,42,0.28)] md:hidden"
+      style={{ bottom: 'calc(0.5rem + env(safe-area-inset-bottom, 0px))' }}
       aria-label="Navigation principale"
     >
-      <div className={`mx-auto grid max-w-lg ${activeSpace === 'CLIENT' ? 'grid-cols-6' : 'grid-cols-5'} gap-0.5`}>
+      <div className={cn('mx-auto grid max-w-lg', activeSpace === 'CLIENT' ? 'grid-cols-6' : 'grid-cols-5', 'gap-0.5')}>
         {items.filter((item) => activeSpace === 'CLIENT' || item.id !== 'cart').map((item) => {
           const Icon = item.icon
           const selected = active === item.id
@@ -45,13 +46,14 @@ export function MobileBottomNav() {
             : item.id === 'orders' && isApprovedMerchant && activeSpace === 'CLIENT'
               ? '/espace-client'
               : item.id === 'profile' && !user
-              ? '/connexion'
-              : item.to
+                ? '/connexion'
+                : item.to
+
           return (
             <Link
               key={item.id}
               to={to}
-              aria-label={item.id === 'cart' && itemCount > 0 ? `Panier, ${itemCount} articles` : item.label}
+              aria-label={item.id === 'cart' && itemCount > 0 ? 'Panier, ' + itemCount + ' articles' : item.label}
               aria-current={selected ? 'page' : undefined}
               className={cn(
                 'relative flex min-w-0 touch-manipulation flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-1.5 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black',
