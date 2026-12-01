@@ -356,6 +356,7 @@ export default function CheckoutPage() {
               </div>
             </Card>
 
+            {isTwoIE ? (
             <Card className="p-5 sm:p-6">
               <div className="flex items-center gap-2">
                 <MapPin className="h-4 w-4 text-brand-600" />
@@ -429,6 +430,35 @@ export default function CheckoutPage() {
                 </span>
               </div>
             </Card>
+            ) : (
+              <Card className="p-5 sm:p-6">
+                <div className="flex items-center gap-2">
+                  <MapPin className="h-4 w-4 text-brand-600" />
+                  <h2 className="text-sm font-bold text-ink">Lieu de réception</h2>
+                </div>
+                <p className="mt-1.5 text-xs text-ink-muted">Indiquez où le vendeur doit vous remettre votre commande.</p>
+                <fieldset className="mt-5 grid gap-3 sm:grid-cols-2">
+                  <legend className="sr-only">Choisissez le lieu de réception</legend>
+                  <label className={deliveryLocationType === "SCHOOL" ? "flex cursor-pointer items-start gap-3 rounded-xl border border-brand-400 bg-brand-50 px-4 py-3.5" : "flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-white px-4 py-3.5"}>
+                    <input type="radio" name="deliveryLocationType" value="SCHOOL" checked={deliveryLocationType === "SCHOOL"} onChange={() => setDeliveryLocationType("SCHOOL")} className="mt-1 h-4 w-4 accent-[#163274]" />
+                    <span><span className="block text-sm font-bold text-ink">À l’école</span><span className="mt-0.5 block text-xs text-ink-muted">Je récupère ma commande dans mon établissement.</span></span>
+                  </label>
+                  <label className={deliveryLocationType === "ADDRESS" ? "flex cursor-pointer items-start gap-3 rounded-xl border border-brand-400 bg-brand-50 px-4 py-3.5" : "flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-white px-4 py-3.5"}>
+                    <input type="radio" name="deliveryLocationType" value="ADDRESS" checked={deliveryLocationType === "ADDRESS"} onChange={() => setDeliveryLocationType("ADDRESS")} className="mt-1 h-4 w-4 accent-[#163274]" />
+                    <span><span className="block text-sm font-bold text-ink">À une adresse</span><span className="mt-0.5 block text-xs text-ink-muted">Je souhaite recevoir ma commande à une adresse précise.</span></span>
+                  </label>
+                </fieldset>
+                <label htmlFor="checkout-delivery-location" className="mb-2 mt-5 block text-sm font-semibold text-ink">
+                  {deliveryLocationType === "SCHOOL" ? "Lieu exact dans l’école" : "Adresse complète de réception"}
+                </label>
+                <textarea id="checkout-delivery-location" value={deliveryLocationDetail} onChange={(event) => setDeliveryLocationDetail(event.target.value)} placeholder={deliveryLocationType === "SCHOOL" ? "Ex. : Bâtiment A, salle 204, bibliothèque, entrée principale…" : "Ex. : quartier, rue, repère, porte ou indication pour trouver votre domicile…"} maxLength={500} rows={3} required className="w-full resize-y rounded-xl border border-line bg-white px-4 py-3 text-sm text-ink outline-none transition focus:border-brand-400 focus:ring-4 focus:ring-brand-500/10" />
+                {errorFor("deliveryLocationDetail") && <p className="mt-1.5 text-xs font-medium text-rose-600">{errorFor("deliveryLocationDetail")}</p>}
+                <label className="mt-4 flex cursor-pointer items-center gap-2.5 text-xs font-semibold text-ink-muted">
+                  <input type="checkbox" checked={rememberDeliveryLocation} onChange={(event) => setRememberDeliveryLocation(event.target.checked)} className="h-4 w-4 rounded accent-[#163274]" />
+                  Enregistrer ce lieu pour mes prochaines commandes sur cet appareil
+                </label>
+              </Card>
+            )}
 
             <Card className="p-5 sm:p-6">
               <div className="flex items-center gap-2">
