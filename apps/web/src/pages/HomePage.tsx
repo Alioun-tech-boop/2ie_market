@@ -23,14 +23,27 @@ export default function HomePage() {
   const { status, user } = useAuth()
   const [query, setQuery] = useState('')
   const [site, setSite] = useState<SiteFilter>('ALL')
+  const [establishmentId, setEstablishmentId] = useState(() => {
+    try {
+      const saved = window.localStorage.getItem('studify-establishment-id')
+      return saved && saved !== 'ALL' ? saved : user?.establishment?.id ?? ''
+    } catch { return user?.establishment?.id ?? '' }
+  })
   const [categories, setCategories] = useState<PublicCategory[]>([])
   const [popular, setPopular] = useState<Listing[]>([])
   const [recent, setRecent] = useState<Listing[]>([])
   const [services, setServices] = useState<Listing[]>([])
   const [featuredEvent, setFeaturedEvent] = useState<StudifyEvent | null>(null)
-  const [loading, setLoading] = useState(() => {
-    try { return !window.localStorage.getItem('2ie-market-home-v1') } catch { return true }
-  })
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    const onEstablishmentChange = (event: Event) => {
+      const nextId = (event as CustomEvent<string>).detail
+      setEstablishmentId(nextId && nextId !== 'ALL' ? nextId : '')
+    }
+    window.addEventListener('studify-establishment-change', onEstablishmentChange)
+    return () => window.removeEventListener('studify-establishment-change', onEstablishmentChange)
+  }, [])
 
   useEffect(() => {
     if (status !== 'authenticated' || !user) return
@@ -45,11 +58,16 @@ export default function HomePage() {
 
   useEffect(() => {
     let active = true
+    setLoading(true)
+    setPopular([])
+    setRecent([])
+    setServices([])
+    const cacheKey = `studify-home-v2:${establishmentId || 'ALL'}`
     let cachedSnapshot: {
       categories?: PublicCategory[]; popular?: Listing[]; recent?: Listing[]; services?: Listing[]
     } = {}
     try {
-      const cached = window.localStorage.getItem('2ie-market-home-v1')
+      const cached = window.localStorage.getItem(cacheKey)
       if (cached) {
         cachedSnapshot = JSON.parse(cached) as typeof cachedSnapshot
         if (cachedSnapshot.categories) setCategories(cachedSnapshot.categories)
@@ -65,9 +83,9 @@ export default function HomePage() {
       try {
         const [categoryResult, popularResult, recentResult, serviceResult] = await Promise.allSettled([
           marketApi.categories(),
-          marketApi.search({ ...defaultSearchState, sort: 'popular', limit: 8 }),
-          marketApi.search({ ...defaultSearchState, sort: 'recent', limit: 8 }),
-          marketApi.search({ ...defaultSearchState, type: 'SERVICE', sort: 'popular', limit: 8 }),
+          marketApi.search({ ...defaultSearchState, establishmentId, sort: 'popular', limit: 8 }),
+          marketApi.search({ ...defaultSearchState, establishmentId, sort: 'recent', limit: 8 }),
+          marketApi.search({ ...defaultSearchState, establishmentId, type: 'SERVICE', sort: 'popular', limit: 8 }),
         ])
         if (!active) return
         if (categoryResult.status === 'fulfilled') setCategories(categoryResult.value.categories)
@@ -82,7 +100,7 @@ export default function HomePage() {
             recent: recentResult.status === 'fulfilled' ? recentResult.value.listings : (cachedSnapshot.recent ?? recent),
             services: serviceResult.status === 'fulfilled' ? serviceResult.value.listings : (cachedSnapshot.services ?? services),
           }
-          window.localStorage.setItem('2ie-market-home-v1', JSON.stringify(snapshot))
+          window.localStorage.setItem(cacheKey, JSON.stringify(snapshot))
         } catch { /* Le cache reste facultatif si le stockage est plein ou désactivé. */ }
 
         if ([categoryResult, popularResult, recentResult, serviceResult].some((result) => result.status === 'rejected')) {
@@ -97,7 +115,7 @@ export default function HomePage() {
       }
     })()
     return () => { active = false }
-  }, [showToast])
+  }, [showToast, establishmentId])
 
   useEffect(() => {
     let active = true
