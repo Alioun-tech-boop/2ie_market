@@ -1111,4 +1111,77 @@ export async function adminRoutes(app: FastifyInstance) {
 
     return { ok: true }
   })
+
+  app.get('/security/events', adminGuard, async (request) => {
+    const query = z.object({
+      status: z.enum(['OPEN', 'REVIEWED', 'FALSE_POSITIVE', 'BLOCKED']).optional(),
+      severity: z.enum(['INFO', 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL']).optional(),
+      eventType: z.string().trim().min(3).max(80).optional(),
+      ...pagination,
+    }).parse(request.query)
+    const where = {
+      ...(query.status ? { status: query.status } : {}),
+      ...(query.severity ? { severity: query.severity } : {}),
+      ...(query.eventType ? { eventType: query.eventType } : {}),
+    }
+    const [events, total, openHighRisk, critical] = await prisma.$transaction([
+      prisma.securityEvent.findMany({
+        where,
+        skip: (query.page - 1) * query.limit,
+        take: query.limit,
+        orderBy: [{ riskScore: 'desc' }, { createdAt: 'desc' }],
+        include: { actor: { select: { id: true, firstName: true, lastName: true, email: true } } },
+      }),
+      prisma.securityEvent.count({ where }),
+      prisma.securityEvent.count({ where: { status: 'OPEN', riskScore: { gte: 70 } } }),
+      prisma.securityEvent.count({ where: { status: 'OPEN', severity: 'CRITICAL' } }),
+    ])
+    return {
+      events: events.map((event) => ({
+        id: event.id,
+        eventType: event.eventType,
+        severity: event.severity,
+        riskScore: event.riskScore,
+        status: event.status,
+        actor: event.actor,
+        ipHash: event.ipHash,
+        emailHash: event.emailHash,
+        userAgent: event.userAgent,
+        details: event.details,
+        createdAt: event.createdAt.toISOString(),
+        reviewedAt: event.reviewedAt?.toISOString() ?? null,
+        resolutionNote: event.resolutionNote,
+      })),
+      stats: { openHighRisk, critical },
+      pagination: { page: query.page, limit: query.limit, total, pages: Math.ceil(total / query.limit) },
+    }
+  })
+
+  app.patch('/security/events/:id', adminWriteGuard, async (request) => {
+    const { id } = idParamSchema.parse(request.params)
+    const payload = z.object({
+      status: z.enum(['REVIEWED', 'FALSE_POSITIVE', 'BLOCKED']),
+      resolutionNote: z.string().trim().max(500).optional().nullable(),
+    }).strict().parse(request.body)
+    const existing = await prisma.securityEvent.findUnique({ where: { id }, select: { id: true, status: true } })
+    if (!existing) throw new HttpError(404, 'SECURITY_EVENT_NOT_FOUND', 'Événement de sécurité introuvable.')
+    const updated = await prisma.$transaction(async (tx) => {
+      const event = await tx.securityEvent.update({
+        where: { id },
+        data: { status: payload.status, reviewedById: request.user!.id, reviewedAt: new Date(), resolutionNote: payload.resolutionNote ?? null },
+      })
+      await tx.auditLog.create({
+        data: {
+          actorId: request.user!.id,
+          action: 'SECURITY_EVENT_REVIEWED',
+          targetType: 'SecurityEvent',
+          targetId: id,
+          meta: { previousStatus: existing.status, status: payload.status, resolutionNote: payload.resolutionNote ?? null },
+        },
+      })
+      return event
+    })
+    return { event: { id: updated.id, status: updated.status, reviewedAt: updated.reviewedAt?.toISOString() ?? null } }
+  })
+
 }
