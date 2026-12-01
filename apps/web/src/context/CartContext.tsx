@@ -35,7 +35,7 @@ function errorMessage(cause: unknown): string {
 }
 
 export function CartProvider({ children }: { children: ReactNode }) {
-  const { status } = useAuth()
+  const { status, activeSpace } = useAuth()
   const { showToast } = useToast()
   const [cart, setCart] = useState<CartDto>(emptyCart)
   const [loading, setLoading] = useState(false)
@@ -45,6 +45,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
     const version = ++requestVersion.current
     if (status !== 'authenticated') {
       setCart(emptyCart)
+      setLoading(false)
+      return
+    }
+    if (activeSpace !== 'CLIENT') {
       setLoading(false)
       return
     }
@@ -64,7 +68,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     } finally {
       if (version === requestVersion.current) setLoading(false)
     }
-  }, [status, showToast])
+  }, [status, activeSpace, showToast])
 
   useEffect(() => {
     void refresh()
@@ -72,6 +76,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const applyMutation = useCallback(
     async (run: () => Promise<{ cart: CartDto }>, title: string) => {
+      if (activeSpace !== 'CLIENT') {
+        showToast({ tone: 'info', title: 'Espace vendeur', description: 'Passez à votre espace client pour effectuer un achat.' })
+        return
+      }
       if (status !== 'authenticated') {
         showToast({ tone: 'info', title: 'Connexion requise', description: 'Connectez-vous pour continuer.' })
         return
@@ -85,7 +93,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         throw cause
       }
     },
-    [status, showToast],
+    [status, activeSpace, showToast],
   )
 
   const addItem = useCallback(
@@ -115,7 +123,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<CartContextValue>(
     () => ({
-      cart,
+      cart: activeSpace === 'CLIENT' ? cart : emptyCart,
       loading,
       refresh,
       addItem,
@@ -123,9 +131,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
       removeItem,
       setNote,
       clear,
-      itemCount: cart.itemCount,
+      itemCount: activeSpace === 'CLIENT' ? cart.itemCount : 0,
     }),
-    [cart, loading, refresh, addItem, updateQuantity, removeItem, setNote, clear],
+    [cart, loading, refresh, addItem, updateQuantity, removeItem, setNote, clear, activeSpace],
   )
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>
