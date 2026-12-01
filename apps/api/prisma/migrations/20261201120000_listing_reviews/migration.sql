@@ -15,3 +15,5 @@ CREATE UNIQUE INDEX "listing_reviews_listing_id_author_id_key"
   ON "listing_reviews"("listing_id", "author_id");
 CREATE INDEX "listing_reviews_listing_id_created_at_idx"
   ON "listing_reviews"("listing_id", "created_at");
+
+ALTER TABLE "listing_reviews" ENABLE ROW LEVEL SECURITY;
