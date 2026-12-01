@@ -129,9 +129,13 @@ export default function CheckoutPage() {
 
     try {
       if (!isTwoIE && user?.id) {
-        const key = 'studify-delivery-location:' + user.id
-        if (rememberDeliveryLocation) window.localStorage.setItem(key, JSON.stringify({ type: deliveryLocationType, detail: deliveryLocationDetail.trim() }))
-        else window.localStorage.removeItem(key)
+        try {
+          const key = 'studify-delivery-location:' + user.id
+          if (rememberDeliveryLocation) window.localStorage.setItem(key, JSON.stringify({ type: deliveryLocationType, detail: deliveryLocationDetail.trim() }))
+          else window.localStorage.removeItem(key)
+        } catch {
+          // L'enregistrement local est facultatif et ne doit jamais bloquer la commande.
+        }
       }
       const result = await ordersApi.checkout({
         clientName: clientName.trim(),
@@ -453,9 +457,9 @@ export default function CheckoutPage() {
                   </label>
                 </fieldset>
                 <label htmlFor="checkout-delivery-location" className="mb-2 mt-5 block text-sm font-semibold text-ink">
-                  {deliveryLocationType === "SCHOOL" ? "Lieu exact dans l’école" + (user?.establishment?.name ? " — " + user.establishment.name : "") : "Adresse complète de réception"}
+                  {deliveryLocationType === "SCHOOL" ? (user?.establishment?.name ? "Lieu exact dans l’école — " + user.establishment.name : "Nom de l’école et lieu exact") : "Adresse complète de réception"}
                 </label>
-                <textarea id="checkout-delivery-location" value={deliveryLocationDetail} onChange={(event) => setDeliveryLocationDetail(event.target.value)} placeholder={deliveryLocationType === "SCHOOL" ? "Ex. : Bâtiment A, salle 204, bibliothèque, entrée principale…" : "Ex. : quartier, rue, repère, porte ou indication pour trouver votre domicile…"} maxLength={500} rows={3} required className="w-full resize-y rounded-xl border border-line bg-white px-4 py-3 text-sm text-ink outline-none transition focus:border-brand-400 focus:ring-4 focus:ring-brand-500/10" />
+                <textarea id="checkout-delivery-location" value={deliveryLocationDetail} onChange={(event) => setDeliveryLocationDetail(event.target.value)} placeholder={deliveryLocationType === "SCHOOL" ? (user?.establishment?.name ? "Ex. : Bâtiment A, salle 204, bibliothèque, entrée principale…" : "Ex. : Université X, bâtiment A, salle 204, bibliothèque…") : "Ex. : quartier, rue, repère, porte ou indication pour trouver votre domicile…"} maxLength={500} rows={3} required className="w-full resize-y rounded-xl border border-line bg-white px-4 py-3 text-sm text-ink outline-none transition focus:border-brand-400 focus:ring-4 focus:ring-brand-500/10" />
                 {errorFor("deliveryLocationDetail") && <p className="mt-1.5 text-xs font-medium text-rose-600">{errorFor("deliveryLocationDetail")}</p>}
                 <label className="mt-4 flex cursor-pointer items-center gap-2.5 text-xs font-semibold text-ink-muted">
                   <input type="checkbox" checked={rememberDeliveryLocation} onChange={(event) => setRememberDeliveryLocation(event.target.checked)} className="h-4 w-4 rounded accent-[#163274]" />
