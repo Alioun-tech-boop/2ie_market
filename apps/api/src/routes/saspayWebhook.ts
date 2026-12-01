@@ -118,7 +118,7 @@ export async function saspayWebhookRoutes(app: FastifyInstance) {
 
         if (purpose === 'EVENT_TICKET_LOT') {
           const lot = await tx.eventTicketLot.findUnique({ where: { id: recordId } })
-          if (!lot || lot.status !== 'PENDING' || lot.purchaseAmount !== receivedAmount) return
+          if (!lot || !['INITIATING', 'PENDING'].includes(lot.status) || lot.purchaseAmount !== receivedAmount) return
           await tx.eventTicketLot.update({
             where: { id: lot.id },
             data: succeeded
@@ -139,10 +139,20 @@ export async function saspayWebhookRoutes(app: FastifyInstance) {
             where: { id: booking.id },
             data: { paymentStatus: 'PAID', providerTransactionId: data.id, tickets: { create: tokens.map((token) => ({ reference: token, qrTokenHash: qrDigest(token) })) } },
           })
+          for (const allocation of booking.lotAllocations) {
+            await tx.eventTicketLot.update({
+              where: { id: allocation.lotId },
+              data: { soldTickets: { increment: allocation.quantity } },
+            })
+          }
         } else {
           await tx.eventBooking.update({
             where: { id: booking.id },
             data: { paymentStatus: 'CANCELLED', providerTransactionId: data.id },
+          })
+          await tx.eventTicketType.update({
+            where: { id: booking.ticketTypeId },
+            data: { soldCount: { decrement: booking.quantity } },
           })
           for (const allocation of booking.lotAllocations) {
             await tx.eventTicketLot.update({
