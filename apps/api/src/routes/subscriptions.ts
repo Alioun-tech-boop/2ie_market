@@ -42,8 +42,7 @@ export async function subscriptionRoutes(app: FastifyInstance) {
       orderBy: { submittedAt: 'desc' },
     })
     return {
-      amount: payment.amount,
-        durationMonths: payment.durationMonths,
+      amount: MONTHLY_PRICE,
       expiresAt: store.subscriptionExpiresAt?.toISOString() ?? null,
       pending: pending ? { submittedAt: pending.submittedAt.toISOString(), checkoutUrl: pending.checkoutUrl, amount: pending.amount, durationMonths: pending.durationMonths } : null,
       expired: !store.subscriptionExpiresAt || store.subscriptionExpiresAt <= new Date(),
