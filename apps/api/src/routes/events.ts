@@ -291,7 +291,15 @@ export async function eventRoutes(app: FastifyInstance) {
       where: { id: request.user!.id },
       select: { firstName: true, lastName: true, email: true, phoneE164: true },
     })
-    const booking = await prisma.$transaction(async (tx) => {
+    const reservation = await prisma.$transaction(async (tx) => {
+      const existing = await tx.eventBooking.findFirst({
+        where: { userId: request.user!.id, ticketTypeId: type.id, paymentStatus: 'PENDING' },
+        orderBy: { createdAt: 'desc' },
+      })
+      if (existing) {
+        if (existing.checkoutUrl) return { booking: existing, reused: true }
+        throw new HttpError(409, 'TICKET_PAYMENT_PENDING', 'Un paiement de billet est déjà en cours. Vérifiez vos réservations avant de recommencer.')
+      }
       const capacity = await tx.eventTicketType.updateMany({
         where: { id: type.id, isActive: true, soldCount: { lte: type.quota - payload.quantity } },
         data: { soldCount: { increment: payload.quantity } },
@@ -334,8 +342,12 @@ export async function eventRoutes(app: FastifyInstance) {
         await tx.eventTicketLotAllocation.create({ data: { lotId: lot.id, bookingId: created.id, quantity } })
         toAllocate -= quantity
       }
-      return created
+      return { booking: created, reused: false }
     })
+    const booking = reservation.booking
+    if (reservation.reused && booking.checkoutUrl) {
+      return reply.code(200).send({ booking: { id: booking.id, reference: booking.reference, paymentStatus: booking.paymentStatus, tickets: [] }, checkoutUrl: booking.checkoutUrl })
+    }
 
     try {
       const checkout = await createSasPayCheckout({
@@ -349,7 +361,7 @@ export async function eventRoutes(app: FastifyInstance) {
       })
       await prisma.eventBooking.update({
         where: { id: booking.id },
-        data: { saspaySessionId: checkout.sessionId },
+        data: { saspaySessionId: checkout.sessionId, checkoutUrl: checkout.checkoutUrl },
       })
       return reply.code(201).send({
         booking: { id: booking.id, reference: booking.reference, paymentStatus: booking.paymentStatus, tickets: [] },
