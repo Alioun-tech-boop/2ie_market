@@ -99,6 +99,7 @@ function publicErrorMessage(code: string, status: number): string {
     INVALID_SESSION: 'Votre session a expiré. Connectez-vous à nouveau.',
     INVALID_REFRESH_TOKEN: 'Votre session a expiré. Connectez-vous à nouveau.',
     ACCOUNT_SUSPENDED: 'Ce compte est temporairement indisponible.',
+    CLIENT_SPACE_REQUIRED: 'Passez à votre espace client pour effectuer un achat ou consulter vos commandes personnelles.',
     MERCHANT_PENDING: 'Votre demande vendeur est encore en attente de validation.',
     MERCHANT_REJECTED: 'Votre demande vendeur a été refusée. Contactez l’administration.',
     MERCHANT_NOT_APPROVED: 'Cette fonction sera accessible après validation de votre compte vendeur.',
@@ -130,6 +131,9 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
   // suppression d'annonce, déconnexion, etc.).
   const headers = new Headers(options.headers)
   headers.set('Accept', 'application/json')
+  if (typeof window !== 'undefined') {
+    headers.set('X-Studify-Space', window.localStorage.getItem('studify-active-space') ?? 'CLIENT')
+  }
   if (!isFormData && options.body !== undefined && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
   }
