@@ -46,5 +46,5 @@ export const config = {
   // SasPay sandbox is the safe default; live mode requires an explicit URL and key.
   saspayApiKey: process.env.SASPAY_API_KEY ?? '',
   saspayWebhookSecret: process.env.SASPAY_WEBHOOK_SECRET ?? '',
-  saspayBaseUrl: (process.env.SASPAY_BASE_URL ?? 'https://sandbox-api.saspay.me').replace(/\\/+$/, ''),
+  saspayBaseUrl: (process.env.SASPAY_BASE_URL ?? 'https://sandbox-api.saspay.me').replace(/\/+$/, ''),
 }
