@@ -144,7 +144,7 @@ export const ordersApi = {
   getOrder: (reference: string) =>
     api<{ group: OrderGroupDto }>(`/orders/${encodeURIComponent(reference)}`),
   checkout: (payload: CheckoutPayload) => api<{ group: OrderGroupDto }>('/orders', jsonBody('POST', payload)),
-  availableCouriers: (id: string) => api<{ city: string; couriers: Array<{ id: string; fullName: string; phoneE164: string; coverageCities: string[]; serviceDays: string[]; startTime: string; endTime: string }>; assignedCourier: { id: string; fullName: string } | null }>(`/me/orders/${encodeURIComponent(id)}/couriers`),
+  availableCouriers: (id: string) => api<{ city: string; couriers: Array<{ id: string; fullName: string; phoneE164: string; coverageCities: string[]; serviceDays: string[]; startTime: string; endTime: string; availableNow: boolean }>; assignedCourier: { id: string; fullName: string } | null }>(`/me/orders/${encodeURIComponent(id)}/couriers`),
   assignCourier: (id: string, courierId: string) => api<{ whatsappUrl: string; courier: { fullName: string } }>(`/me/orders/${encodeURIComponent(id)}/courier`, jsonBody('POST', { courierId })),
   updateStatus: (id: string, status: OrderStatus) =>
     api<{ order: OrderDto }>(`/me/orders/${encodeURIComponent(id)}/status`, jsonBody('PATCH', { status })),
