@@ -7,7 +7,7 @@ import {
   type OrderStatus,
 } from '@2ie/shared'
 import { randomUUID } from 'node:crypto'
-import type { FastifyInstance } from 'fastify'
+import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import { authenticate } from '../middlewares/authenticate'
 import { authorize } from '../middlewares/authorize'
@@ -44,7 +44,12 @@ function aggregateStatus(statuses: OrderStatus[]): OrderStatus {
 }
 
 export async function orderRoutes(app: FastifyInstance) {
-  const clientGuard = { preHandler: [authenticate] }
+  const requireClientSpace = async (request: FastifyRequest) => {
+    if (request.user?.role === 'MERCHANT' && request.headers['x-studify-space'] !== 'CLIENT') {
+      throw new HttpError(403, 'CLIENT_SPACE_REQUIRED', 'Passez à votre espace client pour effectuer cette opération.')
+    }
+  }
+  const clientGuard = { preHandler: [authenticate, requireClientSpace] }
   const merchantGuard = { preHandler: [authenticate, authorize('MERCHANT')] }
 
   app.get('/meeting-points', async () => {
