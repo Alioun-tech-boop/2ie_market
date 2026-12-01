@@ -184,7 +184,8 @@ export default function DashboardPage() {
     try {
       const result = await ordersApi.availableCouriers(order.id)
       setCouriersByOrder((current) => ({ ...current, [order.id]: result }))
-      if (result.couriers[0]) setSelectedCourierByOrder((current) => ({ ...current, [order.id]: result.couriers[0].id }))
+      const preferred = result.assignedCourier?.id ?? result.couriers.find((courier) => courier.availableNow)?.id ?? result.couriers[0]?.id
+      if (preferred) setSelectedCourierByOrder((current) => ({ ...current, [order.id]: preferred }))
     } catch (error) {
       showToast({ tone: 'accent', title: 'Livreurs indisponibles', description: error instanceof Error ? error.message : 'Réessayez.' })
     } finally { setCourierBusyId(null) }
@@ -690,10 +691,10 @@ export default function DashboardPage() {
                             {couriersByOrder[order.id].couriers.length === 0 ? <p className="rounded-lg bg-white p-3 text-xs text-ink-muted">Aucun livreur disponible actuellement dans cette ville. Vérifiez plus tard ou contactez un livreur enregistré.</p> : <>
                               <label className="block text-[11px] font-bold text-ink">Livreurs en service dans {couriersByOrder[order.id].city}
                                 <select className="mt-1.5 h-10 w-full rounded-xl border border-line bg-white px-3 text-xs font-semibold text-ink" value={selectedCourierByOrder[order.id] ?? ''} onChange={(event) => setSelectedCourierByOrder((current) => ({ ...current, [order.id]: event.target.value }))}>
-                                  {couriersByOrder[order.id].couriers.map((courier) => <option key={courier.id} value={courier.id}>{courier.fullName} · {courier.startTime}–{courier.endTime}</option>)}
+                                  {couriersByOrder[order.id].couriers.map((courier) => <option key={courier.id} value={courier.id} disabled={!courier.availableNow}>{courier.fullName} · {courier.startTime}–{courier.endTime} · {courier.availableNow ? 'En service' : 'Hors service'}</option>)}
                                 </select>
                               </label>
-                              <Button size="sm" loading={courierBusyId === order.id} onClick={() => void contactCourier(order)} iconLeft={<MessageCircle className="h-4 w-4" />}>Préparer WhatsApp</Button>
+                              <Button size="sm" loading={courierBusyId === order.id} disabled={!couriersByOrder[order.id].couriers.some((courier) => courier.id === selectedCourierByOrder[order.id] && courier.availableNow)} onClick={() => void contactCourier(order)} iconLeft={<MessageCircle className="h-4 w-4" />}>Préparer WhatsApp</Button>
                               {courierWhatsappLinks[order.id] && <a href={courierWhatsappLinks[order.id]} target="_blank" rel="noreferrer" className="inline-flex min-h-9 items-center gap-2 rounded-xl bg-[#25D366] px-3 py-2 text-xs font-extrabold text-white"><MessageCircle className="h-4 w-4" /> Envoyer les détails sur WhatsApp</a>}
                             </>}
                           </div>
