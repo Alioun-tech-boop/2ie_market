@@ -159,7 +159,7 @@ export function Header() {
                     onClick={() => { setOpenPanel(null); void navigate(user.store ? { to: '/tableau-de-bord', search: { section: 'orders' } } : { to: '/commandes' }) }}
                     className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-muted hover:bg-brand-50 hover:text-brand-800"
                   >
-                    <Package className="h-4 w-4" /> {user.store ? 'Mes commandes vendeur' : 'Mes commandes'}
+                    <Package className="h-4 w-4" /> {user.store && activeSpace === 'MERCHANT' ? 'Commandes reçues' : 'Mes commandes'}
                   </button>
 
                   <button
@@ -167,7 +167,7 @@ export function Header() {
                     onClick={() => { setOpenPanel(null); void navigate(user.store ? { to: '/tableau-de-bord' } : { to: '/espace-client' }) }}
                     className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-muted hover:bg-brand-50 hover:text-brand-800"
                   >
-                    <LayoutDashboard className="h-4 w-4" /> {user.store ? 'Mon espace vendeur' : 'Mon espace client'}
+                    <LayoutDashboard className="h-4 w-4" /> {user.store && activeSpace === 'MERCHANT' ? 'Mon espace vendeur' : 'Mon espace client'}
                   </button>
                   <a
                     href="/favoris"
