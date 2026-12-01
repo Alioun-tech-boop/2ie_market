@@ -153,7 +153,7 @@ export default function HomePage() {
           </div>
         </section>
       )}
-      <HomeDiscoverySection listings={[...popular, ...recent]} onSeeAll={() => goSearch({ sort: 'popular' })} />
+      <HomeDiscoverySection listings={[...popular, ...recent]} onSeeAll={() => void navigate({ to: '/boutiques' })} />
       <CategoriesSection
         categories={categories}
         loading={loading}
