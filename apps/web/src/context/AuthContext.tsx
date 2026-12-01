@@ -42,6 +42,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [activeSpace, setActiveSpace] = useState<ActiveSpace>('CLIENT')
 
   const apply = useCallback((next: SelfUser) => {
+    const saved = window.localStorage.getItem(`studify-active-space:${next.id}`)
+    const nextSpace: ActiveSpace = next.role === 'MERCHANT' && saved === 'CLIENT' ? 'CLIENT' : next.role === 'MERCHANT' ? 'MERCHANT' : 'CLIENT'
+    setActiveSpace(nextSpace)
+    window.localStorage.setItem('studify-active-space', nextSpace)
     setUser(next)
     setStatus('authenticated')
   }, [])
@@ -50,18 +54,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { user: next } = await authApi.refresh()
     apply(next)
   }, [apply])
-
-  useEffect(() => {
-    if (!user) {
-      setActiveSpace('CLIENT')
-      return
-    }
-    const fallback: ActiveSpace = user.role === 'MERCHANT' ? 'MERCHANT' : 'CLIENT'
-    const saved = window.localStorage.getItem(`studify-active-space:${user.id}`)
-    const next: ActiveSpace = user.role === 'MERCHANT' && saved === 'CLIENT' ? 'CLIENT' : fallback
-    setActiveSpace(next)
-    window.localStorage.setItem('studify-active-space', next)
-  }, [user?.id, user?.role])
 
   const switchSpace = useCallback((space: ActiveSpace) => {
     if (!user) return
