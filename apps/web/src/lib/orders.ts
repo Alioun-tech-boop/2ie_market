@@ -46,6 +46,8 @@ export interface ClientSnapshotDto {
   floor: number
   /** Référence lisible (B1.87 R0), communiquée uniquement au vendeur concerné. */
   locationRef: string
+  deliveryLocationType: 'SCHOOL' | 'ADDRESS' | null
+  deliveryLocationDetail: string | null
 }
 
 export interface OrderItemDto {
@@ -113,6 +115,8 @@ export interface CheckoutPayload {
   floor: number
   deliveryMode: DeliveryMode
   meetingPointId?: string | null
+  deliveryLocationType?: 'SCHOOL' | 'ADDRESS' | null
+  deliveryLocationDetail?: string | null
 }
 
 type CartResponse = { cart: CartDto }
