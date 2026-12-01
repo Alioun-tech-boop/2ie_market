@@ -396,4 +396,92 @@ export async function orderRoutes(app: FastifyInstance) {
     }
     return { order: toOrderDto(updated) }
   })
+
+  app.get('/me/orders/:id/couriers', merchantGuard, async (request) => {
+    const { id } = idParam.parse(request.params)
+    const order = await prisma.order.findFirst({
+      where: { id, store: { ownerId: request.user!.id } },
+      include: { orderGroup: true, store: { select: { name: true } } },
+    })
+    if (!order) throw new HttpError(404, 'ORDER_NOT_FOUND', 'Commande introuvable.')
+    if (order.deliveryMode !== 'HAND_DELIVERY' || !order.orderGroup?.snapshotDeliveryCity) {
+      throw new HttpError(400, 'DELIVERY_NOT_APPLICABLE', 'Cette commande ne nécessite pas une livraison à domicile.')
+    }
+    if (!['CONFIRMED', 'PREPARING', 'READY'].includes(order.status)) {
+      throw new HttpError(409, 'ORDER_NOT_CONFIRMED', 'Les livreurs sont accessibles après confirmation de la commande.')
+    }
+    const city = order.orderGroup.snapshotDeliveryCity
+    const nowParts = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Africa/Ouagadougou', weekday: 'long', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    }).formatToParts(new Date())
+    const parts = Object.fromEntries(nowParts.map((part) => [part.type, part.value]))
+    const day = String(parts.weekday ?? '').toUpperCase()
+    const currentTime = String(parts.hour ?? '00') + ':' + String(parts.minute ?? '00')
+    const couriers = await prisma.courier.findMany({
+      where: { isActive: true, coverageCities: { has: city } },
+      orderBy: { fullName: 'asc' },
+    })
+    return {
+      city,
+      couriers: couriers.filter((courier) =>
+        courier.serviceDays.includes(day) && currentTime >= courier.startTime && currentTime <= courier.endTime,
+      ).map(({ id: courierId, fullName, phoneE164, coverageCities, serviceDays, startTime, endTime }) => ({
+        id: courierId, fullName, phoneE164, coverageCities, serviceDays, startTime, endTime,
+      })),
+      assignedCourier: order.courierId ? await prisma.courier.findUnique({ where: { id: order.courierId }, select: { id: true, fullName: true } }) : null,
+    }
+  })
+
+  app.post('/me/orders/:id/courier', merchantGuard, async (request) => {
+    const { id } = idParam.parse(request.params)
+    const payload = z.object({ courierId: z.string().uuid() }).strict().parse(request.body)
+    const order = await prisma.order.findFirst({
+      where: { id, store: { ownerId: request.user!.id } },
+      include: { items: true, orderGroup: true, store: { select: { name: true } } },
+    })
+    if (!order) throw new HttpError(404, 'ORDER_NOT_FOUND', 'Commande introuvable.')
+    if (order.deliveryMode !== 'HAND_DELIVERY' || !order.orderGroup?.snapshotDeliveryCity) {
+      throw new HttpError(400, 'DELIVERY_NOT_APPLICABLE', 'Cette commande ne nécessite pas une livraison à domicile.')
+    }
+    if (!['CONFIRMED', 'PREPARING', 'READY'].includes(order.status)) {
+      throw new HttpError(409, 'ORDER_NOT_CONFIRMED', 'Confirmez la commande avant de choisir un livreur.')
+    }
+    const city = order.orderGroup.snapshotDeliveryCity
+    const nowParts = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Africa/Ouagadougou', weekday: 'long', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    }).formatToParts(new Date())
+    const parts = Object.fromEntries(nowParts.map((part) => [part.type, part.value]))
+    const day = String(parts.weekday ?? '').toUpperCase()
+    const currentTime = String(parts.hour ?? '00') + ':' + String(parts.minute ?? '00')
+    const courier = await prisma.courier.findFirst({
+      where: { id: payload.courierId, isActive: true, coverageCities: { has: city } },
+    })
+    if (!courier || !courier.serviceDays.includes(day) || currentTime < courier.startTime || currentTime > courier.endTime) {
+      throw new HttpError(409, 'COURIER_UNAVAILABLE', 'Ce livreur ne couvre pas cette ville ou n’est pas en service actuellement.')
+    }
+    await prisma.order.update({ where: { id }, data: { courierId: courier.id, courierAssignedAt: new Date() } })
+    const itemsText = order.items.map((item) => '- ' + item.quantity + ' × ' + item.snapshotTitle).join('\n')
+    const deliveryPlace = order.orderGroup.snapshotDeliveryLocationDetail
+      ? order.orderGroup.snapshotDeliveryLocationDetail
+      : [order.snapshotLocationRef, 'Bât. ' + order.snapshotBuildingNumber, 'Chambre ' + order.snapshotRoomNumber, 'Étage ' + order.snapshotFloor].join(' · ')
+    const message = [
+      'Bonjour ' + courier.fullName + ',',
+      'Une demande de livraison Studify vous est proposée.',
+      'Commande : ' + order.orderNumber,
+      'Boutique : ' + order.store.name,
+      'Client : ' + order.snapshotClientName,
+      'Téléphone client : ' + (order.snapshotClientWhatsapp || order.snapshotClientPhone),
+      'Ville : ' + city,
+      'Lieu de réception : ' + deliveryPlace,
+      'Articles :',
+      itemsText,
+      'Merci de confirmer votre disponibilité et de convenir directement avec nous du tarif de livraison. Le tarif est fixé hors Studify.',
+    ].join('\n')
+    const phone = courier.phoneE164.replace(/\D/g, '')
+    return {
+      courier: { id: courier.id, fullName: courier.fullName, phoneE164: courier.phoneE164 },
+      whatsappUrl: 'https://wa.me/' + phone + '?text=' + encodeURIComponent(message),
+    }
+  })
+
 }
