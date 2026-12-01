@@ -188,7 +188,6 @@ model Establishment {
   representativeUserId String? @unique @map("representative_user_id") @db.Uuid
   representativeUser User? @relation("EstablishmentRepresentative", fields: [representativeUserId], references: [id], onDelete: SetNull)
   events    Event[]
-  managedTicketLots EventTicketLot[] @relation("EventTicketLotRepresentative")
   createdAt DateTime           @default(now()) @map("created_at")
   updatedAt DateTime           @updatedAt @map("updated_at")
 
