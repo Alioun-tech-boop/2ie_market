@@ -19,10 +19,6 @@ export default function EventDetailPage() {
   const [lotCount,setLotCount]=useState('2')
   const [buyingLots,setBuyingLots]=useState(false)
 
-  async function loadStock() {
-    try { setStock(await eventsApi.ticketStock(id)) } catch { setStock(null) }
-  }
-
   useEffect(()=>{
     let active=true
     Promise.all([
@@ -53,7 +49,7 @@ export default function EventDetailPage() {
 
   async function purchaseLots(){
     const count=Number(lotCount)
-    if(!Number.isInteger(count)||count<2||count>500){setError('Choisissez entre 1 et 500 lots.');return}
+    if(!Number.isInteger(count)||count<2||count>500){setError('Choisissez entre 2 et 500 lots.');return}
     setBuyingLots(true);setError('')
     try{
       const result=await eventsApi.purchaseLots(id,count)
