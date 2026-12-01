@@ -110,7 +110,7 @@ export async function merchantRoutes(app: FastifyInstance) {
       prisma.listing.count({ where: { storeId: store.id, status: { not: 'ARCHIVED' } } }),
       prisma.order.findMany({
         where: { storeId: store.id, ...(status ? { status } : {}) },
-        include: { items: true, meetingPoint: true, orderGroup: { select: { reference: true, snapshotDeliveryLocationType: true, snapshotDeliveryLocationDetail: true } }, store: { include: { location: true, owner: { select: { phoneE164: true } } } } },
+        include: { items: true, meetingPoint: true, orderGroup: { select: { reference: true, snapshotDeliveryLocationType: true, snapshotDeliveryLocationDetail: true, snapshotDeliveryCity: true } }, store: { include: { location: true, owner: { select: { phoneE164: true } } } } },
         orderBy: { createdAt: 'desc' },
         take: 50,
       }),
