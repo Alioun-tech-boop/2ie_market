@@ -61,7 +61,7 @@ export default function StorePage() {
       <main className="container-premium py-10">
         <Skeleton className="h-52 w-full rounded-3xl" />
         <Skeleton className="mt-8 h-12 w-full max-w-lg" />
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-4">
           {Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-72 rounded-2xl" />)}
         </div>
       </main>
