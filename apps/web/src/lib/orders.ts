@@ -118,6 +118,7 @@ export interface CheckoutPayload {
   meetingPointId?: string | null
   deliveryLocationType?: 'SCHOOL' | 'ADDRESS' | null
   deliveryLocationDetail?: string | null
+  deliveryCity?: string | null
 }
 
 type CartResponse = { cart: CartDto }
