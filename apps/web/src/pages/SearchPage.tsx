@@ -77,7 +77,7 @@ export default function SearchPage() {
   const navigatedQuery = useRef(search.q)
   const requestId = useRef(0)
 
-  const { q, category, type, site, establishmentId, availability, minPriceCents, maxPriceCents, sort, page } = search
+  const { q, category, type, site, establishmentId, availability, promoOnly, minPriceCents, maxPriceCents, sort, page } = search
 
   useEffect(() => {
     marketApi
@@ -173,6 +173,7 @@ export default function SearchPage() {
     if (type !== 'ALL') items.push({ key: 'type', label: typeFilterLabels[type] })
     if (site !== 'ALL') items.push({ key: 'site', label: siteLabel(site) })
     if (availability !== 'ALL') items.push({ key: 'availability', label: availabilityLabels[availability] })
+    if (promoOnly) items.push({ key: 'promoOnly', label: 'En promotion' })
     if (minPriceCents !== undefined) {
       items.push({ key: 'minPriceCents', label: `Min ${(minPriceCents / 100).toLocaleString('fr-FR')} F` })
     }
@@ -180,7 +181,7 @@ export default function SearchPage() {
       items.push({ key: 'maxPriceCents', label: `Max ${(maxPriceCents / 100).toLocaleString('fr-FR')} F` })
     }
     return items
-  }, [q, category, type, site, availability, minPriceCents, maxPriceCents, categories])
+  }, [q, category, type, site, availability, promoOnly, minPriceCents, maxPriceCents, categories])
 
   const total = data?.pagination.total ?? 0
   const pages = data?.pagination.pages ?? 0
@@ -333,6 +334,14 @@ export default function SearchPage() {
                     </button>
                   ))}
                 </div>
+              </fieldset>
+
+              <fieldset>
+                <legend className="mb-2.5 text-xs font-extrabold uppercase tracking-wider text-ink-muted">Promotions</legend>
+                <button type="button" aria-pressed={promoOnly} onClick={() => setFilter('promoOnly', !promoOnly)}
+                  className={optionClasses(promoOnly)}>
+                  Voir uniquement les promos
+                </button>
               </fieldset>
 
               <fieldset>
