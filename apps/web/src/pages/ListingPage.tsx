@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
 import {
   ArrowLeft, CheckCircle2, Clock3, ImageOff, MapPin, Minus, Package, Plus,
-  Share2, ShoppingCart, Store as StoreIcon, ChevronLeft, ChevronRight,
+  Share2, ShoppingCart, Store as StoreIcon, ChevronLeft, ChevronRight, Star,
 } from 'lucide-react'
 import { FavoriteButton } from '../components/market/FavoriteButton'
 import { ReportListingButton } from '../components/market/ReportListingButton'
@@ -16,7 +16,7 @@ import { useCart } from '../context/CartContext'
 import { ApiError, assetUrl } from '../lib/auth'
 import { formatPrice, siteLabel } from '../lib/format'
 import { conditionLabels, durationLabel } from '../lib/listingLabels'
-import { marketApi, type Listing } from '../lib/market'
+import { marketApi, type Listing, type ListingReview } from '../lib/market'
 
 export default function ListingPage() {
   const { id } = useParams({ from: '/annonce/$id' })
@@ -30,6 +30,12 @@ export default function ListingPage() {
   const [notFound, setNotFound] = useState(false)
   const [quantity, setQuantity] = useState(1)
   const [adding, setAdding] = useState(false)
+  const [reviews, setReviews] = useState<ListingReview[]>([])
+  const [reviewCount, setReviewCount] = useState(0)
+  const [reviewAverage, setReviewAverage] = useState<number | null>(null)
+  const [reviewRating, setReviewRating] = useState(5)
+  const [reviewComment, setReviewComment] = useState('')
+  const [reviewSubmitting, setReviewSubmitting] = useState(false)
 
   useEffect(() => { setQuantity(1) }, [id])
 
@@ -53,6 +59,19 @@ export default function ListingPage() {
     })()
     return () => { active = false }
   }, [id, showToast])
+
+  useEffect(() => {
+    let active = true
+    marketApi.listingReviews(id).then((result) => {
+      if (!active) return
+      setReviews(result.reviews)
+      setReviewCount(result.count)
+      setReviewAverage(result.average)
+      const ownReview = result.reviews.find((review) => review.author.firstName === '')
+      if (ownReview) { setReviewRating(ownReview.rating); setReviewComment(ownReview.comment ?? '') }
+    }).catch(() => undefined)
+    return () => { active = false }
+  }, [id])
 
   if (loading) return (
     <main className="listing-detail-page">
@@ -87,6 +106,24 @@ export default function ListingPage() {
     } catch {
       // Le contexte du panier affiche déjà la notification d'erreur.
     } finally { setAdding(false) }
+  }
+
+  async function handleReviewSubmit() {
+    if (status !== 'authenticated') { void navigate({ to: '/connexion' }); return }
+    if (!reviewComment.trim()) { showToast({ tone: 'info', title: 'Commentaire requis', description: 'Ajoutez un commentaire pour accompagner votre note.' }); return }
+    setReviewSubmitting(true)
+    try {
+      const result = await marketApi.submitListingReview(id, { rating: reviewRating, comment: reviewComment.trim() })
+      setReviews((current) => [result.review, ...current.filter((item) => item.author.firstName !== result.review.author.firstName || item.author.lastName !== result.review.author.lastName)])
+      const nextCount = Math.max(reviewCount, reviews.length) + (reviews.some((item) => item.author.firstName === result.review.author.firstName && item.author.lastName === result.review.author.lastName) ? 0 : 1)
+      setReviewCount(nextCount)
+      const ratings = [...reviews.filter((item) => item.author.firstName !== result.review.author.firstName || item.author.lastName !== result.review.author.lastName).map((item) => item.rating), result.review.rating]
+      setReviewAverage(Math.round((ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length) * 10) / 10)
+      setReviewComment(result.review.comment ?? '')
+      showToast({ tone: 'success', title: 'Avis publié', description: 'Merci pour votre retour.' })
+    } catch (error) {
+      showToast({ tone: 'info', title: 'Publication impossible', description: error instanceof ApiError ? error.message : 'Réessayez dans un instant.' })
+    } finally { setReviewSubmitting(false) }
   }
 
   async function handleShare() {
@@ -151,7 +188,10 @@ export default function ListingPage() {
               <div className="min-w-0">
                 <h1 className="listing-title">{listing.title}</h1>
               </div>
-              <div className="listing-price-block"><Price cents={listing.priceCents} size="lg" /></div>
+              <div className="listing-price-block text-right">
+                {listing.originalPriceCents && listing.originalPriceCents > listing.priceCents && <><span className="block text-sm font-bold text-rose-600 line-through">{formatPrice(listing.originalPriceCents)}</span><span className="mb-1 inline-block rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-black uppercase text-emerald-700">PROMO</span></>}
+                <Price cents={listing.priceCents} size="lg" />
+              </div>
             </div>
 
             {listing.deliveryEnabled && listing.deliveryFeeCents !== null && <div className="listing-delivery-note">Livraison disponible · {formatPrice(listing.deliveryFeeCents)} / commande</div>}
@@ -176,6 +216,26 @@ export default function ListingPage() {
                 <span className="font-bold text-ink">+ {formatPrice(option.priceCents)}</span>
               </li>)}</ul>
             </section>}
+
+            <section className="listing-extra-panel space-y-4" aria-labelledby="listing-reviews-title">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div><h2 id="listing-reviews-title">Avis sur cette annonce</h2><p className="mt-1 text-xs text-neutral-500">{reviewCount} avis · note moyenne</p></div>
+                <div className="flex items-center gap-2"><span className="text-2xl font-black text-black">{reviewAverage?.toFixed(1) ?? '—'}</span><span className="flex items-center gap-0.5 text-amber-500">{Array.from({ length: 5 }, (_, index) => <Star key={index} className="h-4 w-4" fill={index < Math.round(reviewAverage ?? 0) ? 'currentColor' : 'none'} />)}</span></div>
+              </div>
+              {status === 'authenticated' ? <div className="rounded-2xl border border-neutral-200 bg-neutral-50 p-4">
+                <p className="text-sm font-bold text-black">Votre avis</p>
+                <div className="mt-2 flex items-center gap-1" role="group" aria-label="Votre note sur 5">
+                  {Array.from({ length: 5 }, (_, index) => <button key={index} type="button" onClick={() => setReviewRating(index + 1)} aria-label={`Noter ${index + 1} sur 5`} className="rounded-md p-1 text-amber-500"><Star className="h-6 w-6" fill={index < reviewRating ? 'currentColor' : 'none'} /></button>)}
+                </div>
+                <textarea value={reviewComment} onChange={(event) => setReviewComment(event.target.value)} maxLength={1000} rows={3} placeholder="Partagez votre expérience avec les autres utilisateurs…" className="mt-3 w-full rounded-xl border border-neutral-200 bg-white p-3 text-sm text-black outline-none focus:border-neutral-500" />
+                <Button className="mt-3" size="sm" loading={reviewSubmitting} onClick={() => void handleReviewSubmit()}>Publier mon avis</Button>
+              </div> : <p className="rounded-xl bg-neutral-50 p-3 text-xs text-neutral-600">Connectez-vous pour noter cette annonce et laisser un commentaire.</p>}
+              {reviews.length ? <div className="space-y-3">{reviews.map((review) => <article key={review.id} className="border-t border-neutral-100 pt-3">
+                <div className="flex items-center justify-between gap-2"><p className="text-sm font-bold text-black">{review.author.firstName} {review.author.lastName}</p><span className="flex items-center gap-0.5 text-amber-500">{Array.from({ length: 5 }, (_, index) => <Star key={index} className="h-3 w-3" fill={index < review.rating ? 'currentColor' : 'none'} />)}</span></div>
+                {review.comment && <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-neutral-700">{review.comment}</p>}
+                <time className="mt-1 block text-[10px] text-neutral-400">{new Date(review.createdAt).toLocaleDateString('fr-FR')}</time>
+              </article>)}</div> : <p className="text-xs text-neutral-500">Aucun avis pour le moment. Soyez le premier à partager votre expérience.</p>}
+            </section>
 
             <section className="listing-seller-card">
               <div className="flex items-center gap-3">
