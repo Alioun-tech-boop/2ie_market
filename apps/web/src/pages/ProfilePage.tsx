@@ -1,7 +1,8 @@
 import { useRef, useState, type FormEvent } from 'react'
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import {
   AlertCircle,
+  ArrowLeftRight,
   Bell,
   CalendarDays,
   CheckCircle2,
@@ -43,7 +44,8 @@ function fieldOf(cause: unknown, field: string): string | undefined {
 }
 
 export default function ProfilePage() {
-  const { user, logout, updateProfile, updateLocation, updateStore, uploadPhoto } = useAuth()
+  const { user, activeSpace, switchSpace, logout, updateProfile, updateLocation, updateStore, uploadPhoto } = useAuth()
+  const navigate = useNavigate()
   const { showToast } = useToast()
   const [tab, setTab] = useState<Tab>(() => {
     const requested = new URLSearchParams(window.location.search).get('tab')
@@ -124,14 +126,31 @@ export default function ProfilePage() {
           <div>
             <h1 className="text-2xl font-extrabold tracking-tight text-brand-900">Mon profil</h1>
           </div>
-          <Button
-            type="button"
-            variant="outline"
-            iconLeft={<LogOut className="h-4 w-4" />}
-            onClick={() => void logout()}
-          >
-            Se déconnecter
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            {user.role === 'MERCHANT' && (
+              <Button
+                type="button"
+                variant="outline"
+                iconLeft={<ArrowLeftRight className="h-4 w-4" />}
+                onClick={() => {
+                  const next = activeSpace === 'MERCHANT' ? 'CLIENT' : 'MERCHANT'
+                  switchSpace(next)
+                  void navigate({ to: next === 'CLIENT' ? '/espace-client' : '/tableau-de-bord' })
+                }}
+                disabled={activeSpace === 'CLIENT' && user.store?.approvalStatus !== 'APPROVED'}
+              >
+                {activeSpace === 'MERCHANT' ? 'Passer à l’espace client' : 'Passer à l’espace vendeur'}
+              </Button>
+            )}
+            <Button
+              type="button"
+              variant="outline"
+              iconLeft={<LogOut className="h-4 w-4" />}
+              onClick={() => void logout()}
+            >
+              Se déconnecter
+            </Button>
+          </div>
         </div>
 
         <Card className="p-6">
