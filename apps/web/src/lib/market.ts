@@ -207,6 +207,14 @@ export interface MerchantDashboard {
   orders: MerchantOrder[]
 }
 
+export interface ListingReview {
+  id: string
+  rating: number
+  comment: string | null
+  createdAt: string
+  author: { firstName: string; lastName: string; profilePhotoUrl: string | null }
+}
+
 export interface StoreReview {
   id: string
   rating: number
@@ -294,6 +302,8 @@ export const marketApi = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+  listingReviews: (id: string) => api<{ enabled: boolean; count: number; average: number | null; reviews: ListingReview[] }>(`/listings/${encodeURIComponent(id)}/reviews`),
+  submitListingReview: (id: string, payload: { rating: number; comment?: string }) => api<{ review: ListingReview }>(`/listings/${encodeURIComponent(id)}/reviews`, { method: 'POST', body: JSON.stringify(payload) }),
   reviews: (slug: string) =>
     api<{ enabled: boolean; count: number; average: number | null; reviews: StoreReview[] }>(
       `/stores/${encodeURIComponent(slug)}/reviews`,
