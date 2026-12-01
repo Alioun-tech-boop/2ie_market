@@ -180,7 +180,7 @@ export async function eventRoutes(app: FastifyInstance) {
 
   app.post('/events/:eventId/ticket-lots/checkout', { preHandler: authenticate }, async (request, reply) => {
     const { eventId } = eventIdSchema.parse(request.params)
-    const payload = z.object({ lotCount: z.number().int().min(1).max(500) }).strict().parse(request.body)
+    const payload = z.object({ lotCount: z.number().int().min(2).max(500) }).strict().parse(request.body)
     const rep = await representativeFor(request.user!.id)
     const event = await prisma.event.findUnique({
       where: { id: eventId },
@@ -299,6 +299,7 @@ export async function eventRoutes(app: FastifyInstance) {
       })
     }
 
+    if (type.priceCents * payload.quantity < 200) throw new HttpError(400, 'SASPAY_MINIMUM_AMOUNT', 'Le montant minimal accepté par SasPay est de 200 FCFA. Augmentez la quantité ou le prix du billet.')
     const buyer = await prisma.user.findUniqueOrThrow({
       where: { id: request.user!.id },
       select: { firstName: true, lastName: true, email: true, phoneE164: true },
