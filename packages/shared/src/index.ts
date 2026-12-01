@@ -350,6 +350,9 @@ export const checkoutSchema = z
   })
   .strict('Champ non autorisé.')
   .superRefine((data, ctx) => {
+    if (data.deliveryMode === 'HAND_DELIVERY' && !data.deliveryCity?.trim()) {
+      ctx.addIssue({ code: 'custom', path: ['deliveryCity'], message: 'Indiquez la ville de livraison.' })
+    }
     if (data.deliveryMode === 'MEETUP_POINT' && !data.meetingPointId) {
       ctx.addIssue({
         code: 'custom',
