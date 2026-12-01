@@ -346,6 +346,7 @@ export const checkoutSchema = z
     meetingPointId: z.string().uuid().optional().nullable(),
     deliveryLocationType: z.enum(['SCHOOL', 'ADDRESS']).optional().nullable(),
     deliveryLocationDetail: z.string().trim().max(500).optional().nullable(),
+    deliveryCity: z.string().trim().min(2).max(100).optional().nullable(),
   })
   .strict('Champ non autorisé.')
   .superRefine((data, ctx) => {
