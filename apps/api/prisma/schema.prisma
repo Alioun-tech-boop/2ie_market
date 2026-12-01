@@ -522,6 +522,8 @@ model OrderGroup {
   snapshotRoomNumber    String        @map("snapshot_room_number") @db.VarChar(10)
   snapshotFloor         Int           @map("snapshot_floor") @db.SmallInt
   snapshotLocationRef   String        @map("snapshot_location_ref") @db.VarChar(32)
+  snapshotDeliveryLocationType   String? @map("snapshot_delivery_location_type") @db.VarChar(20)
+  snapshotDeliveryLocationDetail String? @map("snapshot_delivery_location_detail") @db.VarChar(500)
   orders                Order[]
   createdAt             DateTime      @default(now()) @map("created_at")
   updatedAt             DateTime      @updatedAt @map("updated_at")
