@@ -6,6 +6,8 @@ import { authorize } from '../middlewares/authorize'
 import { HttpError } from '../lib/errors'
 import { prisma } from '../lib/prisma'
 import { verifyAccessToken } from '../lib/tokens'
+import { createSasPayCheckout } from '../lib/saspay'
+import { config } from '../config'
 
 const idSchema = z.object({ id: z.string().uuid() })
 const eventIdSchema = z.object({ eventId: z.string().uuid() })
@@ -145,6 +147,92 @@ export async function eventRoutes(app: FastifyInstance) {
         include: eventInclude,
       }),
     }
+  })
+
+  app.get('/events/:id/ticket-stock', { preHandler: authenticate }, async (request) => {
+    const { id } = idSchema.parse(request.params)
+    const rep = await representativeFor(request.user!.id)
+    const event = await prisma.event.findUnique({ where: { id }, select: { id: true, establishmentId: true } })
+    if (!event || !rep || rep.id !== event.establishmentId) throw new HttpError(404, 'EVENT_NOT_FOUND', 'Événement introuvable.')
+    const [lots, totals] = await Promise.all([
+      prisma.eventTicketLot.findMany({
+        where: { eventId: id, representativeUserId: request.user!.id },
+        select: { id: true, lotCount: true, totalTickets: true, remainingTickets: true, soldTickets: true, purchaseAmount: true, status: true, createdAt: true },
+        orderBy: { createdAt: 'desc' },
+        take: 50,
+      }),
+      prisma.eventTicketLot.aggregate({
+        where: { eventId: id, representativeUserId: request.user!.id, status: 'PAID' },
+        _sum: { totalTickets: true, remainingTickets: true, soldTickets: true },
+      }),
+    ])
+    return {
+      pricePerLot: 100,
+      ticketsPerLot: 200,
+      totals: {
+        purchased: totals._sum.totalTickets ?? 0,
+        available: totals._sum.remainingTickets ?? 0,
+        sold: totals._sum.soldTickets ?? 0,
+      },
+      lots,
+    }
+  })
+
+  app.post('/events/:eventId/ticket-lots/checkout', { preHandler: authenticate }, async (request, reply) => {
+    const { eventId } = eventIdSchema.parse(request.params)
+    const payload = z.object({ lotCount: z.number().int().min(1).max(500) }).strict().parse(request.body)
+    const rep = await representativeFor(request.user!.id)
+    const event = await prisma.event.findUnique({
+      where: { id: eventId },
+      select: { id: true, title: true, establishmentId: true, startsAt: true },
+    })
+    if (!event || !rep || rep.id !== event.establishmentId) throw new HttpError(403, 'EVENT_REPRESENTATIVE_REQUIRED', 'Seul le représentant de l’établissement peut acheter des lots.')
+    if (event.startsAt <= new Date()) throw new HttpError(409, 'EVENT_ALREADY_STARTED', 'La vente de tickets est fermée.')
+    const lot = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${eventId}, 0))`
+      const pending = await tx.eventTicketLot.findFirst({
+        where: { eventId, representativeUserId: request.user!.id, status: { in: ['INITIATING', 'PENDING'] } },
+        orderBy: { createdAt: 'desc' },
+      })
+      if (pending) return { lot: pending, reused: true }
+      const created = await tx.eventTicketLot.create({
+        data: {
+          eventId,
+          representativeUserId: request.user!.id,
+          lotCount: payload.lotCount,
+          totalTickets: payload.lotCount * 200,
+          purchaseAmount: payload.lotCount * 100,
+          status: 'INITIATING',
+        },
+      })
+      return { lot: created, reused: false }
+    })
+    if (lot.lot.status === 'PENDING' && lot.lot.checkoutUrl) {
+      return reply.code(200).send({ ok: true, reused: true, checkoutUrl: lot.lot.checkoutUrl, lot: { id: lot.lot.id, lotCount: lot.lot.lotCount, totalTickets: lot.lot.totalTickets, purchaseAmount: lot.lot.purchaseAmount } })
+    }
+    if (lot.reused) throw new HttpError(409, 'TICKET_LOT_CHECKOUT_UNCERTAIN', 'Un achat de lots est déjà en cours ou doit être réconcilié. Ne relancez pas le paiement.')
+    const buyer = await prisma.user.findUniqueOrThrow({
+      where: { id: request.user!.id },
+      select: { firstName: true, lastName: true, email: true, phoneE164: true },
+    })
+    const checkout = await createSasPayCheckout({
+      amount: lot.lot.purchaseAmount,
+      description: `Studify — ${lot.lot.totalTickets} tickets pour ${event.title}`,
+      customerName: `${buyer.firstName} ${buyer.lastName}`,
+      customerEmail: buyer.email,
+      customerPhone: buyer.phoneE164,
+      returnUrl: `${config.frontendUrl}/evenements/${eventId}?payment=ticket-lots`,
+      metadata: { purpose: 'EVENT_TICKET_LOT', record_id: lot.lot.id },
+    })
+    await prisma.eventTicketLot.update({
+      where: { id: lot.lot.id },
+      data: { status: 'PENDING', saspaySessionId: checkout.sessionId, checkoutUrl: checkout.checkoutUrl },
+    })
+    return reply.code(201).send({
+      ok: true,
+      checkoutUrl: checkout.checkoutUrl,
+      lot: { id: lot.lot.id, lotCount: lot.lot.lotCount, totalTickets: lot.lot.totalTickets, purchaseAmount: lot.lot.purchaseAmount },
+    })
   })
 
   app.post('/events/:eventId/bookings', { preHandler: authenticate }, async (request, reply) => {
