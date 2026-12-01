@@ -17,6 +17,7 @@ import ProfilePage from './pages/ProfilePage'
 import RegisterPage from './pages/RegisterPage'
 import SearchPage from './pages/SearchPage'
 import StorePage from './pages/StorePage'
+import StoresPage from './pages/StoresPage'
 import LegalPage from './pages/LegalPage'
 import EventsPage from './pages/EventsPage'
 import EventDetailPage from './pages/EventDetailPage'
@@ -67,6 +68,7 @@ const adminRoute = createRoute({
     </RequireAuth>
   ),
 })
+const storesRoute = createRoute({ getParentRoute: () => rootRoute, path: '/boutiques', component: StoresPage })
 const storeRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/boutique/$slug',
@@ -216,6 +218,7 @@ export const routeTree = rootRoute.addChildren([
   profileRoute,
   adminRoute,
   storeRoute,
+  storesRoute,
   listingRoute,
   searchRoute,
   dashboardRoute,
