@@ -146,7 +146,7 @@ export default function HomePage() {
             <img src={assetUrl(featuredEvent.coverUrl) ?? featuredEvent.coverUrl} alt={featuredEvent.title} className="absolute inset-0 -z-20 h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]" />
             <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black/75 via-black/30 to-transparent" />
             <div className="flex min-h-[190px] max-w-xl flex-col items-start justify-end p-5 text-white sm:min-h-[280px] sm:p-8">
-              <span className="rounded-full border border-white/40 bg-black/20 px-3 py-1 text-[10px] font-black uppercase tracking-[.18em] backdrop-blur">À la une · Vie des campus</span>
+              
               <h2 className="mt-3 line-clamp-2 text-xl font-black sm:text-3xl">{featuredEvent.title}</h2>
               <Link to="/evenements/$id" params={{ id: featuredEvent.id }} className="mt-4 inline-flex items-center justify-center rounded-xl bg-white px-5 py-3 text-sm font-black text-black transition hover:bg-neutral-100">Voir l’événement</Link>
             </div>
