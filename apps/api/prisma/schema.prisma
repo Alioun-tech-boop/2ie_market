@@ -370,6 +370,7 @@ model EventBooking {
   totalCents    Int @map("total_cents")
   paymentStatus EventBookingPaymentStatus @default(PENDING) @map("payment_status")
   saspaySessionId String? @unique @map("saspay_session_id") @db.VarChar(120)
+  checkoutUrl   String? @map("checkout_url") @db.VarChar(1000)
   providerTransactionId String? @unique @map("provider_transaction_id") @db.VarChar(120)
   tickets       EventTicket[]
   lotAllocations EventTicketLotAllocation[]
