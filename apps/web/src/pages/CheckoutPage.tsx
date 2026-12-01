@@ -13,7 +13,7 @@ import {
   Store as StoreIcon,
   UserRound,
 } from 'lucide-react'
-import { generateReference, SITES, type Site } from '@2ie/shared'
+import { generateReference, SITES, TWO_IE_ESTABLISHMENT_ID, type Site } from '@2ie/shared'
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
@@ -36,6 +36,19 @@ import { ordersApi } from '../lib/orders'
 const selectClasses =
   'h-11 w-full appearance-none rounded-xl border border-line bg-white px-4 pr-10 text-sm font-medium text-ink outline-none transition-all duration-200 focus:border-brand-400 focus:ring-4 focus:ring-brand-500/10 disabled:opacity-60'
 
+type DeliveryLocationType = 'SCHOOL' | 'ADDRESS'
+
+function readSavedDeliveryLocation(userId?: string): { type: DeliveryLocationType; detail: string } | null {
+  if (!userId || typeof window === 'undefined') return null
+  try {
+    const raw = window.localStorage.getItem('studify-delivery-location:' + userId)
+    if (!raw) return null
+    const value = JSON.parse(raw) as { type?: string; detail?: string }
+    if ((value.type !== 'SCHOOL' && value.type !== 'ADDRESS') || typeof value.detail !== 'string') return null
+    return { type: value.type, detail: value.detail }
+  } catch { return null }
+}
+
 function floorLabel(floor: number): string {
   if (floor === 0) return 'R0 — Rez-de-chaussée'
   return `R${floor} — ${floor}${floor === 1 ? 'er' : 'e'} étage`
@@ -46,6 +59,8 @@ export default function CheckoutPage() {
   const { cart, loading, refresh } = useCart()
   const { showToast } = useToast()
   const navigate = useNavigate()
+  const isTwoIE = user?.establishment?.id === TWO_IE_ESTABLISHMENT_ID
+  const savedDeliveryLocation = readSavedDeliveryLocation(user?.id)
 
   const [clientName, setClientName] = useState(
     [user?.firstName, user?.lastName].filter(Boolean).join(' '),
@@ -55,6 +70,9 @@ export default function CheckoutPage() {
   const [buildingNumber, setBuildingNumber] = useState(user?.location?.buildingNumber ?? '')
   const [roomNumber, setRoomNumber] = useState(user?.location?.roomNumber ?? '')
   const [floor, setFloor] = useState(user?.location?.floor ?? 0)
+  const [deliveryLocationType, setDeliveryLocationType] = useState<DeliveryLocationType>(savedDeliveryLocation?.type ?? 'SCHOOL')
+  const [deliveryLocationDetail, setDeliveryLocationDetail] = useState(savedDeliveryLocation?.detail ?? '')
+  const [rememberDeliveryLocation, setRememberDeliveryLocation] = useState(Boolean(savedDeliveryLocation))
   const [deliveryMode, setDeliveryMode] = useState<DeliveryMode>('HAND_DELIVERY')
   const [meetingPointId, setMeetingPointId] = useState('')
   const [meetingPoints, setMeetingPoints] = useState<MeetingPointDto[]>([])
@@ -110,15 +128,22 @@ export default function CheckoutPage() {
     setSubmitting(true)
 
     try {
+      if (!isTwoIE && user?.id) {
+        const key = 'studify-delivery-location:' + user.id
+        if (rememberDeliveryLocation) window.localStorage.setItem(key, JSON.stringify({ type: deliveryLocationType, detail: deliveryLocationDetail.trim() }))
+        else window.localStorage.removeItem(key)
+      }
       const result = await ordersApi.checkout({
         clientName: clientName.trim(),
         clientPhone: clientPhone.trim(),
-        site,
-        buildingNumber: buildingNumber.trim(),
-        roomNumber: roomNumber.trim(),
-        floor,
+        site: isTwoIE ? site : 'OUAGA',
+        buildingNumber: isTwoIE ? buildingNumber.trim() : '—',
+        roomNumber: isTwoIE ? roomNumber.trim() : '—',
+        floor: isTwoIE ? floor : 0,
         deliveryMode: selectedMode,
         meetingPointId: selectedMode === 'MEETUP_POINT' ? meetingPointId : null,
+        deliveryLocationType: isTwoIE ? null : deliveryLocationType,
+        deliveryLocationDetail: isTwoIE ? null : deliveryLocationDetail.trim(),
       })
 
       // Certaines anciennes versions de l'API peuvent répondre avec un DTO incomplet.
@@ -167,10 +192,12 @@ export default function CheckoutPage() {
         orderUrl.searchParams.set('section', 'orders')
         orderUrl.searchParams.set('orderId', order.id)
         const itemLines = order.items.map((item) => `• ${item.quantity} × ${item.title}`).join('\n')
+        const reception = isTwoIE ? siteLabel(site) + ' · ' + locationRef : (deliveryLocationType === 'SCHOOL' ? 'À l’école : ' : 'À une adresse : ') + deliveryLocationDetail.trim()
         const message = [
-          'Bonjour ! Vous avez reçu une nouvelle commande sur 2iE Market.',
+          'Bonjour ! Vous avez reçu une nouvelle commande sur Studify.',
           `Commande : ${order.orderNumber}`,
           `Boutique : ${order.merchant.name}`,
+          `Lieu de réception : ${reception}`,
           itemLines,
           `Total : ${formatPrice(order.totalCents)}`,
           '',
@@ -522,7 +549,7 @@ export default function CheckoutPage() {
 
               <div className="mt-4 space-y-2 border-t border-line pt-4 text-xs text-ink-muted">
                 <p className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500" /> Livraison : {deliveryModeLabels[selectedMode]}</p>
-                <p className="flex items-start gap-2"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500" /> Site : {siteLabel(site)} · Réf. {locationRef || '—'}</p>
+                {isTwoIE ? <p className="flex items-start gap-2"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500" /> Site : {siteLabel(site)} · Réf. {locationRef || '—'}</p> : <p className="flex items-start gap-2"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500" /> Réception : {deliveryLocationType === 'SCHOOL' ? 'À l’école' : 'À une adresse'} · {deliveryLocationDetail.trim() || 'À préciser'}</p>}
                 {selectedMode === 'MEETUP_POINT' && meetingPointId && (
                   <p className="flex items-start gap-2"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500" /> RDV : {meetingPoints.find((point) => point.id === meetingPointId)?.label ?? 'Point choisi'}</p>
                 )}
