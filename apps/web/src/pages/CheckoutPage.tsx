@@ -410,6 +410,7 @@ export default function CheckoutPage() {
                 <label htmlFor="checkout-delivery-city" className="mb-2 mt-4 block text-sm font-semibold text-ink">Ville de livraison</label>
                 <input id="checkout-delivery-city" value={deliveryCity} onChange={(event) => setDeliveryCity(event.target.value)} placeholder="Ex. : Ouagadougou, Bobo-Dioulasso…" maxLength={100} required className="h-11 w-full rounded-xl border border-line bg-white px-4 text-sm text-ink outline-none focus:border-brand-400 focus:ring-4 focus:ring-brand-500/10" />
                 {errorFor("deliveryCity") && <p className="mt-1.5 text-xs font-medium text-rose-600">{errorFor("deliveryCity")}</p>}
+                <p className="mt-2 rounded-lg bg-brand-50 px-3 py-2 text-xs leading-relaxed text-brand-900">Le tarif de livraison sera convenu directement entre le vendeur et le livreur sur WhatsApp. Il n’est pas inclus dans le paiement de la commande sur Studify.</p>
                 <label className="mt-4 flex cursor-pointer items-center gap-2.5 text-xs font-semibold text-ink-muted">
                   <input type="checkbox" checked={rememberDeliveryLocation} onChange={(event) => setRememberDeliveryLocation(event.target.checked)} className="h-4 w-4 rounded accent-[#163274]" />
                   Enregistrer ce lieu pour mes prochaines commandes sur cet appareil
