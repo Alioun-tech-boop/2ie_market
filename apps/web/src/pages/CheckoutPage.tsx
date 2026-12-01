@@ -192,7 +192,11 @@ export default function CheckoutPage() {
         orderUrl.searchParams.set('section', 'orders')
         orderUrl.searchParams.set('orderId', order.id)
         const itemLines = order.items.map((item) => `• ${item.quantity} × ${item.title}`).join('\n')
-        const reception = isTwoIE ? siteLabel(site) + ' · ' + locationRef : (deliveryLocationType === 'SCHOOL' ? 'À l’école : ' : 'À une adresse : ') + deliveryLocationDetail.trim()
+        const reception = isTwoIE
+          ? siteLabel(site) + ' · ' + locationRef
+          : deliveryLocationType === 'SCHOOL'
+            ? 'À l’école (' + (user?.establishment?.name ?? 'établissement à préciser') + ') : ' + deliveryLocationDetail.trim()
+            : 'À une adresse : ' + deliveryLocationDetail.trim()
         const message = [
           'Bonjour ! Vous avez reçu une nouvelle commande sur Studify.',
           `Commande : ${order.orderNumber}`,
@@ -449,7 +453,7 @@ export default function CheckoutPage() {
                   </label>
                 </fieldset>
                 <label htmlFor="checkout-delivery-location" className="mb-2 mt-5 block text-sm font-semibold text-ink">
-                  {deliveryLocationType === "SCHOOL" ? "Lieu exact dans l’école" : "Adresse complète de réception"}
+                  {deliveryLocationType === "SCHOOL" ? "Lieu exact dans l’école" + (user?.establishment?.name ? " — " + user.establishment.name : "") : "Adresse complète de réception"}
                 </label>
                 <textarea id="checkout-delivery-location" value={deliveryLocationDetail} onChange={(event) => setDeliveryLocationDetail(event.target.value)} placeholder={deliveryLocationType === "SCHOOL" ? "Ex. : Bâtiment A, salle 204, bibliothèque, entrée principale…" : "Ex. : quartier, rue, repère, porte ou indication pour trouver votre domicile…"} maxLength={500} rows={3} required className="w-full resize-y rounded-xl border border-line bg-white px-4 py-3 text-sm text-ink outline-none transition focus:border-brand-400 focus:ring-4 focus:ring-brand-500/10" />
                 {errorFor("deliveryLocationDetail") && <p className="mt-1.5 text-xs font-medium text-rose-600">{errorFor("deliveryLocationDetail")}</p>}
@@ -579,7 +583,7 @@ export default function CheckoutPage() {
 
               <div className="mt-4 space-y-2 border-t border-line pt-4 text-xs text-ink-muted">
                 <p className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500" /> Livraison : {deliveryModeLabels[selectedMode]}</p>
-                {isTwoIE ? <p className="flex items-start gap-2"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500" /> Site : {siteLabel(site)} · Réf. {locationRef || '—'}</p> : <p className="flex items-start gap-2"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500" /> Réception : {deliveryLocationType === 'SCHOOL' ? 'À l’école' : 'À une adresse'} · {deliveryLocationDetail.trim() || 'À préciser'}</p>}
+                {isTwoIE ? <p className="flex items-start gap-2"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500" /> Site : {siteLabel(site)} · Réf. {locationRef || '—'}</p> : <p className="flex items-start gap-2"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500" /> Réception : {deliveryLocationType === 'SCHOOL' ? (user?.establishment?.name ?? 'À l’école') : 'À une adresse'} · {deliveryLocationDetail.trim() || 'À préciser'}</p>}
                 {selectedMode === 'MEETUP_POINT' && meetingPointId && (
                   <p className="flex items-start gap-2"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500" /> RDV : {meetingPoints.find((point) => point.id === meetingPointId)?.label ?? 'Point choisi'}</p>
                 )}
