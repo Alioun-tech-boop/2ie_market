@@ -417,16 +417,16 @@ export default function DashboardPage() {
             />
           </div>
 
-          <DashboardSection title="Articles les plus commandés" description="Quantités calculées à partir des commandes récentes disponibles.">
+          <DashboardSection title="Articles les plus commandés" description="Quantités figurant dans les commandes récentes disponibles.">
             {topOrderedItems.length === 0 ? (
-              <EmptyState icon={Package} title="Pas encore de ventes" description="Les articles commandés apparaîtront ici dès la première commande." />
+              <EmptyState icon={Package} title="Aucune commande enregistrée" description="Les articles commandés apparaîtront ici dès la première commande." />
             ) : (
               <div className="grid gap-3 sm:grid-cols-2">
                 {topOrderedItems.map((item, index) => (
                   <Card key={item.label} className="flex items-center gap-3 p-4">
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-sm font-black text-brand-800">{index + 1}</span>
                     <span className="min-w-0 flex-1 truncate text-sm font-bold text-ink">{item.label}</span>
-                    <Badge tone="brand">{item.value} vendu(s)</Badge>
+                    <Badge tone="brand">{item.value} commandé(s)</Badge>
                   </Card>
                 ))}
               </div>
