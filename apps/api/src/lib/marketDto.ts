@@ -210,7 +210,7 @@ export function toMerchantOrder(order: OrderWithRelations) {
     status: order.status,
     statusUpdatedAt: order.statusUpdatedAt.toISOString(),
     totalCents: order.totalCents,
-    deliveryFeeCents: order.deliveryMode === 'HAND_DELIVERY' ? 0 : order.deliveryFeeCents,
+    deliveryFeeCents: order.deliveryMode === 'COURIER_DELIVERY' ? 0 : order.deliveryFeeCents,
     currency: order.currency,
     deliveryMode: order.deliveryMode as DeliveryMode,
     meetingPointLabel: order.meetingPoint?.label ?? order.snapshotMeetingPointLabel,
