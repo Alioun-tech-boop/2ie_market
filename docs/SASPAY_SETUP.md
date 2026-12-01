@@ -49,7 +49,7 @@ Le serveur vérifie la signature HMAC-SHA256 sur `timestamp.rawBody`, refuse les
 - Une vente de billet payant réserve le stock disponible ; le QR code n'est créé qu'après confirmation du paiement de l'acheteur.
 - En cas d'échec ou d'annulation, le stock réservé est restitué.
 
-Le code impose un achat initial de deux lots (400 tickets, 200 FCFA) pour respecter le seuil minimal de transaction indiqué par les informations de tarification SasPay. Si SasPay confirme que les sessions de checkout acceptent 100 FCFA, ce minimum pourra être ramené à un seul lot.
+Le schéma public de l'endpoint de checkout ne précise pas de montant minimum, même si la grille tarifaire générale SasPay commence à 200 FCFA. Le code autorise donc l'achat d'un lot à 100 FCFA ; ce montant doit être vérifié avec une clé sandbox avant la mise en production. Si SasPay refuse 100 FCFA sur le checkout hébergé, il faudra imposer deux lots minimum (400 tickets, 200 FCFA).
 
 ## Avant activation en production
 
