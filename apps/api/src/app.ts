@@ -23,6 +23,7 @@ import { notificationRoutes } from './routes/notifications'
 import { orderRoutes } from './routes/orders'
 import { subscriptionRoutes } from './routes/subscriptions'
 import { runSubscriptionReminders } from './lib/subscriptionReminders'
+import { saspayWebhookRoutes } from './routes/saspayWebhook'
 
 export async function buildApp() {
   const app = Fastify({
@@ -107,6 +108,8 @@ export async function buildApp() {
     if (normalizedPath === '/uploads/seller-proofs' || normalizedPath.startsWith(privateProofPrefix)) {
       throw new HttpError(404, 'NOT_FOUND', 'Ressource introuvable.')
     }
+    // SasPay ne transmet pas d'en-tête Origin ; cette route est protégée par sa signature HMAC.
+    if (normalizedPath === '/webhooks/saspay') return
     if (!['POST', 'PATCH', 'PUT', 'DELETE'].includes(request.method)) return
     if (!request.headers.origin || !config.frontendUrls.includes(request.headers.origin)) {
       throw new HttpError(403, 'ORIGIN_FORBIDDEN', 'Origine de la requête non autorisée.')
@@ -151,6 +154,7 @@ export async function buildApp() {
   })
 
   app.get('/health', async () => ({ status: 'ok', service: '2ie-market-api' }))
+  await app.register(saspayWebhookRoutes)
 
   await app.register(authRoutes, { prefix: '/v1' })
   await app.register(catalogRoutes, { prefix: '/v1' })
