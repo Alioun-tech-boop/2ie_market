@@ -1,5 +1,6 @@
-import { Bell, LogOut, MapPin, ShieldCheck, Store as StoreIcon, UserRound } from 'lucide-react'
+import { ArrowLeftRight, Bell, LogOut, MapPin, ShieldCheck, Store as StoreIcon, UserRound } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
+import { useNavigate } from '@tanstack/react-router'
 import type { SelfUser } from '../../lib/auth'
 import { siteLabel } from '../../lib/format'
 import { Button } from '../ui/Button'
@@ -47,7 +48,8 @@ export function ProfileSummaryPanel({ user }: { user: SelfUser }) {
 }
 
 export function SettingsPanel({ user }: { user: SelfUser }) {
-  const { logout } = useAuth()
+  const { logout, activeSpace, switchSpace } = useAuth()
+  const navigate = useNavigate()
 
   const links = [
     { href: '/profil?tab=infos', label: 'Modifier mes informations', icon: UserRound },
@@ -92,10 +94,26 @@ export function SettingsPanel({ user }: { user: SelfUser }) {
         )}
       </dl>
 
+      {user.role === 'MERCHANT' && (
+        <Button
+          type="button"
+          variant="outline"
+          className="mt-4 w-full"
+          iconLeft={<ArrowLeftRight className="h-4 w-4" />}
+          disabled={activeSpace === 'CLIENT' && user.store?.approvalStatus !== 'APPROVED'}
+          onClick={() => {
+            const next = activeSpace === 'MERCHANT' ? 'CLIENT' : 'MERCHANT'
+            switchSpace(next)
+            void navigate({ to: next === 'CLIENT' ? '/espace-client' : '/tableau-de-bord' })
+          }}
+        >
+          {activeSpace === 'MERCHANT' ? 'Passer à l’espace client' : 'Passer à l’espace vendeur'}
+        </Button>
+      )}
       <Button
         type="button"
         variant="outline"
-        className="mt-4"
+        className="mt-3 w-full"
         iconLeft={<LogOut className="h-4 w-4" />}
         onClick={() => void logout()}
       >
