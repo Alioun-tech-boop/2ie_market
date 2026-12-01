@@ -44,7 +44,7 @@ export function MobileBottomNav() {
             ? '/tableau-de-bord'
             : item.id === 'orders' && isApprovedMerchant && activeSpace === 'CLIENT'
               ? '/espace-client'
-            : item.id === 'profile' && !user
+              : item.id === 'profile' && !user
               ? '/connexion'
               : item.to
           return (
