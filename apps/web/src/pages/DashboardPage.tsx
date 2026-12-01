@@ -309,7 +309,7 @@ export default function DashboardPage() {
   })
   const dailyOrderValues = recentDays.map((date) => {
     const key = date.toLocaleDateString('fr-CA')
-    const total = data.orders.filter((order) => new Date(order.createdAt).toLocaleDateString('fr-CA') === key).reduce((sum, order) => sum + order.totalCents, 0)
+    const total = analyticsOrders.filter((order) => new Date(order.createdAt).toLocaleDateString('fr-CA') === key).reduce((sum, order) => sum + order.totalCents, 0)
     return { label: date.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' }), value: Math.round(total / 100) }
   })
   const topOrderedItems = Object.entries(analyticsOrders.flatMap((order) => order.items).reduce<Record<string, number>>((acc, item) => {
