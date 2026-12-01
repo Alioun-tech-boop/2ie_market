@@ -2,28 +2,22 @@ import { prisma } from './prisma'
 import { publishNotification, toNotificationDto } from './notifications'
 
 /**
- * Rappels idempotents : une notification par boutique et par jour.
- * Le job tourne au démarrage puis toutes les six heures dans le processus API.
+ * The scheduler runs this frequently, but each store receives only the two
+ * intended monthly reminders: exactly J-7 and J-1 (once per local date).
  */
 export async function runSubscriptionReminders(): Promise<void> {
   const now = new Date()
-  const horizon = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000)
   const today = new Date(now)
   today.setHours(0, 0, 0, 0)
+  const horizon = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000)
+
   const stores = await prisma.store.findMany({
     where: {
       approvalStatus: 'APPROVED',
+      subscriptionExpiresAt: { not: null, gt: now, lte: horizon },
       OR: [
-        { subscriptionExpiresAt: { lte: horizon } },
-        { subscriptionExpiresAt: null },
-      ],
-      AND: [
-        {
-          OR: [
-            { lastSubscriptionReminderAt: null },
-            { lastSubscriptionReminderAt: { lt: today } },
-          ],
-        },
+        { lastSubscriptionReminderAt: null },
+        { lastSubscriptionReminderAt: { lt: today } },
       ],
     },
     select: { id: true },
@@ -31,80 +25,48 @@ export async function runSubscriptionReminders(): Promise<void> {
   })
   if (!stores.length) return
 
-  const admins = await prisma.user.findMany({
-    where: { role: 'ADMIN', status: 'ACTIVE' },
-    select: { id: true },
-  })
-
   for (const candidate of stores) {
     const createdNotifications = await prisma.$transaction(async (tx) => {
-      // La réservation conditionnelle empêche deux exécutions simultanées
-      // (scheduler + requête notifications) d'émettre le même rappel.
+      const store = await tx.store.findUnique({
+        where: { id: candidate.id },
+        select: { id: true, name: true, ownerId: true, subscriptionExpiresAt: true, lastSubscriptionReminderAt: true },
+      })
+      if (!store?.subscriptionExpiresAt) return []
+
+      const daysLeft = Math.ceil((store.subscriptionExpiresAt.getTime() - now.getTime()) / 86_400_000)
+      if (daysLeft !== 7 && daysLeft !== 1) return []
+      if (store.lastSubscriptionReminderAt && store.lastSubscriptionReminderAt >= today) return []
+
       const claimed = await tx.store.updateMany({
         where: {
-          id: candidate.id,
+          id: store.id,
           approvalStatus: 'APPROVED',
+          subscriptionExpiresAt: store.subscriptionExpiresAt,
           OR: [
-            { subscriptionExpiresAt: { lte: horizon } },
-            { subscriptionExpiresAt: null },
-          ],
-          AND: [
-            {
-              OR: [
-                { lastSubscriptionReminderAt: null },
-                { lastSubscriptionReminderAt: { lt: today } },
-              ],
-            },
+            { lastSubscriptionReminderAt: null },
+            { lastSubscriptionReminderAt: { lt: today } },
           ],
         },
         data: { lastSubscriptionReminderAt: now },
       })
       if (claimed.count !== 1) return []
 
-      const store = await tx.store.findUnique({
-        where: { id: candidate.id },
-        select: { id: true, name: true, ownerId: true, subscriptionExpiresAt: true },
-      })
-      if (!store) return []
-
-      const expired = !store.subscriptionExpiresAt || store.subscriptionExpiresAt <= now
-      if (expired) {
-        await tx.store.update({
-          where: { id: store.id },
-          data: { isActive: false },
-        })
-      }
-
-      const notifications = [await tx.notification.create({
+      const notification = await tx.notification.create({
         data: {
           userId: store.ownerId,
-          type: expired ? 'SUBSCRIPTION_EXPIRED' : 'SUBSCRIPTION_REMINDER',
+          type: 'SUBSCRIPTION_REMINDER',
           payload: {
             storeId: store.id,
             storeName: store.name,
-            expiresAt: store.subscriptionExpiresAt?.toISOString() ?? null,
+            expiresAt: store.subscriptionExpiresAt.toISOString(),
             amount: 1000,
+            daysLeft,
           },
         },
-      })]
-      if (expired && admins.length) {
-        const adminNotifications = await tx.notification.createManyAndReturn({
-          data: admins.map(({ id }) => ({
-            userId: id,
-            type: 'SUBSCRIPTION_EXPIRED',
-            payload: {
-              storeId: store.id,
-              storeName: store.name,
-              ownerId: store.ownerId,
-              expiresAt: store.subscriptionExpiresAt?.toISOString() ?? null,
-              amount: 1000,
-            },
-          })),
-        })
-        notifications.push(...adminNotifications)
-      }
-      return notifications
+      })
+      return [notification]
     })
+
     for (const notification of createdNotifications) {
       publishNotification(notification.userId, toNotificationDto(notification))
     }

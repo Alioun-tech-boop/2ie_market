@@ -58,11 +58,23 @@ function contentFor(type: NotificationType, payload: Record<string, unknown>) {
         href: `/commande/${encodeURIComponent(reference)}`,
       }
     case 'NEW_ORDER':
-      return {
-        title: 'Nouvelle commande',
-        message: `${text(payload.clientName) || 'Un client'} a commandé ${text(payload.orderNumber) || reference} — ${total}.`,
-        href: '/tableau-de-bord?section=notifications',
-      }
+      return payload.reminder === true
+        ? {
+            title: 'Rappel : commande en attente',
+            message: `La commande ${text(payload.orderNumber) || reference} attend toujours votre réponse. Ouvrez votre tableau de bord pour l’accepter ou la refuser.`,
+            href: '/tableau-de-bord?section=orders',
+          }
+        : payload.adminAlert === true
+          ? {
+              title: 'Nouvelle commande sur Studify',
+              message: `${text(payload.clientName) || 'Un client'} a commandé auprès de ${text(payload.storeName) || 'une boutique'} (${text(payload.orderNumber) || reference}).`,
+              href: '/admin?section=orders',
+            }
+          : {
+              title: 'Nouvelle commande',
+              message: `${text(payload.clientName) || 'Un client'} a commandé ${text(payload.orderNumber) || reference} — ${total}.`,
+              href: '/tableau-de-bord?section=notifications',
+            }
     case 'ORDER_STATUS': {
       const status = statusLabels[text(payload.status)] ?? text(payload.status)
       return {
@@ -80,7 +92,9 @@ function contentFor(type: NotificationType, payload: Record<string, unknown>) {
     case 'SUBSCRIPTION_REMINDER':
       return {
         title: 'Renouvellement bientôt nécessaire',
-        message: 'Votre abonnement vendeur arrive à échéance. Renouvelez-le pour conserver votre boutique active (1 000 FCFA).',
+        message: payload.daysLeft === 1
+          ? 'Votre abonnement vendeur expire demain. Renouvelez-le aujourd’hui pour conserver votre boutique active (1 000 FCFA).'
+          : 'Votre abonnement vendeur expire dans 7 jours. Pensez à le renouveler pour conserver votre boutique active (1 000 FCFA).',
         href: '/profil?tab=boutique',
       }
     case 'SUBSCRIPTION_EXPIRED':

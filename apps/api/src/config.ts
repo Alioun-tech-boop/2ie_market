@@ -42,4 +42,5 @@ export const config = {
   webPushPublicKey: process.env.WEB_PUSH_PUBLIC_KEY ?? '',
   webPushPrivateKey: process.env.WEB_PUSH_PRIVATE_KEY ?? '',
   webPushSubject: process.env.WEB_PUSH_SUBJECT ?? '',
+  internalCronSecret: process.env.INTERNAL_CRON_SECRET ?? '',
 }
