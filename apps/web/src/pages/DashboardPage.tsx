@@ -13,6 +13,8 @@ import {
   Eye,
   FileEdit,
   MapPin,
+  MessageCircle,
+  Truck,
   Package,
   PauseCircle,
   PlayCircle,
@@ -102,6 +104,10 @@ export default function DashboardPage() {
   const [statusFilter, setStatusFilter] = useState<OrderStatus | ''>('')
   const [listingFilter, setListingFilter] = useState<ListingStatus | 'ALL'>('ALL')
   const [stockDrafts, setStockDrafts] = useState<Record<string, string>>({})
+  const [couriersByOrder, setCouriersByOrder] = useState<Record<string, Awaited<ReturnType<typeof ordersApi.availableCouriers>>>>({})
+  const [selectedCourierByOrder, setSelectedCourierByOrder] = useState<Record<string, string>>({})
+  const [courierBusyId, setCourierBusyId] = useState<string | null>(null)
+  const [courierWhatsappLinks, setCourierWhatsappLinks] = useState<Record<string, string>>({})
   const lastSeenNotification = useRef<string | null>(null)
 
   const [shareCopied, setShareCopied] = useState(false)
@@ -171,6 +177,30 @@ export default function DashboardPage() {
     } finally {
       setBusyId(null)
     }
+  }
+
+  async function showCouriers(order: MerchantOrder) {
+    setCourierBusyId(order.id)
+    try {
+      const result = await ordersApi.availableCouriers(order.id)
+      setCouriersByOrder((current) => ({ ...current, [order.id]: result }))
+      if (result.couriers[0]) setSelectedCourierByOrder((current) => ({ ...current, [order.id]: result.couriers[0].id }))
+    } catch (error) {
+      showToast({ tone: 'accent', title: 'Livreurs indisponibles', description: error instanceof Error ? error.message : 'Réessayez.' })
+    } finally { setCourierBusyId(null) }
+  }
+
+  async function contactCourier(order: MerchantOrder) {
+    const courierId = selectedCourierByOrder[order.id]
+    if (!courierId) return
+    setCourierBusyId(order.id)
+    try {
+      const result = await ordersApi.assignCourier(order.id, courierId)
+      setCourierWhatsappLinks((current) => ({ ...current, [order.id]: result.whatsappUrl }))
+      showToast({ tone: 'success', title: 'Livreur sélectionné', description: 'La conversation WhatsApp est prête.' })
+    } catch (error) {
+      showToast({ tone: 'accent', title: 'Affectation impossible', description: error instanceof Error ? error.message : 'Réessayez.' })
+    } finally { setCourierBusyId(null) }
   }
 
   async function changeOrderStatus(order: MerchantOrder, next: OrderStatus) {
@@ -647,6 +677,28 @@ export default function DashboardPage() {
                         {order.clientNote && <p className="mt-2 rounded-lg bg-accent-50 px-2 py-1.5 text-[11px] leading-relaxed text-accent-700"><span className="font-bold">Instructions :</span> {order.clientNote}</p>}
                       </div>
                     </div>
+
+                    {order.deliveryMode === 'HAND_DELIVERY' && ['CONFIRMED', 'PREPARING', 'READY'].includes(order.status) && (
+                      <div className="mt-4 rounded-xl border border-brand-100 bg-brand-50/60 p-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div><p className="flex items-center gap-1.5 text-xs font-extrabold text-brand-900"><Truck className="h-4 w-4" /> Livraison indépendante</p><p className="mt-1 text-[11px] text-brand-800">Ville : {order.client.deliveryCity ?? 'Non renseignée'} · Tarif à convenir directement avec le livreur.</p></div>
+                          {!couriersByOrder[order.id] && <Button size="sm" variant="outline" loading={courierBusyId === order.id} onClick={() => void showCouriers(order)}>Voir les livreurs</Button>}
+                        </div>
+                        {couriersByOrder[order.id] && (
+                          <div className="mt-3 space-y-2">
+                            {couriersByOrder[order.id].couriers.length === 0 ? <p className="rounded-lg bg-white p-3 text-xs text-ink-muted">Aucun livreur disponible actuellement dans cette ville. Vérifiez plus tard ou contactez un livreur enregistré.</p> : <>
+                              <label className="block text-[11px] font-bold text-ink">Livreurs en service dans {couriersByOrder[order.id].city}
+                                <select className="mt-1.5 h-10 w-full rounded-xl border border-line bg-white px-3 text-xs font-semibold text-ink" value={selectedCourierByOrder[order.id] ?? ''} onChange={(event) => setSelectedCourierByOrder((current) => ({ ...current, [order.id]: event.target.value }))}>
+                                  {couriersByOrder[order.id].couriers.map((courier) => <option key={courier.id} value={courier.id}>{courier.fullName} · {courier.startTime}–{courier.endTime}</option>)}
+                                </select>
+                              </label>
+                              <Button size="sm" loading={courierBusyId === order.id} onClick={() => void contactCourier(order)} iconLeft={<MessageCircle className="h-4 w-4" />}>Préparer WhatsApp</Button>
+                              {courierWhatsappLinks[order.id] && <a href={courierWhatsappLinks[order.id]} target="_blank" rel="noreferrer" className="inline-flex min-h-9 items-center gap-2 rounded-xl bg-[#25D366] px-3 py-2 text-xs font-extrabold text-white"><MessageCircle className="h-4 w-4" /> Envoyer les détails sur WhatsApp</a>}
+                            </>}
+                          </div>
+                        )}
+                      </div>
+                    )}
 
                     <div className="mt-4 border-t border-line pt-3">
                       <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-ink-soft">Faire évoluer la commande</p>
