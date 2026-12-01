@@ -43,7 +43,7 @@ export function HomeDiscoverySection({
           <div>
             <div className="mb-3 flex items-center justify-between">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-ink-soft">À découvrir</p>
+                
                 <h2 className="mt-1 text-lg font-extrabold tracking-tight text-ink">Nos boutiques</h2>
               </div>
               <button type="button" onClick={onSeeAll} className="text-xs font-bold text-ink-muted hover:text-black">
@@ -74,7 +74,7 @@ export function HomeDiscoverySection({
         {spotlight && (
           <div className="space-y-3">
             <div className="flex items-end justify-between gap-3">
-              <div><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-ink-soft">À la une</p><h2 className="mt-1 text-lg font-extrabold tracking-tight text-ink">Sélection Studify</h2></div>
+              <div><h2 className="text-lg font-extrabold tracking-tight text-ink">Sélection Studify</h2></div>
               {slides.length > 1 && <div className="flex gap-2"><button type="button" aria-label="Annonce précédente" onClick={() => setActiveIndex((i) => (i - 1 + slides.length) % slides.length)} className="flex h-9 w-9 items-center justify-center rounded-full border border-neutral-200 bg-white"><ArrowLeft className="h-4 w-4" /></button><button type="button" aria-label="Annonce suivante" onClick={() => setActiveIndex((i) => (i + 1) % slides.length)} className="flex h-9 w-9 items-center justify-center rounded-full border border-neutral-200 bg-white"><ArrowRight className="h-4 w-4" /></button></div>}
             </div>
             <Link to="/annonce/$id" params={{ id: spotlight.id }} className="group relative block min-h-[250px] overflow-hidden rounded-[26px] bg-neutral-900 shadow-sm sm:min-h-[330px]">
