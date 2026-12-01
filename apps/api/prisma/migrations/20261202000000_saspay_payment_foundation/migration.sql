@@ -13,7 +13,8 @@ CREATE UNIQUE INDEX "merchant_subscription_payments_provider_transaction_id_key"
 
 ALTER TABLE "event_bookings"
   ADD COLUMN "saspay_session_id" VARCHAR(120),
-  ADD COLUMN "provider_transaction_id" VARCHAR(120);
+  ADD COLUMN "provider_transaction_id" VARCHAR(120),
+  ADD COLUMN "checkout_url" VARCHAR(1000);
 CREATE UNIQUE INDEX "event_bookings_saspay_session_id_key" ON "event_bookings"("saspay_session_id");
 CREATE UNIQUE INDEX "event_bookings_provider_transaction_id_key" ON "event_bookings"("provider_transaction_id");
 
