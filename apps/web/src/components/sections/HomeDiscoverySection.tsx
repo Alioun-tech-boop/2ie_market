@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { ArrowLeft, ArrowRight, MapPin, Store } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Store } from 'lucide-react'
 import { assetUrl } from '../../lib/auth'
 import type { Listing } from '../../lib/market'
 
@@ -54,7 +54,7 @@ export function HomeDiscoverySection({
               {stores.map((store) => (
                 <Link key={store.id} to="/boutique/$slug" params={{ slug: store.slug }}
                   className="group flex w-[76px] shrink-0 flex-col items-center gap-2 text-center">
-                  <span className="relative h-[68px] w-[68px] overflow-hidden rounded-full border border-black/10 bg-neutral-100 p-[3px] shadow-sm transition-transform group-hover:-translate-y-1">
+                  <span className="relative h-[68px] w-[68px] overflow-hidden rounded-full bg-neutral-100 shadow-sm transition-transform group-hover:-translate-y-1">
                     <span className="block h-full w-full overflow-hidden rounded-full bg-neutral-200">
                       {store.logoUrl || store.cover ? (
                         <img src={assetUrl(store.logoUrl) ?? store.cover ?? ''} alt="" loading="lazy"
@@ -65,7 +65,6 @@ export function HomeDiscoverySection({
                     </span>
                   </span>
                   <span className="w-full truncate text-[11px] font-bold text-ink">{store.name}</span>
-                  <span className="flex items-center gap-1 text-[9px] text-ink-soft"><MapPin className="h-2.5 w-2.5" />{store.site === 'KAMBOINSIN' ? 'Kamboinsin' : 'Ouaga'}</span>
                 </Link>
               ))}
             </div>
