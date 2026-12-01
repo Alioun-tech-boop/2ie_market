@@ -158,8 +158,13 @@ export async function orderRoutes(app: FastifyInstance) {
     const subtotalCents = items.reduce((sum, item) => sum + item.listing.priceCents * item.quantity, 0)
     const deliveryFeesByStore = new Map<string, number>()
     if (input.deliveryMode === 'HAND_DELIVERY') {
-      // Le tarif est négocié directement entre vendeur et livreur sur WhatsApp ; Studify ne l'intègre pas au panier.
-      for (const storeId of grouped.keys()) deliveryFeesByStore.set(storeId, 0)
+      for (const [storeId, groupData] of grouped) {
+        const fee = groupData.items.reduce((highest, item) => {
+          const listing = item.listing
+          return listing.deliveryEnabled && listing.deliveryFeeCents !== null ? Math.max(highest, listing.deliveryFeeCents) : highest
+        }, 0)
+        deliveryFeesByStore.set(storeId, fee)
+      }
     }
     const totalDeliveryFeesCents = [...deliveryFeesByStore.values()].reduce((sum, fee) => sum + fee, 0)
     const totalCents = subtotalCents + totalDeliveryFeesCents
@@ -184,7 +189,7 @@ export async function orderRoutes(app: FastifyInstance) {
           snapshotFloor: input.floor,
           snapshotLocationRef: locationRef,
           snapshotDeliveryLocationType: isTwoIE ? null : input.deliveryLocationType ?? null,
-          snapshotDeliveryCity: input.deliveryMode === 'HAND_DELIVERY' ? (isTwoIE ? (input.site === 'KAMBOINSIN' ? 'Kamboinsin' : 'Ouagadougou') : input.deliveryCity?.trim() ?? clientAccount?.establishment?.city ?? null) : null,
+          snapshotDeliveryCity: input.deliveryMode === 'COURIER_DELIVERY' ? (isTwoIE ? (input.site === 'KAMBOINSIN' ? 'Kamboinsin' : 'Ouagadougou') : input.deliveryCity?.trim() ?? clientAccount?.establishment?.city ?? null) : null,
           snapshotDeliveryLocationDetail: isTwoIE ? null : input.deliveryLocationType === 'SCHOOL'
             ? [clientAccount?.establishment?.name, input.deliveryLocationDetail?.trim()].filter(Boolean).join(' — ')
             : input.deliveryLocationDetail?.trim() ?? null,
@@ -397,7 +402,7 @@ export async function orderRoutes(app: FastifyInstance) {
       include: { orderGroup: true, store: { select: { name: true } } },
     })
     if (!order) throw new HttpError(404, 'ORDER_NOT_FOUND', 'Commande introuvable.')
-    if (order.deliveryMode !== 'HAND_DELIVERY' || !order.orderGroup?.snapshotDeliveryCity) {
+    if (order.deliveryMode !== 'COURIER_DELIVERY' || !order.orderGroup?.snapshotDeliveryCity) {
       throw new HttpError(400, 'DELIVERY_NOT_APPLICABLE', 'Cette commande ne nécessite pas une livraison à domicile.')
     }
     if (!['CONFIRMED', 'PREPARING', 'READY'].includes(order.status)) {
