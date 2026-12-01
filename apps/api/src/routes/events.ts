@@ -224,10 +224,14 @@ export async function eventRoutes(app: FastifyInstance) {
       returnUrl: `${config.frontendUrl}/evenements/${eventId}?payment=ticket-lots`,
       metadata: { purpose: 'EVENT_TICKET_LOT', record_id: lot.lot.id },
     })
-    await prisma.eventTicketLot.update({
-      where: { id: lot.lot.id },
+    const persisted = await prisma.eventTicketLot.updateMany({
+      where: { id: lot.lot.id, status: 'INITIATING' },
       data: { status: 'PENDING', saspaySessionId: checkout.sessionId, checkoutUrl: checkout.checkoutUrl },
     })
+    if (persisted.count !== 1) {
+      const latest = await prisma.eventTicketLot.findUnique({ where: { id: lot.lot.id }, select: { status: true } })
+      if (latest?.status !== 'PAID') throw new HttpError(409, 'TICKET_LOT_STATE_CHANGED', 'Le statut de cet achat a changé. Actualisez la page.')
+    }
     return reply.code(201).send({
       ok: true,
       checkoutUrl: checkout.checkoutUrl,
