@@ -146,6 +146,10 @@ export interface MerchantListing extends Listing {
   updatedAt: string
 }
 
+export interface StoreDirectoryItem extends StoreSummary {
+  listingCount: number
+}
+
 export interface PublicStore extends StoreSummary {
   description: string
   deliveryModes: DeliveryMode[]
@@ -269,6 +273,8 @@ export const marketApi = {
     api<{ category: AdminCategory }>(`/admin/categories/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(payload) }),
   archiveCategory: (id: string) =>
     api<{ ok: boolean }>(`/admin/categories/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  stores: (establishmentId?: string) =>
+    api<{ stores: StoreDirectoryItem[] }>(withQuery('/stores', { establishmentId })),
   store: (slug: string) => api<{ store: PublicStore }>(`/stores/${encodeURIComponent(slug)}`),
   storeListings: (
     slug: string,
