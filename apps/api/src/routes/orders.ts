@@ -417,10 +417,10 @@ export async function orderRoutes(app: FastifyInstance) {
     return {
       city,
       couriers: couriers.filter((courier) =>
-        courier.coverageCities.some((coveredCity) => coveredCity.trim().toLocaleLowerCase('fr-FR') === city.trim().toLocaleLowerCase('fr-FR')) &&
-        courier.serviceDays.includes(day) && currentTime >= courier.startTime && currentTime <= courier.endTime,
+        courier.coverageCities.some((coveredCity) => coveredCity.trim().toLocaleLowerCase('fr-FR') === city.trim().toLocaleLowerCase('fr-FR')),
       ).map(({ id: courierId, fullName, phoneE164, coverageCities, serviceDays, startTime, endTime }) => ({
         id: courierId, fullName, phoneE164, coverageCities, serviceDays, startTime, endTime,
+        availableNow: serviceDays.includes(day) && currentTime >= startTime && currentTime <= endTime,
       })),
       assignedCourier: order.courierId ? await prisma.courier.findUnique({ where: { id: order.courierId }, select: { id: true, fullName: true } }) : null,
     }
