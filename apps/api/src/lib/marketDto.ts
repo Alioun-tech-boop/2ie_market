@@ -126,6 +126,7 @@ export function toListingCard(listing: ListingCardRecord) {
     deliveryEnabled: listing.deliveryEnabled,
     deliveryFeeCents: listing.deliveryFeeCents,
     priceCents: listing.priceCents,
+    originalPriceCents: listing.originalPriceCents,
     currency: listing.currency,
     condition: listing.condition as Condition | null,
     availability: listing.availability as Availability,
