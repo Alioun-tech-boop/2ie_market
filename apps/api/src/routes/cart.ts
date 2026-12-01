@@ -1,5 +1,5 @@
 import { cartItemSchema, cartNoteSchema } from '@2ie/shared'
-import type { FastifyInstance } from 'fastify'
+import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import { authenticate } from '../middlewares/authenticate'
 import { HttpError } from '../lib/errors'
@@ -52,7 +52,12 @@ function cappedQuantity(listing: { quantity: number | null }, requested: number)
 }
 
 export async function cartRoutes(app: FastifyInstance) {
-  const guard = { preHandler: [authenticate] }
+  const requireClientSpace = async (request: FastifyRequest) => {
+    if (request.user?.role === 'MERCHANT' && request.headers['x-studify-space'] !== 'CLIENT') {
+      throw new HttpError(403, 'CLIENT_SPACE_REQUIRED', 'Passez à votre espace client pour utiliser le panier.')
+    }
+  }
+  const guard = { preHandler: [authenticate, requireClientSpace] }
 
   app.get('/cart', guard, async (request) => {
     return { cart: await loadCart(request.user!.id) }
