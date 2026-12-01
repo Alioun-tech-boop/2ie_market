@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify'
+import { timingSafeEqual } from 'node:crypto'
 import { z } from 'zod'
 import { config } from '../config'
 import { HttpError } from '../lib/errors'
@@ -6,6 +7,7 @@ import { subscribeNotifications, toNotificationDto } from '../lib/notifications'
 import { prisma } from '../lib/prisma'
 import { authenticate } from '../middlewares/authenticate'
 import { runSubscriptionReminders } from '../lib/subscriptionReminders'
+import { runPendingOrderReminders } from '../lib/orderReminders'
 
 const idParam = z.object({ id: z.string().uuid('Notification invalide.') })
 const pushSubscriptionSchema = z.object({
@@ -31,6 +33,24 @@ const MAX_STREAMS_PER_USER = 5
 
 export async function notificationRoutes(app: FastifyInstance) {
   const guard = { preHandler: [authenticate] }
+
+  // Called only by Supabase Cron. A dedicated secret avoids exposing a public
+  // scheduler endpoint or relying on an interactive user session.
+  app.post('/internal/notifications/process', async (request) => {
+    const expected = config.internalCronSecret
+    const supplied = request.headers['x-studify-cron-secret']
+    if (!expected || typeof supplied !== 'string') {
+      throw new HttpError(401, 'CRON_UNAUTHORIZED', 'Accès ordonnanceur refusé.')
+    }
+    const expectedBuffer = Buffer.from(expected)
+    const suppliedBuffer = Buffer.from(supplied)
+    if (expectedBuffer.length !== suppliedBuffer.length || !timingSafeEqual(expectedBuffer, suppliedBuffer)) {
+      throw new HttpError(401, 'CRON_UNAUTHORIZED', 'Accès ordonnanceur refusé.')
+    }
+    await runPendingOrderReminders()
+    await runSubscriptionReminders()
+    return { ok: true }
+  })
 
 
   app.get('/notifications/push/public-key', guard, async () => {
