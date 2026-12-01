@@ -37,6 +37,7 @@ export interface SearchState {
   type: SearchType
   site: SiteFilter
   establishmentId?: string
+  promoOnly?: boolean
   availability: AvailabilityFilter
   minPriceCents?: number
   maxPriceCents?: number
@@ -114,6 +115,7 @@ export interface Listing {
   deliveryEnabled: boolean
   deliveryFeeCents: number | null
   priceCents: number
+  originalPriceCents: number | null
   currency: string
   condition: Condition | null
   availability: Availability
@@ -201,6 +203,14 @@ export interface MerchantDashboard {
   orders: MerchantOrder[]
 }
 
+export interface ListingReview {
+  id: string
+  rating: number
+  comment: string | null
+  createdAt: string
+  author: { firstName: string; lastName: string; profilePhotoUrl: string | null }
+}
+
 export interface StoreReview {
   id: string
   rating: number
@@ -215,6 +225,7 @@ export interface ListingPayload {
   categoryId: string
   type: ListingType
   priceCents: number
+  originalPriceCents?: number | null
   quantity?: number | null
   condition?: Condition | null
   availability: Availability
@@ -253,6 +264,7 @@ export const marketApi = {
       type: filters.type !== 'ALL' ? filters.type : undefined,
       site: filters.site !== 'ALL' ? filters.site : undefined,
       establishmentId: filters.establishmentId || activeEstablishmentId(),
+      promoOnly: filters.promoOnly ? 'true' : undefined,
       availability: filters.availability !== 'ALL' ? filters.availability : undefined,
       minPriceCents: filters.minPriceCents,
       maxPriceCents: filters.maxPriceCents,
@@ -281,6 +293,8 @@ export const marketApi = {
       }),
     ),
   listing: (id: string) => api<{ listing: Listing }>(withQuery(`/listings/${encodeURIComponent(id)}`, { establishmentId: activeEstablishmentId() })),
+  listingReviews: (id: string) => api<{ count: number; average: number | null; reviews: ListingReview[] }>(`/listings/${encodeURIComponent(id)}/reviews`),
+  submitListingReview: (id: string, payload: { rating: number; comment?: string }) => api<{ review: ListingReview }>(`/listings/${encodeURIComponent(id)}/reviews`, { method: 'POST', body: JSON.stringify(payload) }),
   reportListing: (id: string, payload: { reason: 'INAPPROPRIATE' | 'FRAUD' | 'PROHIBITED' | 'MISLEADING' | 'OTHER'; details?: string }) =>
     api<{ ok: true; reportId: string }>(`/listings/${encodeURIComponent(id)}/reports`, {
       method: 'POST',
