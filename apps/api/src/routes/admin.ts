@@ -1114,7 +1114,7 @@ export async function adminRoutes(app: FastifyInstance) {
 
   app.get('/security/events', adminGuard, async (request) => {
     const query = z.object({
-      status: z.enum(['OPEN', 'REVIEWED', 'FALSE_POSITIVE', 'BLOCKED']).optional(),
+      status: z.enum(['OPEN', 'REVIEWED', 'FALSE_POSITIVE']).optional(),
       severity: z.enum(['INFO', 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL']).optional(),
       eventType: z.string().trim().min(3).max(80).optional(),
       ...pagination,
@@ -1160,7 +1160,7 @@ export async function adminRoutes(app: FastifyInstance) {
   app.patch('/security/events/:id', adminWriteGuard, async (request) => {
     const { id } = idParamSchema.parse(request.params)
     const payload = z.object({
-      status: z.enum(['REVIEWED', 'FALSE_POSITIVE', 'BLOCKED']),
+      status: z.enum(['REVIEWED', 'FALSE_POSITIVE']),
       resolutionNote: z.string().trim().max(500).optional().nullable(),
     }).strict().parse(request.body)
     const existing = await prisma.securityEvent.findUnique({ where: { id }, select: { id: true, status: true } })
