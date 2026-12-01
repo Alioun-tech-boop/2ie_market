@@ -152,7 +152,7 @@ export function toOrderDto(order: OrderRecord): OrderDto {
     statusUpdatedAt: order.statusUpdatedAt.toISOString(),
     createdAt: order.createdAt.toISOString(),
     totalCents: order.totalCents,
-    deliveryFeeCents: order.deliveryMode === 'HAND_DELIVERY' ? 0 : order.deliveryFeeCents,
+    deliveryFeeCents: order.deliveryMode === 'COURIER_DELIVERY' ? 0 : order.deliveryFeeCents,
     currency: order.currency,
     deliveryMode: order.deliveryMode,
     meetingPointLabel: order.meetingPoint?.label ?? order.snapshotMeetingPointLabel,
@@ -197,7 +197,7 @@ export function toOrderGroupDto(group: OrderGroupRecord): OrderGroupDto {
     reference: group.reference,
     status: group.status,
     totalCents: group.totalCents,
-    deliveryFeeCents: group.deliveryMode === 'HAND_DELIVERY' ? 0 : group.deliveryFeeCents,
+    deliveryFeeCents: group.deliveryMode === 'COURIER_DELIVERY' ? 0 : group.deliveryFeeCents,
     currency: group.currency,
     deliveryMode: group.deliveryMode,
     meetingPointLabel: group.meetingPoint?.label ?? group.orders[0]?.snapshotMeetingPointLabel ?? null,
@@ -234,6 +234,7 @@ export function buildCartDto(items: CartItemRecord[], notes: Array<{ storeId: st
     }
 
     const lineTotalCents = listing.priceCents * item.quantity
+    if (listing.deliveryEnabled && listing.deliveryFeeCents !== null) group.deliveryFeeCents = Math.max(group.deliveryFeeCents, listing.deliveryFeeCents)
     const available =
       listing.status === 'PUBLISHED' && store.isActive && listing.availability === 'AVAILABLE'
     group.items.push({
