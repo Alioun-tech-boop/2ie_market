@@ -60,7 +60,7 @@ import {
 } from '../lib/orderLabels'
 import { ordersApi } from '../lib/orders'
 
-const DASHBOARD_SECTIONS = ['overview', 'listings', 'add', 'orders', 'notifications', 'store', 'profile', 'settings'] as const
+const DASHBOARD_SECTIONS = ['overview', 'listings', 'catalogue', 'add', 'orders', 'notifications', 'store', 'profile', 'settings'] as const
 
 function isDashboardSection(value: string): value is (typeof DASHBOARD_SECTIONS)[number] {
   return (DASHBOARD_SECTIONS as readonly string[]).includes(value)
@@ -96,7 +96,7 @@ export default function DashboardPage() {
   const [highlightedOrderId] = useState<string | null>(requestedOrderId)
   const [activeSection, setActiveSection] = useState<(typeof DASHBOARD_SECTIONS)[number]>(() => {
     const requested = new URLSearchParams(window.location.search).get('section')
-    return requested && isDashboardSection(requested) ? requested : 'orders'
+    return requested && isDashboardSection(requested) ? requested : 'listings'
   })
   const [statusFilter, setStatusFilter] = useState<OrderStatus | ''>('')
   const [listingFilter, setListingFilter] = useState<ListingStatus | 'ALL'>('ALL')
@@ -107,13 +107,13 @@ export default function DashboardPage() {
 
   const load = useCallback(async () => {
     try {
-      setData(await marketApi.dashboard(statusFilter || undefined))
+      setData(await marketApi.dashboard())
     } catch {
       showToast({ tone: 'info', title: 'Chargement impossible', description: 'Réessayez dans un instant.' })
     } finally {
       setLoading(false)
     }
-  }, [showToast, statusFilter])
+  }, [showToast])
 
   useEffect(() => {
     void load()
@@ -206,7 +206,8 @@ export default function DashboardPage() {
 
   const navItems: DashboardNavItem[] = [
     { id: 'overview', label: 'Vue d’ensemble', icon: BarChart3 },
-    { id: 'listings', label: 'Mes annonces', icon: Boxes, badge: data?.stats.listings },
+    { id: 'listings', label: 'Suivi graphique', icon: BarChart3 },
+    { id: 'catalogue', label: 'Mes annonces', icon: Boxes, badge: data?.stats.listings },
     { id: 'add', label: 'Ajouter une annonce', icon: Plus },
     { id: 'orders', label: 'Mes commandes', icon: ShoppingBag, badge: data?.stats.pendingOrders },
     { id: 'notifications', label: 'Notifications', icon: Bell, badge: unreadCount },
@@ -283,6 +284,7 @@ export default function DashboardPage() {
     { label: 'Vues des annonces', value: data.stats.views, icon: Eye, tone: 'bg-slate-100 text-slate-700' },
   ]
 
+  const filteredOrders = data.orders.filter((order) => !statusFilter || order.status === statusFilter)
   const visibleListings = data.listings.filter(
     (listing) => listingFilter === 'ALL' || listing.status === listingFilter,
   )
@@ -290,6 +292,25 @@ export default function DashboardPage() {
     .sort((a, b) => b.viewsCount - a.viewsCount)
     .slice(0, 5)
     .map((listing) => ({ label: listing.title, value: listing.viewsCount }))
+  const today = new Date()
+  const recentDays = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(today)
+    date.setDate(today.getDate() - (6 - index))
+    return date
+  })
+  const dailyOrders = recentDays.map((date) => {
+    const key = date.toLocaleDateString('fr-CA')
+    return { label: date.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' }), value: data.orders.filter((order) => new Date(order.createdAt).toLocaleDateString('fr-CA') === key).length }
+  })
+  const dailyOrderValues = recentDays.map((date) => {
+    const key = date.toLocaleDateString('fr-CA')
+    const total = data.orders.filter((order) => new Date(order.createdAt).toLocaleDateString('fr-CA') === key).reduce((sum, order) => sum + order.totalCents, 0)
+    return { label: date.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' }), value: Math.round(total / 100) }
+  })
+  const topOrderedItems = Object.entries(data.orders.flatMap((order) => order.items).reduce<Record<string, number>>((acc, item) => {
+    acc[item.title] = (acc[item.title] ?? 0) + item.quantity
+    return acc
+  }, {})).map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value).slice(0, 5)
   const statusBars = data.stats.byStatus.map((item) => ({
     label: orderStatusLabels[item.status],
     value: item.count,
@@ -354,6 +375,67 @@ export default function DashboardPage() {
       )}
 
       {activeSection === 'listings' && (
+        <>
+          <DashboardSection
+            title="Suivi de performance"
+            description="Une lecture visuelle de l’activité de votre boutique à partir des commandes et annonces enregistrées."
+            action={
+              <button type="button" onClick={() => selectDashboardSection('catalogue')} className="inline-flex items-center gap-1.5 text-xs font-bold text-brand-700 hover:text-brand-900">
+                <Boxes className="h-4 w-4" /> Gérer mes annonces
+              </button>
+            }
+          >
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {stats.map((stat) => <StatCard key={stat.label} {...stat} />)}
+            </div>
+          </DashboardSection>
+
+          <div className="grid gap-4 xl:grid-cols-2">
+            <BarChart
+              title="Commandes reçues · 7 derniers jours"
+              description="Nombre de commandes enregistrées chaque jour, sur les 50 plus récentes récupérées."
+              rows={dailyOrders}
+              emptyLabel="Aucune commande sur cette période."
+            />
+            <BarChart
+              title="Valeur des commandes · 7 derniers jours"
+              description="Montant total des commandes reçues par jour, en FCFA."
+              rows={dailyOrderValues}
+              emptyLabel="Aucun montant à afficher sur cette période."
+            />
+            <BarChart
+              title="Répartition des commandes"
+              description="Toutes les commandes de la boutique, regroupées par statut."
+              rows={statusBars}
+              emptyLabel="Aucune commande enregistrée."
+            />
+            <BarChart
+              title="Annonces les plus consultées"
+              description="Classement par nombre de vues enregistré sur les annonces récentes."
+              rows={topViews}
+              emptyLabel="Aucune annonce active pour le moment."
+            />
+          </div>
+
+          <DashboardSection title="Articles les plus commandés" description="Quantités calculées à partir des commandes récentes disponibles.">
+            {topOrderedItems.length === 0 ? (
+              <EmptyState icon={Package} title="Pas encore de ventes" description="Les articles commandés apparaîtront ici dès la première commande." />
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {topOrderedItems.map((item, index) => (
+                  <Card key={item.label} className="flex items-center gap-3 p-4">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-sm font-black text-brand-800">{index + 1}</span>
+                    <span className="min-w-0 flex-1 truncate text-sm font-bold text-ink">{item.label}</span>
+                    <Badge tone="brand">{item.value} vendu(s)</Badge>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </DashboardSection>
+        </>
+      )}
+
+      {activeSection === 'catalogue' && (
         <DashboardSection
           title="Mes annonces"
           description={`${data.listings.length} annonce(s) active(s), ${data.stats.published} publiée(s).`}
@@ -509,12 +591,12 @@ export default function DashboardPage() {
             })}
           </div>
 
-          {data.orders.length === 0 ? (
+          {filteredOrders.length === 0 ? (
             <EmptyState icon={ShoppingBag} title="Aucune commande pour ce statut" description="Les commandes apparaîtront ici dès qu’un client en enregistrera une." />
           ) : (
             <>
               <div className="grid gap-4 lg:grid-cols-2">
-                {data.orders.map((order) => (
+                {filteredOrders.map((order) => (
                   <article id={`merchant-order-${order.id}`} key={order.id} className={cn('rounded-2xl border bg-white p-5 shadow-soft transition-colors', highlightedOrderId === order.id ? 'border-brand-500 ring-2 ring-brand-200' : 'border-line')}>
                     <div className="flex items-start justify-between gap-3">
                       <div>
