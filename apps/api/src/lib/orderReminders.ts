@@ -62,4 +62,34 @@ export async function runPendingOrderReminders(): Promise<void> {
       createdAt: notification.created_at,
     }))
   }
+
+  // SQL triggers create durable admin alerts in the same transaction as the
+  // order. Claim them once here, then fan them out through Web Push and SSE.
+  const adminAlerts = await prisma.$queryRaw<Array<{
+    id: string
+    user_id: string
+    type: 'NEW_ORDER'
+    payload: unknown
+    read_at: Date | null
+    created_at: Date
+  }>>`
+    UPDATE public.notifications
+    SET payload = payload || '{"pushDispatched": true}'::jsonb
+    WHERE type = 'NEW_ORDER'
+      AND payload->>'adminAlert' = 'true'
+      AND coalesce(payload->>'pushDispatched', 'false') <> 'true'
+      AND created_at > now() - interval '1 day'
+    RETURNING id, user_id, type, payload, read_at, created_at
+  `
+
+  for (const notification of adminAlerts) {
+    publishNotification(notification.user_id, toNotificationDto({
+      id: notification.id,
+      userId: notification.user_id,
+      type: notification.type,
+      payload: notification.payload as never,
+      readAt: notification.read_at,
+      createdAt: notification.created_at,
+    }))
+  }
 }
