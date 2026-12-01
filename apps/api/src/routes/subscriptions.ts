@@ -62,16 +62,17 @@ export async function subscriptionRoutes(app: FastifyInstance) {
         select: { id: true, submittedAt: true, checkoutUrl: true },
         orderBy: { submittedAt: 'desc' },
       })
-      if (pending) return pending
-      return tx.merchantSubscriptionPayment.create({
+      if (pending) return { ...pending, reused: true }
+      const created = await tx.merchantSubscriptionPayment.create({
         data: { storeId: store.id, amount: PRICE },
         select: { id: true, submittedAt: true, checkoutUrl: true },
       })
+      return { ...created, reused: false }
     })
     if (payment.checkoutUrl) {
       return reply.code(200).send({ ok: true, reused: true, checkoutUrl: payment.checkoutUrl, submittedAt: payment.submittedAt.toISOString() })
     }
-    if (payment.id && payment.checkoutUrl === null && payment.submittedAt.getTime() < Date.now() - 60_000) {
+    if (payment.reused) {
       throw new HttpError(409, 'SUBSCRIPTION_CHECKOUT_UNCERTAIN', 'Une tentative précédente n’a pas encore été réconciliée. Évitez de créer un second paiement.')
     }
     const checkout = await createSasPayCheckout({
