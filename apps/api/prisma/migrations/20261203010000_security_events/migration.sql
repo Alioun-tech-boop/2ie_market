@@ -1,4 +1,4 @@
-CREATE TYPE "SecurityEventStatus" AS ENUM ('OPEN', 'REVIEWED', 'FALSE_POSITIVE', 'BLOCKED');
+CREATE TYPE "SecurityEventStatus" AS ENUM ('OPEN', 'REVIEWED', 'FALSE_POSITIVE');
 
 CREATE TABLE "security_events" (
   "id" UUID NOT NULL,
