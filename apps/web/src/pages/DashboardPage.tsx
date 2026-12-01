@@ -90,6 +90,7 @@ export default function DashboardPage() {
   const { showToast } = useToast()
   const { notifications, unreadCount } = useNotifications()
   const [data, setData] = useState<MerchantDashboard | null>(null)
+  const [analyticsOrders, setAnalyticsOrders] = useState<MerchantOrder[]>([])
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState<string | null>(null)
   const requestedOrderId = new URLSearchParams(window.location.search).get('orderId')
@@ -107,23 +108,28 @@ export default function DashboardPage() {
 
   const load = useCallback(async () => {
     try {
-      setData(await marketApi.dashboard())
+      const [dashboard, analytics] = await Promise.all([
+        marketApi.dashboard(statusFilter || undefined),
+        marketApi.dashboard(),
+      ])
+      setData(dashboard)
+      setAnalyticsOrders(analytics.orders)
     } catch {
       showToast({ tone: 'info', title: 'Chargement impossible', description: 'Réessayez dans un instant.' })
     } finally {
       setLoading(false)
     }
-  }, [showToast])
+  }, [showToast, statusFilter])
 
   useEffect(() => {
     void load()
   }, [load])
 
   useEffect(() => {
-    if (loading || !requestedOrderId || !data?.orders.some((order) => order.id === requestedOrderId)) return
+    if (loading || !requestedOrderId || !analyticsOrders.some((order) => order.id === requestedOrderId)) return
     const target = document.getElementById(`merchant-order-${requestedOrderId}`)
     target?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-  }, [loading, data, requestedOrderId])
+  }, [loading, data, analyticsOrders, requestedOrderId])
 
   // Une nouvelle commande reçue en SSE rafraîchit immédiatement les commandes
   // et le compteur « en attente » du tableau de bord.
@@ -284,7 +290,6 @@ export default function DashboardPage() {
     { label: 'Vues des annonces', value: data.stats.views, icon: Eye, tone: 'bg-slate-100 text-slate-700' },
   ]
 
-  const filteredOrders = data.orders.filter((order) => !statusFilter || order.status === statusFilter)
   const visibleListings = data.listings.filter(
     (listing) => listingFilter === 'ALL' || listing.status === listingFilter,
   )
@@ -300,14 +305,14 @@ export default function DashboardPage() {
   })
   const dailyOrders = recentDays.map((date) => {
     const key = date.toLocaleDateString('fr-CA')
-    return { label: date.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' }), value: data.orders.filter((order) => new Date(order.createdAt).toLocaleDateString('fr-CA') === key).length }
+    return { label: date.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' }), value: analyticsOrders.filter((order) => new Date(order.createdAt).toLocaleDateString('fr-CA') === key).length }
   })
   const dailyOrderValues = recentDays.map((date) => {
     const key = date.toLocaleDateString('fr-CA')
     const total = data.orders.filter((order) => new Date(order.createdAt).toLocaleDateString('fr-CA') === key).reduce((sum, order) => sum + order.totalCents, 0)
     return { label: date.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' }), value: Math.round(total / 100) }
   })
-  const topOrderedItems = Object.entries(data.orders.flatMap((order) => order.items).reduce<Record<string, number>>((acc, item) => {
+  const topOrderedItems = Object.entries(analyticsOrders.flatMap((order) => order.items).reduce<Record<string, number>>((acc, item) => {
     acc[item.title] = (acc[item.title] ?? 0) + item.quantity
     return acc
   }, {})).map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value).slice(0, 5)
@@ -352,11 +357,11 @@ export default function DashboardPage() {
               </button>
             }
           >
-            {data.orders.length === 0 ? (
+            {analyticsOrders.length === 0 ? (
               <EmptyState icon={ShoppingBag} title="Aucune commande" description="Les commandes clients apparaîtront ici." />
             ) : (
               <div className="grid gap-3 sm:grid-cols-2">
-                {data.orders.slice(0, 4).map((order) => (
+                {analyticsOrders.slice(0, 4).map((order) => (
                   <Card key={order.id} className="flex items-center justify-between gap-3 p-4">
                     <div className="min-w-0">
                       <p className="truncate text-xs font-bold text-ink">{order.orderNumber}</p>
@@ -591,12 +596,12 @@ export default function DashboardPage() {
             })}
           </div>
 
-          {filteredOrders.length === 0 ? (
+          {data.orders.length === 0 ? (
             <EmptyState icon={ShoppingBag} title="Aucune commande pour ce statut" description="Les commandes apparaîtront ici dès qu’un client en enregistrera une." />
           ) : (
             <>
               <div className="grid gap-4 lg:grid-cols-2">
-                {filteredOrders.map((order) => (
+                {data.orders.map((order) => (
                   <article id={`merchant-order-${order.id}`} key={order.id} className={cn('rounded-2xl border bg-white p-5 shadow-soft transition-colors', highlightedOrderId === order.id ? 'border-brand-500 ring-2 ring-brand-200' : 'border-line')}>
                     <div className="flex items-start justify-between gap-3">
                       <div>
