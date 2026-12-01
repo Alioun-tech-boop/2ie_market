@@ -7,7 +7,7 @@ import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
 
 function roleLabel(role: SelfUser['role']): string {
-  if (role === 'MERCHANT') return 'Commerçant'
+  if (role === 'MERCHANT') return 'Vendeur + client'
   if (role === 'ADMIN') return 'Administrateur'
   return 'Client'
 }
