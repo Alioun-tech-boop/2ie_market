@@ -17,7 +17,7 @@ export function RequireAuth({
   const navigate = useNavigate()
 
   // L'approbation du magasin ne concerne que les espaces réservés aux commerçants.
-  // Les pages communes (favoris, panier, commandes) restent accessibles à tous les rôles.
+  // Les routes client et vendeur sont ensuite filtrées par l’espace actif.
   const merchantOnly = Boolean(roles?.length === 1 && roles[0] === 'MERCHANT')
 
   useEffect(() => {
