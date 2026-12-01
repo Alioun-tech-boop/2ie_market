@@ -10,13 +10,13 @@ import { createSasPayCheckout } from '../lib/saspay'
 import { config } from '../config'
 
 const idParam = z.object({ id: z.string().uuid() })
-const PRICE = 500
+const PRICE = 5500
 
-function addOneMonth(from: Date): Date {
+function addOneYear(from: Date): Date {
   const next = new Date(from)
   const day = next.getDate()
   next.setDate(1)
-  next.setMonth(next.getMonth() + 1)
+  next.setFullYear(next.getFullYear() + 1)
   const lastDay = new Date(next.getFullYear(), next.getMonth() + 1, 0).getDate()
   next.setDate(Math.min(day, lastDay))
   return next
@@ -181,7 +181,7 @@ export async function subscriptionRoutes(app: FastifyInstance) {
         await tx.store.update({
           where: { id: payment.storeId },
           data: {
-            subscriptionExpiresAt: addOneMonth(base),
+            subscriptionExpiresAt: addOneYear(base),
             lastSubscriptionReminderAt: null,
             isActive: currentStore.owner.status === 'ACTIVE',
           },
