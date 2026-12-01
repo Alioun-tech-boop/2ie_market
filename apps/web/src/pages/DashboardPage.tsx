@@ -213,6 +213,7 @@ export default function DashboardPage() {
         description: `${order.orderNumber} : ${orderStatusLabels[next]}`,
       })
       await load()
+      if (next === 'CONFIRMED' && order.deliveryMode === 'HAND_DELIVERY') await showCouriers(order)
     } catch {
       showToast({ tone: 'info', title: 'Action impossible', description: 'Réessayez.' })
     } finally {
