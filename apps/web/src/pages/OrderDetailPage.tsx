@@ -157,18 +157,25 @@ export default function OrderDetailPage() {
               {meetingNote && (
                 <p className="flex items-start gap-2"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500" /> Précision : {meetingNote}</p>
               )}
-              <p className="flex items-start gap-2"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500" /> Site : {siteLabel(client.site)}</p>
+              {!client.deliveryLocationType && <p className="flex items-start gap-2"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500" /> Site : {siteLabel(client.site)}</p>}
             </div>
           </Card>
           <Card className="p-5">
             <h2 className="text-sm font-bold text-ink">Localisation du client</h2>
             <p className="mt-1 text-[11px] text-ink-muted">Communiquée uniquement aux commerçants concernés par cette commande.</p>
+            {client.deliveryLocationType ? (
+              <div className="mt-4 rounded-xl border border-brand-100 bg-brand-50 p-4">
+                <p className="text-xs font-bold text-brand-900">{client.deliveryLocationType === 'SCHOOL' ? 'Lieu précis dans l’école' : 'Adresse de réception'}</p>
+                <p className="mt-1.5 whitespace-pre-wrap text-sm font-semibold text-ink">{client.deliveryLocationDetail}</p>
+              </div>
+            ) : (
             <div className="mt-4 grid gap-2 text-xs text-ink-muted sm:grid-cols-2">
               <p className="flex items-center gap-2"><Building2 className="h-3.5 w-3.5 text-brand-500" /> Bâtiment : <strong className="text-ink">{client.buildingNumber}</strong></p>
               <p className="flex items-center gap-2"><DoorOpen className="h-3.5 w-3.5 text-brand-500" /> Chambre : <strong className="text-ink">{client.roomNumber}</strong></p>
               <p className="flex items-center gap-2"><Layers3 className="h-3.5 w-3.5 text-brand-500" /> Étage : <strong className="text-ink">{client.floor === 0 ? 'R0 (rez-de-chaussée)' : `R${client.floor}`}</strong></p>
               <p className="flex items-center gap-2"><MapPin className="h-3.5 w-3.5 text-brand-500" /> Référence : <strong className="font-mono text-ink">{client.locationRef}</strong></p>
             </div>
+            )}
             <p className="mt-4 border-t border-line pt-3 text-xs text-ink-muted">Contact : <strong className="text-ink">{client.name}</strong> · {client.phone}</p>
           </Card>
         </div>
