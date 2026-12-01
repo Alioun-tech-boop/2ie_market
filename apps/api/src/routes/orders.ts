@@ -158,15 +158,8 @@ export async function orderRoutes(app: FastifyInstance) {
     const subtotalCents = items.reduce((sum, item) => sum + item.listing.priceCents * item.quantity, 0)
     const deliveryFeesByStore = new Map<string, number>()
     if (input.deliveryMode === 'HAND_DELIVERY') {
-      for (const [storeId, groupData] of grouped) {
-        const fee = groupData.items.reduce((highest, item) => {
-          const listing = item.listing
-          return listing.deliveryEnabled && listing.deliveryFeeCents !== null
-            ? Math.max(highest, listing.deliveryFeeCents)
-            : highest
-        }, 0)
-        deliveryFeesByStore.set(storeId, fee)
-      }
+      // Le tarif est négocié directement entre vendeur et livreur sur WhatsApp ; Studify ne l'intègre pas au panier.
+      for (const storeId of grouped.keys()) deliveryFeesByStore.set(storeId, 0)
     }
     const totalDeliveryFeesCents = [...deliveryFeesByStore.values()].reduce((sum, fee) => sum + fee, 0)
     const totalCents = subtotalCents + totalDeliveryFeesCents
@@ -418,12 +411,13 @@ export async function orderRoutes(app: FastifyInstance) {
     const day = String(parts.weekday ?? '').toUpperCase()
     const currentTime = String(parts.hour ?? '00') + ':' + String(parts.minute ?? '00')
     const couriers = await prisma.courier.findMany({
-      where: { isActive: true, coverageCities: { has: city } },
+      where: { isActive: true },
       orderBy: { fullName: 'asc' },
     })
     return {
       city,
       couriers: couriers.filter((courier) =>
+        courier.coverageCities.some((coveredCity) => coveredCity.trim().toLocaleLowerCase('fr-FR') === city.trim().toLocaleLowerCase('fr-FR')) &&
         courier.serviceDays.includes(day) && currentTime >= courier.startTime && currentTime <= courier.endTime,
       ).map(({ id: courierId, fullName, phoneE164, coverageCities, serviceDays, startTime, endTime }) => ({
         id: courierId, fullName, phoneE164, coverageCities, serviceDays, startTime, endTime,
@@ -437,7 +431,7 @@ export async function orderRoutes(app: FastifyInstance) {
     const payload = z.object({ courierId: z.string().uuid() }).strict().parse(request.body)
     const order = await prisma.order.findFirst({
       where: { id, store: { ownerId: request.user!.id } },
-      include: { items: true, orderGroup: true, store: { select: { name: true } } },
+      include: { items: true, orderGroup: true, store: { select: { name: true, whatsappE164: true } } },
     })
     if (!order) throw new HttpError(404, 'ORDER_NOT_FOUND', 'Commande introuvable.')
     if (order.deliveryMode !== 'HAND_DELIVERY' || !order.orderGroup?.snapshotDeliveryCity) {
@@ -454,9 +448,9 @@ export async function orderRoutes(app: FastifyInstance) {
     const day = String(parts.weekday ?? '').toUpperCase()
     const currentTime = String(parts.hour ?? '00') + ':' + String(parts.minute ?? '00')
     const courier = await prisma.courier.findFirst({
-      where: { id: payload.courierId, isActive: true, coverageCities: { has: city } },
+      where: { id: payload.courierId, isActive: true },
     })
-    if (!courier || !courier.serviceDays.includes(day) || currentTime < courier.startTime || currentTime > courier.endTime) {
+    if (!courier || !courier.coverageCities.some((coveredCity) => coveredCity.trim().toLocaleLowerCase('fr-FR') === city.trim().toLocaleLowerCase('fr-FR')) || !courier.serviceDays.includes(day) || currentTime < courier.startTime || currentTime > courier.endTime) {
       throw new HttpError(409, 'COURIER_UNAVAILABLE', 'Ce livreur ne couvre pas cette ville ou n’est pas en service actuellement.')
     }
     await prisma.order.update({ where: { id }, data: { courierId: courier.id, courierAssignedAt: new Date() } })
@@ -469,6 +463,7 @@ export async function orderRoutes(app: FastifyInstance) {
       'Une demande de livraison Studify vous est proposée.',
       'Commande : ' + order.orderNumber,
       'Boutique : ' + order.store.name,
+      'Contact vendeur : ' + order.store.whatsappE164,
       'Client : ' + order.snapshotClientName,
       'Téléphone client : ' + (order.snapshotClientWhatsapp || order.snapshotClientPhone),
       'Ville : ' + city,
