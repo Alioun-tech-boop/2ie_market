@@ -26,7 +26,7 @@ function currentTab(pathname: string) {
 
 export function MobileBottomNav() {
   const pathname = useLocation({ select: (location) => location.pathname })
-  const { user } = useAuth()
+  const { user, activeSpace } = useAuth()
   const { itemCount } = useCart()
   const active = currentTab(pathname)
 
@@ -36,12 +36,14 @@ export function MobileBottomNav() {
       aria-label="Navigation principale"
     >
       <div className="mx-auto grid max-w-lg grid-cols-6 gap-0.5">
-        {items.map((item) => {
+        {items.filter((item) => activeSpace === 'CLIENT' || item.id !== 'cart').map((item) => {
           const Icon = item.icon
           const selected = active === item.id
           const isApprovedMerchant = user?.role === 'MERCHANT' && user.store?.approvalStatus === 'APPROVED'
-          const to = item.id === 'orders' && isApprovedMerchant
+          const to = item.id === 'orders' && isApprovedMerchant && activeSpace === 'MERCHANT'
             ? '/tableau-de-bord'
+            : item.id === 'orders' && isApprovedMerchant && activeSpace === 'CLIENT'
+              ? '/espace-client'
             : item.id === 'profile' && !user
               ? '/connexion'
               : item.to
