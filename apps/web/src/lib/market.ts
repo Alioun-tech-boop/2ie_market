@@ -115,7 +115,7 @@ export interface Listing {
   deliveryEnabled: boolean
   deliveryFeeCents: number | null
   priceCents: number
-  originalPriceCents: number | null
+  originalPriceCents?: number | null
   currency: string
   condition: Condition | null
   availability: Availability
