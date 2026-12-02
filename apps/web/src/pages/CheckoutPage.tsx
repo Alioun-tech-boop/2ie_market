@@ -72,6 +72,7 @@ export default function CheckoutPage() {
   const [floor, setFloor] = useState(user?.location?.floor ?? 0)
   const [deliveryLocationType, setDeliveryLocationType] = useState<DeliveryLocationType>(savedDeliveryLocation?.type ?? 'SCHOOL')
   const [deliveryLocationDetail, setDeliveryLocationDetail] = useState(savedDeliveryLocation?.detail ?? '')
+  const [deliveryCity, setDeliveryCity] = useState(user?.establishment?.city ?? 'Ouagadougou')
   const [rememberDeliveryLocation, setRememberDeliveryLocation] = useState(Boolean(savedDeliveryLocation))
   const [deliveryMode, setDeliveryMode] = useState<DeliveryMode>('HAND_DELIVERY')
   const [meetingPointId, setMeetingPointId] = useState('')
@@ -85,8 +86,8 @@ export default function CheckoutPage() {
 
   // Seuls les modes acceptés par toutes les boutiques du panier sont proposés.
   const availableModes = cart.groups.reduce<DeliveryMode[]>(
-    (modes, group) => modes.filter((mode) => group.store.deliveryModes.includes(mode)),
-    ['HAND_DELIVERY', 'MEETUP_POINT'],
+    (modes, group) => modes.filter((mode) => mode === 'COURIER_DELIVERY' ? group.store.deliveryModes.includes('HAND_DELIVERY') : group.store.deliveryModes.includes(mode)),
+    ['HAND_DELIVERY', 'MEETUP_POINT', 'COURIER_DELIVERY'],
   )
   const selectedMode = availableModes.includes(deliveryMode)
     ? deliveryMode
@@ -145,6 +146,7 @@ export default function CheckoutPage() {
         meetingPointId: selectedMode === 'MEETUP_POINT' ? meetingPointId : null,
         deliveryLocationType: isTwoIE ? null : deliveryLocationType,
         deliveryLocationDetail: isTwoIE ? null : deliveryLocationDetail.trim(),
+        deliveryCity: selectedMode === 'COURIER_DELIVERY' ? (isTwoIE ? (site === 'KAMBOINSIN' ? 'Kamboinsin' : 'Ouagadougou') : deliveryCity.trim()) : null,
       })
 
       // Certaines anciennes versions de l'API peuvent répondre avec un DTO incomplet.
@@ -405,6 +407,12 @@ export default function CheckoutPage() {
                 </label>
                 <textarea id="checkout-delivery-location" value={deliveryLocationDetail} onChange={(event) => setDeliveryLocationDetail(event.target.value)} placeholder={deliveryLocationType === "SCHOOL" ? (user?.establishment?.name ? "Ex. : Bâtiment A, salle 204, bibliothèque, entrée principale…" : "Ex. : Université X, bâtiment A, salle 204, bibliothèque…") : "Ex. : quartier, rue, repère, porte ou indication pour trouver votre domicile…"} maxLength={500} rows={3} required className="w-full resize-y rounded-xl border border-line bg-white px-4 py-3 text-sm text-ink outline-none transition focus:border-brand-400 focus:ring-4 focus:ring-brand-500/10" />
                 {errorFor("deliveryLocationDetail") && <p className="mt-1.5 text-xs font-medium text-rose-600">{errorFor("deliveryLocationDetail")}</p>}
+                {selectedMode === 'COURIER_DELIVERY' && <>
+                  <label htmlFor="checkout-delivery-city" className="mb-2 mt-4 block text-sm font-semibold text-ink">Ville de livraison</label>
+                  <input id="checkout-delivery-city" value={deliveryCity} onChange={(event) => setDeliveryCity(event.target.value)} placeholder="Ex. : Ouagadougou, Bobo-Dioulasso…" maxLength={100} required className="h-11 w-full rounded-xl border border-line bg-white px-4 text-sm text-ink outline-none focus:border-brand-400 focus:ring-4 focus:ring-brand-500/10" />
+                  {errorFor("deliveryCity") && <p className="mt-1.5 text-xs font-medium text-rose-600">{errorFor("deliveryCity")}</p>}
+                </>}
+                {selectedMode === 'COURIER_DELIVERY' && <p className="mt-2 rounded-lg bg-brand-50 px-3 py-2 text-xs leading-relaxed text-brand-900">Le tarif de livraison sera convenu directement entre le vendeur et le livreur sur WhatsApp. Il n’est pas inclus dans le paiement de la commande sur Studify. Votre nom, téléphone et lieu de réception seront transmis au livreur choisi pour assurer la livraison.</p>}
                 <label className="mt-4 flex cursor-pointer items-center gap-2.5 text-xs font-semibold text-ink-muted">
                   <input type="checkbox" checked={rememberDeliveryLocation} onChange={(event) => setRememberDeliveryLocation(event.target.checked)} className="h-4 w-4 rounded accent-[#163274]" />
                   Enregistrer ce lieu pour mes prochaines commandes sur cet appareil
@@ -422,6 +430,7 @@ export default function CheckoutPage() {
                 {([
                   { value: 'HAND_DELIVERY' as const, description: 'Le commerçant vous remet la commande en main propre.' },
                   { value: 'MEETUP_POINT' as const, description: 'Vous convenez d’un point de rendez-vous avec le commerçant.' },
+                  { value: 'COURIER_DELIVERY' as const, description: 'Un livreur indépendant vous apporte la commande. Son tarif sera convenu directement sur WhatsApp.' },
                 ].filter((option) => availableModes.includes(option.value))).map((option) => (
                   <label
                     key={option.value}
