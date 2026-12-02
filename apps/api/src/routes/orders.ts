@@ -86,7 +86,7 @@ export async function orderRoutes(app: FastifyInstance) {
     const userId = request.user!.id
     const clientAccount = await prisma.user.findUnique({
       where: { id: userId },
-      select: { establishmentId: true, establishment: { select: { name: true } } },
+      select: { establishmentId: true, establishment: { select: { name: true, city: true } } },
     })
     const isTwoIE = clientAccount?.establishmentId === TWO_IE_ESTABLISHMENT_ID
     if (!isTwoIE && (!input.deliveryLocationType || !input.deliveryLocationDetail?.trim())) {
