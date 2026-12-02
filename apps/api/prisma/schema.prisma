@@ -284,6 +284,7 @@ model MerchantSubscriptionPayment {
   storeId     String                              @map("store_id") @db.Uuid
   store       Store                               @relation(fields: [storeId], references: [id], onDelete: Cascade)
   amount      Int                                 @default(500)
+  durationMonths Int                            @default(1) @map("duration_months")
   proofPath   String?                             @map("proof_path") @db.VarChar(500)
   status      MerchantSubscriptionPaymentStatus   @default(PENDING)
   saspaySessionId String?                          @unique @map("saspay_session_id") @db.VarChar(120)
