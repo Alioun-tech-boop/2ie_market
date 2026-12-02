@@ -183,7 +183,6 @@ export interface MerchantOrder {
     deliveryLocationType?: 'SCHOOL' | 'ADDRESS' | null
     deliveryLocationDetail?: string | null
     deliveryCity?: string | null
-    deliveryCity?: string | null
   }
   items: {
     title: string
