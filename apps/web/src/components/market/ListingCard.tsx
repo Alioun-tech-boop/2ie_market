@@ -9,7 +9,7 @@ export function ListingCard({ listing, shape = 'square' }: { listing: Listing; s
   const available = listing.availability === 'AVAILABLE'
 
   return (
-    <article className={`group relative min-w-0 self-start overflow-hidden rounded-2xl bg-slate-100 shadow-soft transition-all duration-300 hover:-translate-y-1 hover:shadow-card ${shape === 'portrait' ? 'aspect-[4/5]' : 'aspect-square'}`}>
+    <article className={`group relative min-w-0 self-start overflow-hidden rounded-2xl bg-slate-100 shadow-soft transition-all duration-300 hover:-translate-y-1 hover:shadow-card lg:w-full lg:max-w-[250px] ${shape === 'portrait' ? 'aspect-[4/5]' : 'aspect-square'}`}>
       <Link
         to="/annonce/$id"
         params={{ id: listing.id }}
