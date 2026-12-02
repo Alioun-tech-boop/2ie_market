@@ -15,7 +15,7 @@ export interface SelfUser {
   profilePhotoUrl: string | null
   createdAt: string
   isStudent: boolean
-  establishment: { id: string; name: string; acronym: string | null; type: string; sector: string } | null
+  establishment: { id: string; name: string; acronym: string | null; type: string; sector: string; city: string | null } | null
   location: {
     site: Site
     buildingNumber: string
