@@ -472,6 +472,7 @@ model EventTicketScanLog {
 
   @@index([ticketId, scannedAt])
   @@index([eventId, scannedAt])
+  @@index([scannerAccessId])
   @@map("event_ticket_scan_logs")
 }
 
