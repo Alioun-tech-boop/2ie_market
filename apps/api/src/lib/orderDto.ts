@@ -54,6 +54,7 @@ export interface ClientSnapshotDto {
   locationRef: string
   deliveryLocationType: 'SCHOOL' | 'ADDRESS' | null
   deliveryLocationDetail: string | null
+  deliveryCity: string | null
 }
 
 export interface OrderDto {
@@ -138,6 +139,7 @@ function clientFromOrder(order: OrderRecord): ClientSnapshotDto {
     locationRef: order.snapshotLocationRef,
     deliveryLocationType: (order.orderGroup?.snapshotDeliveryLocationType as 'SCHOOL' | 'ADDRESS' | null) ?? null,
     deliveryLocationDetail: order.orderGroup?.snapshotDeliveryLocationDetail ?? null,
+    deliveryCity: order.orderGroup?.snapshotDeliveryCity ?? null,
   }
 }
 
@@ -150,7 +152,7 @@ export function toOrderDto(order: OrderRecord): OrderDto {
     statusUpdatedAt: order.statusUpdatedAt.toISOString(),
     createdAt: order.createdAt.toISOString(),
     totalCents: order.totalCents,
-    deliveryFeeCents: order.deliveryFeeCents,
+    deliveryFeeCents: order.deliveryMode === 'COURIER_DELIVERY' ? 0 : order.deliveryFeeCents,
     currency: order.currency,
     deliveryMode: order.deliveryMode,
     meetingPointLabel: order.meetingPoint?.label ?? order.snapshotMeetingPointLabel,
@@ -187,6 +189,7 @@ export function toOrderGroupDto(group: OrderGroupRecord): OrderGroupDto {
     locationRef: group.snapshotLocationRef,
     deliveryLocationType: (group.snapshotDeliveryLocationType as 'SCHOOL' | 'ADDRESS' | null) ?? null,
     deliveryLocationDetail: group.snapshotDeliveryLocationDetail ?? null,
+    deliveryCity: group.snapshotDeliveryCity ?? null,
   }
 
   return {
@@ -194,7 +197,7 @@ export function toOrderGroupDto(group: OrderGroupRecord): OrderGroupDto {
     reference: group.reference,
     status: group.status,
     totalCents: group.totalCents,
-    deliveryFeeCents: group.deliveryFeeCents,
+    deliveryFeeCents: group.deliveryMode === 'COURIER_DELIVERY' ? 0 : group.deliveryFeeCents,
     currency: group.currency,
     deliveryMode: group.deliveryMode,
     meetingPointLabel: group.meetingPoint?.label ?? group.orders[0]?.snapshotMeetingPointLabel ?? null,
@@ -231,11 +234,9 @@ export function buildCartDto(items: CartItemRecord[], notes: Array<{ storeId: st
     }
 
     const lineTotalCents = listing.priceCents * item.quantity
+    if (listing.deliveryEnabled && listing.deliveryFeeCents !== null) group.deliveryFeeCents = Math.max(group.deliveryFeeCents, listing.deliveryFeeCents)
     const available =
       listing.status === 'PUBLISHED' && store.isActive && listing.availability === 'AVAILABLE'
-    if (listing.deliveryEnabled && listing.deliveryFeeCents !== null) {
-      group.deliveryFeeCents = Math.max(group.deliveryFeeCents, listing.deliveryFeeCents)
-    }
     group.items.push({
       id: item.id,
       listingId: listing.id,
