@@ -210,7 +210,7 @@ export function toMerchantOrder(order: OrderWithRelations) {
     status: order.status,
     statusUpdatedAt: order.statusUpdatedAt.toISOString(),
     totalCents: order.totalCents,
-    deliveryFeeCents: order.deliveryFeeCents,
+    deliveryFeeCents: order.deliveryMode === 'COURIER_DELIVERY' ? 0 : order.deliveryFeeCents,
     currency: order.currency,
     deliveryMode: order.deliveryMode as DeliveryMode,
     meetingPointLabel: order.meetingPoint?.label ?? order.snapshotMeetingPointLabel,
@@ -226,6 +226,7 @@ export function toMerchantOrder(order: OrderWithRelations) {
       locationRef: order.snapshotLocationRef,
       deliveryLocationType: (order.orderGroup?.snapshotDeliveryLocationType as 'SCHOOL' | 'ADDRESS' | null) ?? null,
       deliveryLocationDetail: order.orderGroup?.snapshotDeliveryLocationDetail ?? null,
+      deliveryCity: order.orderGroup?.snapshotDeliveryCity ?? null,
     },
     items: order.items.map((item) => ({
       title: item.snapshotTitle,

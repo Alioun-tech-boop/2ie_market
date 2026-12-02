@@ -19,6 +19,7 @@ import { HttpError } from '../lib/errors'
 import { storeOptimizedImage } from '../lib/images'
 import { hashPassword, verifyPassword } from '../lib/password'
 import { prisma } from '../lib/prisma'
+import { recordSecurityEvent } from '../lib/securityEvents'
 import { uniqueSlug } from '../lib/slug'
 import { readMultipart } from '../lib/multipart'
 import {
@@ -31,6 +32,7 @@ import {
 
 const DEFAULT_DELIVERY_MODES: DeliveryMode[] = ['HAND_DELIVERY', 'MEETUP_POINT']
 const AUTH_RATE_LIMIT = { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }
+const LOGIN_RATE_LIMIT = { config: { rateLimit: { max: 5, timeWindow: '1 minute' } } }
 
 async function issueSession(reply: FastifyReply, userId: string) {
   const accessToken = signAccessToken(userId)
@@ -167,17 +169,20 @@ export async function authRoutes(app: FastifyInstance) {
     return reply.code(201).send({ user: toSelfUser(user) })
   })
 
-  app.post('/auth/login', AUTH_RATE_LIMIT, async (request, reply) => {
+  app.post('/auth/login', LOGIN_RATE_LIMIT, async (request, reply) => {
     const data = loginSchema.parse(request.body)
     const user = await prisma.user.findUnique({ where: { email: data.email } })
 
     if (!user || !(await verifyPassword(user.passwordHash, data.password))) {
+      await recordSecurityEvent(request, { eventType: 'AUTH_LOGIN_FAILED', email: data.email, details: { reason: 'INVALID_CREDENTIALS' } })
       throw new HttpError(401, 'INVALID_CREDENTIALS', 'Adresse e-mail ou mot de passe incorrect.')
     }
     if (user.status !== 'ACTIVE') {
+      await recordSecurityEvent(request, { eventType: 'AUTH_LOGIN_SUSPENDED_ACCOUNT', actorId: user.id, email: data.email, riskScore: 90, severity: 'HIGH' })
       throw new HttpError(403, 'ACCOUNT_SUSPENDED', 'Ce compte est suspendu.')
     }
 
+    await recordSecurityEvent(request, { eventType: 'AUTH_LOGIN_SUCCESS', actorId: user.id, email: data.email, riskScore: 0, severity: 'INFO' })
     await issueSession(reply, user.id)
     return { user: await currentUserDto(user.id) }
   })

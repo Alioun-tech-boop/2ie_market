@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Flag, LayoutDashboard, Package, RefreshCw, ScrollText, Settings, ShoppingBag, Tags, Users, Store } from 'lucide-react'
+import { Bike, Flag, LayoutDashboard, Package, RefreshCw, ScrollText, Settings, ShoppingBag, Tags, Users, Store } from 'lucide-react'
 import { AdminAuditPanel } from '../components/admin/AdminAuditPanel'
 import { AdminCategoriesPanel } from '../components/admin/AdminCategoriesPanel'
 import { AdminListingsPanel } from '../components/admin/AdminListingsPanel'
@@ -12,12 +12,13 @@ import { AdminSettingsPanel } from '../components/admin/AdminSettingsPanel'
 import { AdminShell, type AdminNavItem } from '../components/admin/AdminShell'
 import { AdminUsersPanel } from '../components/admin/AdminUsersPanel'
 import { AdminRepresentativesPanel } from '../components/admin/AdminRepresentativesPanel'
+import { AdminCouriersPanel } from '../components/admin/AdminCouriersPanel'
 import { Button } from '../components/ui/Button'
 import { useToast } from '../components/ui/Toast'
 import { ApiError } from '../lib/auth'
 import { adminApi, type AdminOverview } from '../lib/admin'
 
-const SECTIONS = ['overview', 'merchant-applications', 'subscription-renewals', 'users', 'listings', 'orders', 'reports', 'categories', 'representatives', 'settings', 'audit'] as const
+const SECTIONS = ['overview', 'merchant-applications', 'subscription-renewals', 'users', 'listings', 'orders', 'couriers', 'reports', 'categories', 'representatives', 'settings', 'audit'] as const
 type SectionId = (typeof SECTIONS)[number]
 
 const COPY: Record<SectionId, { title: string; description: string }> = {
@@ -45,6 +46,7 @@ const COPY: Record<SectionId, { title: string; description: string }> = {
     title: 'Commandes globales',
     description: 'Recherchez par référence, filtrez par site ou statut et consultez les statistiques générales.',
   },
+  couriers: { title: 'Livreurs', description: 'Gérez les livreurs, leurs villes de couverture et leurs horaires de service.' },
   reports: {
     title: 'Signalements',
     description: 'Traitez les signalements envoyés par la communauté et conservez une trace des décisions.',
@@ -107,6 +109,7 @@ export default function AdminPage() {
     { id: 'users', label: 'Utilisateurs', icon: Users, badge: overview?.stats.users },
     { id: 'listings', label: 'Annonces', icon: Package, badge: overview?.stats.listings },
     { id: 'orders', label: 'Commandes', icon: ShoppingBag, badge: overview?.stats.pendingOrders },
+    { id: 'couriers', label: 'Livreurs', icon: Bike },
     { id: 'reports', label: 'Signalements', icon: Flag, badge: overview?.stats.openReports },
     { id: 'categories', label: 'Catégories', icon: Tags, badge: overview?.stats.categories },
     { id: 'representatives', label: 'Représentants', icon: Users },
@@ -148,6 +151,7 @@ export default function AdminPage() {
       {section === 'users' && <AdminUsersPanel key={refreshKey} />}
       {section === 'listings' && <AdminListingsPanel key={refreshKey} />}
       {section === 'orders' && <AdminOrdersPanel key={refreshKey} />}
+      {section === 'couriers' && <AdminCouriersPanel key={refreshKey} />}
       {section === 'reports' && <AdminReportsPanel key={refreshKey} />}
       {section === 'categories' && <AdminCategoriesPanel key={refreshKey} />}
       {section === 'representatives' && <AdminRepresentativesPanel key={refreshKey} />}

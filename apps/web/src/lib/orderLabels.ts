@@ -34,6 +34,7 @@ export const orderStatusTones: Record<OrderStatus, OrderBadgeTone> = {
 export const deliveryModeLabels: Record<DeliveryMode, string> = {
   HAND_DELIVERY: 'Remise en main propre',
   MEETUP_POINT: 'Point de rendez-vous',
+  COURIER_DELIVERY: 'Livraison par livreur',
 }
 
 /** Statuts autorisés après le statut courant (les statuts terminaux renvoient []). */

@@ -7,6 +7,18 @@ export type ReportReason = 'INAPPROPRIATE' | 'FRAUD' | 'PROHIBITED' | 'MISLEADIN
 export type ReportStatus = 'OPEN' | 'RESOLVED' | 'DISMISSED'
 export type ModerationAction = 'HIDE' | 'RESTORE' | 'DELETE'
 
+export interface AdminCourier {
+  id: string
+  fullName: string
+  phoneE164: string
+  coverageCities: string[]
+  serviceDays: string[]
+  startTime: string
+  endTime: string
+  isActive: boolean
+  notes: string | null
+}
+
 export interface AdminPagination {
   page: number
   limit: number
@@ -200,6 +212,11 @@ function withQuery(path: string, params: Record<string, string | number | undefi
 
 export const adminApi = {
   overview: () => api<AdminOverview>('/admin/overview'),
+
+  couriers: () => api<{ couriers: AdminCourier[] }>('/admin/couriers'),
+  createCourier: (payload: Omit<AdminCourier, 'id'>) => api<{ courier: AdminCourier }>('/admin/couriers', { method: 'POST', body: JSON.stringify(payload) }),
+  updateCourier: (id: string, payload: Partial<Omit<AdminCourier, 'id'>>) => api<{ courier: AdminCourier }>(`/admin/couriers/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(payload) }),
+  deactivateCourier: (id: string) => api<{ courier: AdminCourier }>(`/admin/couriers/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 
   representativeCandidates: (establishmentId: string) => api<{ establishment: { id: string; name: string; representativeUser: { id: string; firstName: string; lastName: string; email: string } | null }; users: Array<{ id: string; firstName: string; lastName: string; email: string; role: Role }> }>(`/admin/establishments/${encodeURIComponent(establishmentId)}/representative-candidates`),
 
