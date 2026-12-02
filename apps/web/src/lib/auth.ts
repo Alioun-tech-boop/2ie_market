@@ -2,7 +2,7 @@ import type { Site } from '@2ie/shared'
 
 export type Role = 'CLIENT' | 'MERCHANT' | 'ADMIN'
 export type UserStatus = 'ACTIVE' | 'SUSPENDED'
-export type DeliveryMode = 'HAND_DELIVERY' | 'MEETUP_POINT'
+export type DeliveryMode = 'HAND_DELIVERY' | 'MEETUP_POINT' | 'COURIER_DELIVERY'
 
 export interface SelfUser {
   id: string
