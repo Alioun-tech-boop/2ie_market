@@ -18,6 +18,9 @@ export default function EventDetailPage() {
   const [stock,setStock]=useState<TicketStock|null>(null)
   const [lotCount,setLotCount]=useState('1')
   const [buyingLots,setBuyingLots]=useState(false)
+  const [scannerAccess,setScannerAccess]=useState<{eligible:boolean;active:boolean;expiresAt:string|null}|null>(null)
+  const [scannerCredentials,setScannerCredentials]=useState<{url:string;password:string;expiresAt:string;eventTitle:string}|null>(null)
+  const [scannerBusy,setScannerBusy]=useState(false)
 
   useEffect(()=>{
     let active=true
@@ -31,6 +34,7 @@ export default function EventDetailPage() {
       setIsRepresentative(isRep)
       if(isRep){
         try { const current=await eventsApi.ticketStock(id); if(active)setStock(current) } catch { if(active)setStock(null) }
+        try { const access=await eventsApi.scannerAccess(id); if(active)setScannerAccess(access) } catch { if(active)setScannerAccess(null) }
       }
     }).catch(()=>{if(active)setError('Cet événement est introuvable ou réservé aux membres de son établissement.')})
       .finally(()=>{if(active)setLoading(false)})
@@ -55,6 +59,20 @@ export default function EventDetailPage() {
       const result=await eventsApi.purchaseLots(id,count)
       window.location.assign(result.checkoutUrl)
     }catch(e){setError(e instanceof Error?e.message:'Impossible de créer le paiement des lots.');setBuyingLots(false)}
+  }
+
+
+  async function createScannerAccess(){
+    setScannerBusy(true);setError('')
+    try{const credentials=await eventsApi.createScannerAccess(id);setScannerCredentials(credentials);setScannerAccess({eligible:true,active:true,expiresAt:credentials.expiresAt})}
+    catch(e){setError(e instanceof Error?e.message:'Impossible de créer l’accès scanner.')}
+    finally{setScannerBusy(false)}
+  }
+  async function revokeScannerAccess(){
+    setScannerBusy(true)
+    try{await eventsApi.revokeScannerAccess(id);setScannerAccess(current=>current?{...current,active:false}:current);setScannerCredentials(null)}
+    catch(e){setError(e instanceof Error?e.message:'Impossible de révoquer le lien.')}
+    finally{setScannerBusy(false)}
   }
 
   if(loading)return <main className="container-premium py-16 text-center text-sm text-ink-muted">Chargement…</main>
@@ -86,6 +104,13 @@ export default function EventDetailPage() {
         <Button loading={buyingLots} onClick={()=>void purchaseLots()}>Acheter les lots</Button>
       </div>
       <p className="text-[11px] text-ink-muted">Le stock est crédité uniquement après confirmation du paiement SasPay.</p>
+      <div className="space-y-3 rounded-2xl border border-line p-4">
+        <div><h3 className="font-black text-ink">Équipe de contrôle des billets</h3><p className="mt-1 text-xs text-ink-muted">Après achat d’au moins un lot payé, créez un lien et un mot de passe à partager avec vos collaborateurs. Ils pourront scanner les billets sans compte Studify.</p></div>
+        {scannerAccess?.eligible ? <div className="flex flex-wrap items-center gap-2"><span className={scannerAccess.active?'rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700':'rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600'}>{scannerAccess.active?'Accès actif':'Accès non configuré ou révoqué'}</span>{scannerAccess.expiresAt&&<span className="text-xs text-ink-muted">Expire le {new Date(scannerAccess.expiresAt).toLocaleString('fr-FR')}</span>}</div>:<p className="text-xs font-semibold text-amber-700">L’accès sera disponible après confirmation du paiement de votre premier lot.</p>}
+        <div className="flex flex-wrap gap-2"><Button size="sm" loading={scannerBusy} disabled={!scannerAccess?.eligible} onClick={()=>void createScannerAccess()}>{scannerAccess?.active?'Renouveler le lien et le mot de passe':'Créer l’accès collaborateur'}</Button>{scannerAccess?.active&&<Button size="sm" variant="outline" loading={scannerBusy} onClick={()=>void revokeScannerAccess()}>Révoquer l’accès</Button>}</div>
+        {scannerCredentials&&<div className="space-y-3 rounded-xl bg-brand-50 p-4"><p className="text-sm font-black text-ink">Accès à transmettre à vos collaborateurs</p><label className="grid gap-1 text-xs font-bold text-ink">Lien du scanner<span className="break-all rounded-lg bg-white p-3 font-mono text-xs">{scannerCredentials.url}</span></label><Button size="sm" variant="outline" onClick={()=>void navigator.clipboard.writeText(scannerCredentials.url)}>Copier le lien</Button><label className="grid gap-1 text-xs font-bold text-ink">Mot de passe<span className="rounded-lg bg-white p-3 font-mono text-lg tracking-widest">{scannerCredentials.password}</span></label><Button size="sm" variant="outline" onClick={()=>void navigator.clipboard.writeText(scannerCredentials.password)}>Copier le mot de passe</Button><p className="text-[11px] text-ink-muted">Le mot de passe ne sera affiché qu’une seule fois. Conservez-le avant de quitter cette page. Pour le changer, renouvelez l’accès : l’ancien lien et l’ancien mot de passe seront invalidés.</p></div>}
+      </div>
+
     </Card>}
 
     <Card className="space-y-4 p-5 sm:p-7">

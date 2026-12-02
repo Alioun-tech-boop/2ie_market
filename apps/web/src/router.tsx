@@ -1,4 +1,4 @@
-import { createRootRoute, createRoute, createRouter } from '@tanstack/react-router'
+import { createRootRoute, createRoute, createRouter, useParams } from '@tanstack/react-router'
 import { RequireAuth } from './components/auth/RequireAuth'
 import { GuestOnly } from './components/auth/GuestOnly'
 import { RootLayout } from './components/layout/RootLayout'
@@ -44,6 +44,7 @@ const eventsRoute = createRoute({ getParentRoute: () => rootRoute, path: '/evene
 const eventDetailRoute = createRoute({ getParentRoute: () => rootRoute, path: '/evenements/$id', component: EventDetailPage })
 const ticketsRoute = createRoute({ getParentRoute: () => rootRoute, path: '/billets', component: () => <RequireAuth roles={ALL_ROLES}><MyTicketsPage /></RequireAuth> })
 const ticketScannerRoute = createRoute({ getParentRoute: () => rootRoute, path: '/evenements/controle', component: () => <RequireAuth roles={ALL_ROLES}><TicketScannerPage /></RequireAuth> })
+const sharedTicketScannerRoute = createRoute({ getParentRoute: () => rootRoute, path: '/evenements/scanner/$accessToken', component: () => { const { accessToken } = useParams({ from: '/evenements/scanner/$accessToken' }); return <TicketScannerPage accessToken={accessToken} /> } })
 const loginRoute = createRoute({ getParentRoute: () => rootRoute, path: '/connexion', component: () => <GuestOnly><LoginPage /></GuestOnly> })
 const registerRoute = createRoute({ getParentRoute: () => rootRoute, path: '/inscription', component: () => <GuestOnly><RegisterPage /></GuestOnly> })
 const legalRoute = createRoute({ getParentRoute: () => rootRoute, path: '/legal/$document', component: LegalPage })
@@ -212,6 +213,7 @@ export const routeTree = rootRoute.addChildren([
   eventDetailRoute,
   ticketsRoute,
   ticketScannerRoute,
+  sharedTicketScannerRoute,
   loginRoute,
   registerRoute,
   legalRoute,
