@@ -26,7 +26,7 @@ export type ListingWithRelations = Listing & {
 export type OrderWithRelations = Order & {
   items: OrderItem[]
   meetingPoint: { site: Site; label: string } | null
-  orderGroup: { reference: string; snapshotDeliveryLocationType: string | null; snapshotDeliveryLocationDetail: string | null } | null
+  orderGroup: { reference: string; snapshotDeliveryLocationType: string | null; snapshotDeliveryLocationDetail: string | null; snapshotDeliveryCity: string | null } | null
   store: Store & { location: Location | null; owner: Pick<User, 'phoneE164'> }
 }
 
