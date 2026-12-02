@@ -1,4 +1,4 @@
-import { createRootRoute, createRoute, createRouter } from '@tanstack/react-router'
+import { createRootRoute, createRoute, createRouter, useParams } from '@tanstack/react-router'
 import { RequireAuth } from './components/auth/RequireAuth'
 import { GuestOnly } from './components/auth/GuestOnly'
 import { RootLayout } from './components/layout/RootLayout'
