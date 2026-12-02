@@ -451,7 +451,7 @@ export async function eventRoutes(app: FastifyInstance) {
     return { ok: true }
   })
 
-  app.post('/events/scanner/:accessToken/scan', async (request) => {
+  app.post('/events/scanner/:accessToken/scan', { config: { rateLimit: { max: 12, timeWindow: '1 minute' } } }, async (request) => {
     const params = z.object({ accessToken: z.string().length(64) }).parse(request.params)
     const payload = z.object({
       token: z.string().min(16).max(256),
