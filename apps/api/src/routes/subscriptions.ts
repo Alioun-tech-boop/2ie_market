@@ -10,13 +10,15 @@ import { createSasPayCheckout } from '../lib/saspay'
 import { config } from '../config'
 
 const idParam = z.object({ id: z.string().uuid() })
-const PRICE = 500
+const MONTHLY_PRICE = 500
+const ANNUAL_PRICE = 5500
+const renewalSchema = z.object({ plan: z.enum(['MONTHLY', 'ANNUAL']).default('MONTHLY') }).strict()
 
-function addOneMonth(from: Date): Date {
+function addSubscriptionDuration(from: Date, months: number): Date {
   const next = new Date(from)
   const day = next.getDate()
   next.setDate(1)
-  next.setMonth(next.getMonth() + 1)
+  next.setMonth(next.getMonth() + months)
   const lastDay = new Date(next.getFullYear(), next.getMonth() + 1, 0).getDate()
   next.setDate(Math.min(day, lastDay))
   return next
@@ -36,18 +38,21 @@ export async function subscriptionRoutes(app: FastifyInstance) {
     }
     const pending = await prisma.merchantSubscriptionPayment.findFirst({
       where: { storeId: store.id, status: 'PENDING' },
-      select: { id: true, submittedAt: true, checkoutUrl: true },
+      select: { id: true, submittedAt: true, checkoutUrl: true, amount: true, durationMonths: true },
       orderBy: { submittedAt: 'desc' },
     })
     return {
-      amount: PRICE,
+      amount: MONTHLY_PRICE,
       expiresAt: store.subscriptionExpiresAt?.toISOString() ?? null,
-      pending: pending ? { submittedAt: pending.submittedAt.toISOString(), checkoutUrl: pending.checkoutUrl } : null,
+      pending: pending ? { submittedAt: pending.submittedAt.toISOString(), checkoutUrl: pending.checkoutUrl, amount: pending.amount, durationMonths: pending.durationMonths } : null,
       expired: !store.subscriptionExpiresAt || store.subscriptionExpiresAt <= new Date(),
     }
   })
 
   app.post('/me/subscription/renewal', merchantGuard, async (request, reply) => {
+    const { plan } = renewalSchema.parse(request.body ?? {})
+    const amount = plan === 'ANNUAL' ? ANNUAL_PRICE : MONTHLY_PRICE
+    const durationMonths = plan === 'ANNUAL' ? 12 : 1
     const store = await prisma.store.findUnique({
       where: { ownerId: request.user!.id },
       include: { owner: { select: { firstName: true, lastName: true, email: true, phoneE164: true } } },
@@ -59,13 +64,13 @@ export async function subscriptionRoutes(app: FastifyInstance) {
       await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${store.id}, 0))`
       const pending = await tx.merchantSubscriptionPayment.findFirst({
         where: { storeId: store.id, status: 'PENDING' },
-        select: { id: true, submittedAt: true, checkoutUrl: true },
+        select: { id: true, submittedAt: true, checkoutUrl: true, amount: true, durationMonths: true },
         orderBy: { submittedAt: 'desc' },
       })
       if (pending) return { ...pending, reused: true }
       const created = await tx.merchantSubscriptionPayment.create({
-        data: { storeId: store.id, amount: PRICE },
-        select: { id: true, submittedAt: true, checkoutUrl: true },
+        data: { storeId: store.id, amount, durationMonths },
+        select: { id: true, submittedAt: true, checkoutUrl: true, amount: true, durationMonths: true },
       })
       return { ...created, reused: false }
     })
@@ -78,8 +83,8 @@ export async function subscriptionRoutes(app: FastifyInstance) {
     let checkout: Awaited<ReturnType<typeof createSasPayCheckout>>
     try {
       checkout = await createSasPayCheckout({
-        amount: PRICE,
-        description: 'Renouvellement abonnement vendeur Studify',
+        amount: payment.amount,
+        description: `Renouvellement abonnement vendeur Studify (${durationMonths === 12 ? 'annuel' : 'mensuel'})`,
         customerName: `${store.owner.firstName} ${store.owner.lastName}`,
         customerEmail: store.owner.email,
         customerPhone: store.owner.phoneE164,
@@ -181,7 +186,7 @@ export async function subscriptionRoutes(app: FastifyInstance) {
         await tx.store.update({
           where: { id: payment.storeId },
           data: {
-            subscriptionExpiresAt: addOneMonth(base),
+            subscriptionExpiresAt: addSubscriptionDuration(base, payment.durationMonths),
             lastSubscriptionReminderAt: null,
             isActive: currentStore.owner.status === 'ACTIVE',
           },
