@@ -23,12 +23,8 @@ export default function HomePage() {
   const { status, user } = useAuth()
   const [query, setQuery] = useState('')
   const [site, setSite] = useState<SiteFilter>('ALL')
-  const [establishmentId, setEstablishmentId] = useState(() => {
-    try {
-      const saved = window.localStorage.getItem('studify-establishment-id')
-      return saved && saved !== 'ALL' ? saved : user?.establishment?.id ?? ''
-    } catch { return user?.establishment?.id ?? '' }
-  })
+  const [manualEstablishmentId, setManualEstablishmentId] = useState<string | null>(null)
+  const establishmentId = manualEstablishmentId ?? (status === 'authenticated' ? user?.establishment?.id ?? '' : '')
   const [categories, setCategories] = useState<PublicCategory[]>([])
   const [popular, setPopular] = useState<Listing[]>([])
   const [recent, setRecent] = useState<Listing[]>([])
@@ -39,7 +35,7 @@ export default function HomePage() {
   useEffect(() => {
     const onEstablishmentChange = (event: Event) => {
       const nextId = (event as CustomEvent<string>).detail
-      setEstablishmentId(nextId && nextId !== 'ALL' ? nextId : '')
+      setManualEstablishmentId(nextId && nextId !== 'ALL' ? nextId : '')
     }
     window.addEventListener('studify-establishment-change', onEstablishmentChange)
     return () => window.removeEventListener('studify-establishment-change', onEstablishmentChange)
@@ -57,6 +53,7 @@ export default function HomePage() {
   }, [status, user, navigate])
 
   useEffect(() => {
+    if (status === 'loading') return
     let active = true
     setLoading(true)
     setPopular([])
@@ -115,7 +112,7 @@ export default function HomePage() {
       }
     })()
     return () => { active = false }
-  }, [showToast, establishmentId])
+  }, [showToast, establishmentId, status])
 
   useEffect(() => {
     let active = true
@@ -127,7 +124,7 @@ export default function HomePage() {
   }, [])
 
   function goSearch(patch: Partial<SearchState> = {}) {
-    void navigate({ to: '/recherche', search: { ...defaultSearchState, ...patch, page: 1 } })
+    void navigate({ to: '/recherche', search: { ...defaultSearchState, establishmentId: establishmentId || '', ...patch, page: 1 } })
   }
 
   return (
