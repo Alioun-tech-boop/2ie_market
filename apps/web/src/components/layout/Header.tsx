@@ -26,17 +26,15 @@ export function Header() {
   }, [])
 
   useEffect(() => {
-    const initial = user ? (user.establishment?.id ?? 'ALL') : ((typeof window !== 'undefined' ? window.localStorage.getItem('studify-establishment-id') : null) ?? 'ALL')
+    const initial = status === 'authenticated' ? (user?.establishment?.id ?? 'ALL') : 'ALL'
     setSelectedEstablishmentId(initial)
-    if (typeof window !== 'undefined') window.localStorage.setItem('studify-establishment-id', initial)
-  }, [user?.establishment?.id])
+  }, [status, user?.establishment?.id])
 
   function chooseEstablishment(id: string) {
     setSelectedEstablishmentId(id)
-    if (typeof window !== 'undefined') window.localStorage.setItem('studify-establishment-id', id)
-    setOpenPanel(null)
+        setOpenPanel(null)
     setEstablishmentQuery('')
-    void navigate({ to: '/recherche', search: { q: '', category: '', type: 'ALL', site: 'ALL', establishmentId: id === 'ALL' ? '' : id, availability: 'ALL', sort: 'recent', page: 1, limit: 12 } })
+    void navigate({ to: '/recherche', search: { q: '', category: '', type: 'ALL', site: 'ALL', establishmentId: id, availability: 'ALL', sort: 'recent', page: 1, limit: 12 } })
   }
 
 
@@ -59,7 +57,7 @@ export function Header() {
 
         <nav aria-label="Navigation principale" className="hidden min-w-0 flex-1 items-center justify-center gap-1 md:flex">
           <Link to="/" aria-current={pathname === '/' ? 'page' : undefined} className={`rounded-xl px-2.5 py-2 text-xs font-bold transition-colors lg:px-3 lg:text-sm ${pathname === '/' ? 'bg-brand-50 text-brand-800' : 'text-ink-muted hover:bg-brand-50 hover:text-brand-800'}`}>Accueil</Link>
-          <Link to="/recherche" search={{ q: '', category: '', type: 'ALL', site: 'ALL', establishmentId: '', availability: 'ALL', sort: 'recent', page: 1, limit: 12 }} aria-current={pathname.startsWith('/recherche') ? 'page' : undefined} className={`rounded-xl px-2.5 py-2 text-xs font-bold transition-colors lg:px-3 lg:text-sm ${pathname.startsWith('/recherche') ? 'bg-brand-50 text-brand-800' : 'text-ink-muted hover:bg-brand-50 hover:text-brand-800'}`}>Explorer</Link>
+          <Link to="/recherche" search={{ q: '', category: '', type: 'ALL', site: 'ALL', establishmentId: user?.establishment?.id ?? '', availability: 'ALL', sort: 'recent', page: 1, limit: 12 }} aria-current={pathname.startsWith('/recherche') ? 'page' : undefined} className={`rounded-xl px-2.5 py-2 text-xs font-bold transition-colors lg:px-3 lg:text-sm ${pathname.startsWith('/recherche') ? 'bg-brand-50 text-brand-800' : 'text-ink-muted hover:bg-brand-50 hover:text-brand-800'}`}>Explorer</Link>
           <Link to="/favoris" aria-current={pathname.startsWith('/favoris') ? 'page' : undefined} className={`rounded-xl px-2.5 py-2 text-xs font-bold transition-colors lg:px-3 lg:text-sm ${pathname.startsWith('/favoris') ? 'bg-brand-50 text-brand-800' : 'text-ink-muted hover:bg-brand-50 hover:text-brand-800'}`}>Favoris</Link>
           <Link to={user?.store && activeSpace === 'MERCHANT' ? '/tableau-de-bord' : '/espace-client'} aria-current={pathname.startsWith('/commandes') || pathname.startsWith('/tableau-de-bord') || pathname.startsWith('/espace-client') ? 'page' : undefined} className={`rounded-xl px-2.5 py-2 text-xs font-bold transition-colors lg:px-3 lg:text-sm ${pathname.startsWith('/commandes') || pathname.startsWith('/tableau-de-bord') || pathname.startsWith('/espace-client') ? 'bg-brand-50 text-brand-800' : 'text-ink-muted hover:bg-brand-50 hover:text-brand-800'}`}>{user?.store && activeSpace === 'MERCHANT' ? 'Espace vendeur' : 'Espace client'}</Link>
         </nav>
