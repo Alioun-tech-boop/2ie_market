@@ -3,17 +3,24 @@ import { Link } from '@tanstack/react-router'
 import { ArrowLeft, Store } from 'lucide-react'
 import { assetUrl } from '../lib/auth'
 import { marketApi, type Establishment, type StoreDirectoryItem } from '../lib/market'
+import { useAuth } from '../context/AuthContext'
 import { Button } from '../components/ui/Button'
 import { EmptyState } from '../components/ui/EmptyState'
 import { Skeleton } from '../components/ui/Skeleton'
 
 export default function StoresPage() {
+  const { status, user } = useAuth()
   const [stores, setStores] = useState<StoreDirectoryItem[]>([])
   const [establishments, setEstablishments] = useState<Establishment[]>([])
   const [establishmentId, setEstablishmentId] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
   const [retryCount, setRetryCount] = useState(0)
+
+  useEffect(() => {
+    if (status === 'loading') return
+    setEstablishmentId(status === 'authenticated' ? user?.establishment?.id ?? '' : '')
+  }, [status, user?.establishment?.id])
 
   useEffect(() => {
     marketApi.establishments().then(({ establishments: items }) => setEstablishments(items)).catch(() => setEstablishments([]))
