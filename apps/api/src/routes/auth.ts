@@ -195,7 +195,7 @@ export async function authRoutes(app: FastifyInstance) {
   app.post('/auth/password/forgot', { config: { rateLimit: { max: 3, timeWindow: '15 minutes' } } }, async (request, reply) => {
     const body = request.body as { email?: unknown }
     const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : ''
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 160) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 160) {
       throw new HttpError(400, 'INVALID_EMAIL', 'Saisissez une adresse e-mail valide.')
     }
 
@@ -236,10 +236,10 @@ export async function authRoutes(app: FastifyInstance) {
     const code = typeof body?.code === 'string' ? body.code.trim() : ''
     const newPassword = typeof body?.newPassword === 'string' ? body.newPassword : ''
 
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 160) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 160) {
       throw new HttpError(400, 'INVALID_EMAIL', 'Adresse e-mail invalide.')
     }
-    if (!/^\\d{6}$/.test(code)) throw new HttpError(400, 'INVALID_RESET_CODE', 'Le code doit contenir 6 chiffres.')
+    if (!/^\d{6}$/.test(code)) throw new HttpError(400, 'INVALID_RESET_CODE', 'Le code doit contenir 6 chiffres.')
     if (newPassword.length < 8 || newPassword.length > 128 || !/[a-z]/.test(newPassword) || !/[A-Z]/.test(newPassword) || !/[0-9]/.test(newPassword)) {
       throw new HttpError(400, 'WEAK_PASSWORD', 'Le mot de passe doit contenir au moins 8 caractères, une majuscule, une minuscule et un chiffre.')
     }
