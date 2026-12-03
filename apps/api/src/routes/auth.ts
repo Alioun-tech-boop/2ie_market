@@ -214,11 +214,12 @@ export async function authRoutes(app: FastifyInstance) {
       })
 
       try {
+        const safeFirstName = user.firstName.replace(/[&<>\"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', "'": '&#39;' })[character]!)
         await sendTransactionalEmail({
           to: user.email,
           subject: 'Votre code de réinitialisation Studify',
-          text: `Bonjour ${user.firstName}, votre code de réinitialisation Studify est : ${code}. Il expire dans 10 minutes. Si vous n'avez pas demandé cette opération, ignorez cet e-mail.`,
-          html: `<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;color:#14233b"><h2>Réinitialisation de votre mot de passe</h2><p>Bonjour ${user.firstName},</p><p>Utilisez ce code pour définir un nouveau mot de passe :</p><p style="font-size:32px;font-weight:800;letter-spacing:8px;padding:16px 20px;background:#f1f5fb;border-radius:12px;text-align:center">${code}</p><p>Ce code expire dans <strong>10 minutes</strong> et ne peut être utilisé qu'une seule fois.</p><p>Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.</p><p style="color:#64748b;font-size:12px">Studify · Sécurisation de votre compte</p></div>`,
+          text: `Bonjour ${safeFirstName}, votre code de réinitialisation Studify est : ${code}. Il expire dans 10 minutes. Si vous n'avez pas demandé cette opération, ignorez cet e-mail.`,
+          html: `<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;color:#14233b"><h2>Réinitialisation de votre mot de passe</h2><p>Bonjour ${safeFirstName},</p><p>Utilisez ce code pour définir un nouveau mot de passe :</p><p style="font-size:32px;font-weight:800;letter-spacing:8px;padding:16px 20px;background:#f1f5fb;border-radius:12px;text-align:center">${code}</p><p>Ce code expire dans <strong>10 minutes</strong> et ne peut être utilisé qu'une seule fois.</p><p>Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.</p><p style="color:#64748b;font-size:12px">Studify · Sécurisation de votre compte</p></div>`,
         })
       } catch (error) {
         await prisma.passwordResetCode.update({ where: { id: challenge.id }, data: { consumedAt: new Date() } })
