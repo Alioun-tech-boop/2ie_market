@@ -214,7 +214,8 @@ export async function authRoutes(app: FastifyInstance) {
       })
 
       try {
-        const safeFirstName = user.firstName.replace(/[&<>\"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', "'": '&#39;' })[character]!)
+        const htmlEscape: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
+        const safeFirstName = user.firstName.replace(/[&<>"']/g, (character) => htmlEscape[character] ?? character)
         await sendTransactionalEmail({
           to: user.email,
           subject: 'Votre code de réinitialisation Studify',
