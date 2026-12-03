@@ -27,6 +27,7 @@ export default function StoresPage() {
   }, [])
 
   useEffect(() => {
+    if (status === 'loading') return
     let active = true
     setLoading(true)
     setError(false)
@@ -35,7 +36,7 @@ export default function StoresPage() {
       .catch(() => { if (active) setError(true) })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
-  }, [establishmentId, retryCount])
+  }, [establishmentId, retryCount, status]
 
   return (
     <main className="min-h-screen bg-canvas pb-16">
