@@ -53,6 +53,7 @@ export default function HomePage() {
   }, [status, user, navigate])
 
   useEffect(() => {
+    if (status === 'loading') return
     let active = true
     setLoading(true)
     setPopular([])
