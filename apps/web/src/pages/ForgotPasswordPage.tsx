@@ -75,7 +75,7 @@ export default function ForgotPasswordPage() {
 
       {step === 'reset' && (
         <form onSubmit={handleReset} className="space-y-5">
-          <Input label="Code à 6 chiffres" icon={KeyRound} inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="000000" value={code} onChange={(event) => setCode(event.target.value.replace(/\\D/g, '').slice(0, 6))} required />
+          <Input label="Code à 6 chiffres" icon={KeyRound} inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="000000" value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))} required />
           <Input label="Nouveau mot de passe" type="password" autoComplete="new-password" minLength={8} value={newPassword} onChange={(event) => setNewPassword(event.target.value)} hint="8 caractères minimum, avec majuscule, minuscule et chiffre." required />
           <Input label="Confirmer le mot de passe" type="password" autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} required />
           <Button type="submit" size="lg" fullWidth loading={loading}>Réinitialiser le mot de passe</Button>
