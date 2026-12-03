@@ -124,7 +124,7 @@ export default function HomePage() {
   }, [])
 
   function goSearch(patch: Partial<SearchState> = {}) {
-    void navigate({ to: '/recherche', search: { ...defaultSearchState, ...patch, page: 1 } })
+    void navigate({ to: '/recherche', search: { ...defaultSearchState, establishmentId: establishmentId || '', ...patch, page: 1 } })
   }
 
   return (
