@@ -90,7 +90,6 @@ export function HomeDiscoverySection({
               ) : (
                 <img key={mediaSrc} src={mediaSrc} alt={spotlight.title} className="absolute inset-0 h-full w-full object-cover opacity-80 transition-transform duration-700 group-hover:scale-[1.03]" />
               ))}
-              <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/35 to-transparent" />
               <div className="relative flex min-h-[250px] max-w-xl flex-col items-start justify-end p-6 text-white sm:min-h-[330px] sm:p-8">
                 <span className="rounded-full border border-white/35 bg-white/10 px-3 py-1 text-[9px] font-bold uppercase tracking-[0.2em] backdrop-blur">Sélection Studify</span>
                 <h3 className="mt-4 line-clamp-2 text-2xl font-black tracking-tight sm:text-3xl">{spotlight.title}</h3>
