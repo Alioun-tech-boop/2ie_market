@@ -95,6 +95,9 @@ async function refreshSessionOnce(): Promise<boolean> {
 function publicErrorMessage(code: string, status: number): string {
   const messages: Record<string, string> = {
     INVALID_CREDENTIALS: 'Adresse e-mail ou mot de passe incorrect.',
+    INVALID_RESET_CODE: 'Le code doit contenir 6 chiffres.',
+    RESET_CODE_INVALID: 'Code invalide ou expiré. Vérifiez le code ou demandez-en un nouveau.',
+    WEAK_PASSWORD: 'Le mot de passe doit contenir 8 caractères, une majuscule, une minuscule et un chiffre.',
     UNAUTHENTICATED: 'Votre session a expiré. Connectez-vous à nouveau.',
     INVALID_SESSION: 'Votre session a expiré. Connectez-vous à nouveau.',
     INVALID_REFRESH_TOKEN: 'Votre session a expiré. Connectez-vous à nouveau.',
@@ -192,6 +195,8 @@ export const authApi = {
   register: (payload: RegisterPayload) =>
     api<UserResponse>('/auth/register', { method: 'POST', body: JSON.stringify(payload) }),
   logout: () => api<{ ok: boolean }>('/auth/logout', { method: 'POST' }),
+  requestPasswordReset: (email: string) => api<{ ok: boolean; message: string }>('/auth/password/forgot', { method: 'POST', body: JSON.stringify({ email }) }),
+  resetPassword: (payload: { email: string; code: string; newPassword: string }) => api<{ ok: boolean; message: string }>('/auth/password/reset', { method: 'POST', body: JSON.stringify(payload) }),
   updateProfile: (payload: {
     firstName?: string
     lastName?: string
