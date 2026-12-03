@@ -1,3 +1,4 @@
+import { createHmac, randomInt, timingSafeEqual } from 'node:crypto'
 import type { DeliveryMode } from '@prisma/client'
 import type { FastifyInstance, FastifyReply } from 'fastify'
 import {
@@ -16,6 +17,7 @@ import { authorize } from '../middlewares/authorize'
 import { clearAuthCookies, setAuthCookies } from '../lib/cookies'
 import { toSelfUser, type SelfUser } from '../lib/dto'
 import { HttpError } from '../lib/errors'
+import { sendTransactionalEmail } from '../lib/email'
 import { storeOptimizedImage } from '../lib/images'
 import { hashPassword, verifyPassword } from '../lib/password'
 import { prisma } from '../lib/prisma'
@@ -185,6 +187,99 @@ export async function authRoutes(app: FastifyInstance) {
     await recordSecurityEvent(request, { eventType: 'AUTH_LOGIN_SUCCESS', actorId: user.id, email: data.email, riskScore: 0, severity: 'INFO' })
     await issueSession(reply, user.id)
     return { user: await currentUserDto(user.id) }
+  })
+
+
+  // Demande de réinitialisation : la réponse reste identique même si l'adresse
+  // n'existe pas afin de ne pas permettre l'énumération des comptes.
+  app.post('/auth/password/forgot', { config: { rateLimit: { max: 3, timeWindow: '15 minutes' } } }, async (request, reply) => {
+    const body = request.body as { email?: unknown }
+    const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : ''
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 160) {
+      throw new HttpError(400, 'INVALID_EMAIL', 'Saisissez une adresse e-mail valide.')
+    }
+
+    const user = await prisma.user.findUnique({ where: { email }, select: { id: true, email: true, firstName: true } })
+    if (user) {
+      const code = String(randomInt(0, 1_000_000)).padStart(6, '0')
+      const codeHash = createHmac('sha256', config.jwtSecret).update(code).digest('hex')
+      const challenge = await prisma.$transaction(async (tx) => {
+        await tx.passwordResetCode.updateMany({
+          where: { userId: user.id, consumedAt: null },
+          data: { consumedAt: new Date() },
+        })
+        return tx.passwordResetCode.create({
+          data: { userId: user.id, codeHash, expiresAt: new Date(Date.now() + 10 * 60 * 1000) },
+        })
+      })
+
+      try {
+        const htmlEscape: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
+        const safeFirstName = user.firstName.replace(/[&<>"']/g, (character) => htmlEscape[character] ?? character)
+        await sendTransactionalEmail({
+          to: user.email,
+          subject: 'Votre code de réinitialisation Studify',
+          text: `Bonjour ${safeFirstName}, votre code de réinitialisation Studify est : ${code}. Il expire dans 10 minutes. Si vous n'avez pas demandé cette opération, ignorez cet e-mail.`,
+          html: `<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;color:#14233b"><h2>Réinitialisation de votre mot de passe</h2><p>Bonjour ${safeFirstName},</p><p>Utilisez ce code pour définir un nouveau mot de passe :</p><p style="font-size:32px;font-weight:800;letter-spacing:8px;padding:16px 20px;background:#f1f5fb;border-radius:12px;text-align:center">${code}</p><p>Ce code expire dans <strong>10 minutes</strong> et ne peut être utilisé qu'une seule fois.</p><p>Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.</p><p style="color:#64748b;font-size:12px">Studify · Sécurisation de votre compte</p></div>`,
+        })
+      } catch (error) {
+        await prisma.passwordResetCode.update({ where: { id: challenge.id }, data: { consumedAt: new Date() } })
+        request.log.error({ err: error }, 'Unable to send password reset email')
+      }
+    }
+
+    return reply.send({ ok: true, message: 'Si un compte correspond à cette adresse, un code de réinitialisation vient d’être envoyé.' })
+  })
+
+  app.post('/auth/password/reset', { config: { rateLimit: { max: 8, timeWindow: '15 minutes' } } }, async (request, reply) => {
+    const body = request.body as { email?: unknown; code?: unknown; newPassword?: unknown }
+    const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : ''
+    const code = typeof body?.code === 'string' ? body.code.trim() : ''
+    const newPassword = typeof body?.newPassword === 'string' ? body.newPassword : ''
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 160) {
+      throw new HttpError(400, 'INVALID_EMAIL', 'Adresse e-mail invalide.')
+    }
+    if (!/^\d{6}$/.test(code)) throw new HttpError(400, 'INVALID_RESET_CODE', 'Le code doit contenir 6 chiffres.')
+    if (newPassword.length < 8 || newPassword.length > 128 || !/[a-z]/.test(newPassword) || !/[A-Z]/.test(newPassword) || !/[0-9]/.test(newPassword)) {
+      throw new HttpError(400, 'WEAK_PASSWORD', 'Le mot de passe doit contenir au moins 8 caractères, une majuscule, une minuscule et un chiffre.')
+    }
+
+    const user = await prisma.user.findUnique({ where: { email }, select: { id: true } })
+    const challenge = user ? await prisma.passwordResetCode.findFirst({
+      where: { userId: user.id, consumedAt: null, expiresAt: { gt: new Date() }, attempts: { lt: 5 } },
+      orderBy: { createdAt: 'desc' },
+    }) : null
+    if (!user || !challenge) throw new HttpError(400, 'RESET_CODE_INVALID', 'Code invalide ou expiré. Demandez un nouveau code.')
+
+    const submittedHash = createHmac('sha256', config.jwtSecret).update(code).digest()
+    const storedHash = Buffer.from(challenge.codeHash, 'hex')
+    const valid = storedHash.length === submittedHash.length && timingSafeEqual(storedHash, submittedHash)
+    if (!valid) {
+      const attempts = challenge.attempts + 1
+      await prisma.passwordResetCode.updateMany({
+        where: { id: challenge.id, consumedAt: null, attempts: challenge.attempts },
+        data: { attempts, ...(attempts >= 5 ? { consumedAt: new Date() } : {}) },
+      })
+      throw new HttpError(400, 'RESET_CODE_INVALID', 'Code invalide ou expiré. Vérifiez le code ou demandez-en un nouveau.')
+    }
+
+    const passwordHash = await hashPassword(newPassword)
+    await prisma.$transaction(async (tx) => {
+      const claimed = await tx.passwordResetCode.updateMany({
+        where: { id: challenge.id, consumedAt: null, attempts: challenge.attempts, expiresAt: { gt: new Date() } },
+        data: { consumedAt: new Date() },
+      })
+      if (claimed.count !== 1) throw new HttpError(400, 'RESET_CODE_INVALID', 'Ce code a déjà été utilisé ou a expiré.')
+      await tx.user.update({ where: { id: user.id }, data: { passwordHash } })
+      await tx.refreshToken.updateMany({ where: { userId: user.id, revokedAt: null }, data: { revokedAt: new Date() } })
+      await tx.passwordResetCode.updateMany({
+        where: { userId: user.id, consumedAt: null },
+        data: { consumedAt: new Date() },
+      })
+    })
+
+    return reply.send({ ok: true, message: 'Votre mot de passe a été modifié. Connectez-vous avec votre nouveau mot de passe.' })
   })
 
   app.post('/auth/refresh', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (request, reply) => {

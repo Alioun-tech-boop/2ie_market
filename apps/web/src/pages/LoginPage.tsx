@@ -105,6 +105,12 @@ export default function LoginPage() {
         </button>
         </div>
 
+        <div className="flex justify-end">
+          <Link to="/mot-de-passe-oublie" className="text-sm font-semibold text-brand-700 hover:text-brand-900">
+            Mot de passe oublié ?
+          </Link>
+        </div>
+
         <Button type="submit" size="lg" fullWidth loading={loading} iconRight={<ArrowRight className="h-4 w-4" />}>
           Se connecter
         </Button>
