@@ -12,15 +12,11 @@ export default function StoresPage() {
   const { status, user } = useAuth()
   const [stores, setStores] = useState<StoreDirectoryItem[]>([])
   const [establishments, setEstablishments] = useState<Establishment[]>([])
-  const [establishmentId, setEstablishmentId] = useState('')
+  const [manualEstablishmentId, setManualEstablishmentId] = useState<string | null>(null)
+  const establishmentId = manualEstablishmentId ?? (status === 'authenticated' ? user?.establishment?.id ?? '' : '')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
   const [retryCount, setRetryCount] = useState(0)
-
-  useEffect(() => {
-    if (status === 'loading') return
-    setEstablishmentId(status === 'authenticated' ? user?.establishment?.id ?? '' : '')
-  }, [status, user?.establishment?.id])
 
   useEffect(() => {
     marketApi.establishments().then(({ establishments: items }) => setEstablishments(items)).catch(() => setEstablishments([]))
@@ -36,7 +32,7 @@ export default function StoresPage() {
       .catch(() => { if (active) setError(true) })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
-  }, [establishmentId, retryCount, status]
+  }, [establishmentId, retryCount, status])
 
   return (
     <main className="min-h-screen bg-canvas pb-16">
@@ -51,7 +47,7 @@ export default function StoresPage() {
           </div>
           <label className="w-full sm:w-80">
             <span className="mb-2 block text-xs font-extrabold text-ink-muted">Filtrer par établissement</span>
-            <select value={establishmentId} onChange={(event) => setEstablishmentId(event.target.value)} className="h-12 w-full rounded-xl border border-line bg-white px-3 text-sm font-semibold text-ink outline-none transition focus:border-brand-500">
+            <select value={establishmentId} onChange={(event) => setManualEstablishmentId(event.target.value)} className="h-12 w-full rounded-xl border border-line bg-white px-3 text-sm font-semibold text-ink outline-none transition focus:border-brand-500">
               <option value="">Toutes les écoles</option>
               {establishments.map((item) => <option key={item.id} value={item.id}>{item.acronym ? item.acronym + ' — ' + item.name : item.name}</option>)}
             </select>
@@ -59,7 +55,7 @@ export default function StoresPage() {
         </div>
         <div className="mt-5 flex items-center justify-between">
           <p className="text-sm font-bold text-ink" aria-live="polite">{loading ? 'Chargement des boutiques…' : stores.length + ' boutique(s)'}</p>
-          {establishmentId && <button type="button" onClick={() => setEstablishmentId('')} className="text-xs font-bold text-brand-800 hover:underline">Effacer le filtre</button>}
+          {establishmentId && <button type="button" onClick={() => setManualEstablishmentId('')} className="text-xs font-bold text-brand-800 hover:underline">Effacer le filtre</button>}
         </div>
         {loading ? (
           <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-5">{Array.from({ length: 8 }, (_, index) => <Skeleton key={index} className="h-52 rounded-2xl" />)}</div>
