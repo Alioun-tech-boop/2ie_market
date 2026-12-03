@@ -16,6 +16,7 @@ import { Button } from '../components/ui/Button'
 import { EmptyState } from '../components/ui/EmptyState'
 import { Skeleton } from '../components/ui/Skeleton'
 import { useToast } from '../components/ui/Toast'
+import { useAuth } from '../context/AuthContext'
 import { ApiError } from '../lib/auth'
 import { siteLabel } from '../lib/format'
 import { availabilityLabels, shortTypeLabels } from '../lib/listingLabels'
@@ -63,6 +64,7 @@ export default function SearchPage() {
   const search = useSearch({ from: '/recherche' })
   const navigate = useNavigate()
   const { showToast } = useToast()
+  const { status, user } = useAuth()
 
   const [categories, setCategories] = useState<PublicCategory[]>([])
   const [queryInput, setQueryInput] = useState(search.q)
@@ -113,13 +115,17 @@ export default function SearchPage() {
     setMaxPrice(maxPriceCents === undefined ? '' : String(maxPriceCents / 100))
   }, [minPriceCents, maxPriceCents])
 
+  // Un filtre vide signifie « défaut » : école du membre connecté, sinon tout Studify.
+  const effectiveEstablishmentId = establishmentId === 'ALL' ? '' : establishmentId || (status === 'authenticated' ? user?.establishment?.id ?? '' : '')
+
   // Le garde-fou ignore les réponses périmées quand l'utilisateur change vite de filtre.
   useEffect(() => {
+    if (status === 'loading') return
     const id = ++requestId.current
     setLoading(true)
     setError(null)
     marketApi
-      .search({ q, category, type, site, establishmentId, availability, minPriceCents, maxPriceCents, sort, page, limit: defaultSearchState.limit })
+      .search({ q, category, type, site, establishmentId: effectiveEstablishmentId, availability, minPriceCents, maxPriceCents, sort, page, limit: defaultSearchState.limit })
       .then((result) => {
         if (id === requestId.current) setData(result)
       })
@@ -131,7 +137,7 @@ export default function SearchPage() {
       .finally(() => {
         if (id === requestId.current) setLoading(false)
       })
-  }, [q, category, type, site, establishmentId, availability, minPriceCents, maxPriceCents, sort, page, retryCount, showToast])
+  }, [q, category, type, site, effectiveEstablishmentId, status, availability, minPriceCents, maxPriceCents, sort, page, retryCount, showToast])
 
   function setFilter<K extends keyof SearchState>(key: K, value: SearchState[K]) {
     const next = { ...search, [key]: value, page: 1 } as SearchState
