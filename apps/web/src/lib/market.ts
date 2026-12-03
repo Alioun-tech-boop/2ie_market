@@ -244,12 +244,6 @@ export interface ListingPayload {
   status: 'DRAFT' | 'PUBLISHED' | 'PAUSED'
 }
 
-function activeEstablishmentId(): string | undefined {
-  if (typeof window === 'undefined') return undefined
-  const value = window.localStorage.getItem('studify-establishment-id')
-  return value && value !== 'ALL' ? value : undefined
-}
-
 function withQuery(path: string, params: Record<string, string | number | undefined>) {
   const query = new URLSearchParams()
   Object.entries(params).forEach(([key, value]) => {
@@ -269,7 +263,7 @@ export const marketApi = {
       category: filters.category,
       type: filters.type !== 'ALL' ? filters.type : undefined,
       site: filters.site !== 'ALL' ? filters.site : undefined,
-      establishmentId: filters.establishmentId || activeEstablishmentId(),
+      establishmentId: filters.establishmentId && filters.establishmentId !== 'ALL' ? filters.establishmentId : undefined,
       availability: filters.availability !== 'ALL' ? filters.availability : undefined,
       minPriceCents: filters.minPriceCents,
       maxPriceCents: filters.maxPriceCents,
@@ -296,7 +290,7 @@ export const marketApi = {
         type: params.type,
         q: params.q,
         sort: params.sort,
-        establishmentId: activeEstablishmentId(),
+        
       }),
     ),
   listing: (id: string) => api<{ listing: Listing }>(withQuery(`/listings/${encodeURIComponent(id)}`, { establishmentId: activeEstablishmentId() })),
