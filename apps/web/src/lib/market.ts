@@ -293,7 +293,7 @@ export const marketApi = {
         
       }),
     ),
-  listing: (id: string) => api<{ listing: Listing }>(withQuery(`/listings/${encodeURIComponent(id)}`, { establishmentId: activeEstablishmentId() })),
+  listing: (id: string) => api<{ listing: Listing }>(`/listings/${encodeURIComponent(id)}`),
   reportListing: (id: string, payload: { reason: 'INAPPROPRIATE' | 'FRAUD' | 'PROHIBITED' | 'MISLEADING' | 'OTHER'; details?: string }) =>
     api<{ ok: true; reportId: string }>(`/listings/${encodeURIComponent(id)}/reports`, {
       method: 'POST',
