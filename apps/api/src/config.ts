@@ -42,6 +42,6 @@ export const config = {
   saspayApiKey: process.env.SASPAY_API_KEY ?? '',
   saspayWebhookSecret: process.env.SASPAY_WEBHOOK_SECRET ?? '',
   saspayBaseUrl: (process.env.SASPAY_BASE_URL ?? 'https://sandbox-api.saspay.me').replace(/\/+$/, ''),
-  resendApiKey: process.env.RESEND_API_KEY ?? '',
-  emailFrom: process.env.EMAIL_FROM ?? 'Studify <onboarding@resend.dev>',
+  brevoApiKey: process.env.BREVO_API_KEY ?? '',
+  emailFrom: process.env.EMAIL_FROM ?? '',
 }
