@@ -320,10 +320,12 @@ export async function eventRoutes(app: FastifyInstance) {
       const saved = await prisma.eventStandBooking.update({ where: { id: booking.id }, data: { saspaySessionId: checkout.sessionId, checkoutUrl: checkout.checkoutUrl } })
       return reply.code(201).send({ booking: { id: saved.id, reference: saved.reference, quantity: saved.quantity, totalCents: saved.totalCents }, checkoutUrl: checkout.checkoutUrl })
     } catch (error) {
-      await prisma.$transaction(async (tx) => {
-        await tx.eventStandBooking.update({ where: { id: booking.id }, data: { paymentStatus: 'FAILED' } })
-        await tx.eventStandOffer.update({ where: { id: offer.id }, data: { soldCount: { decrement: payload.quantity } } })
-      })
+      if (!(error instanceof HttpError && error.code === 'SASPAY_CHECKOUT_UNCERTAIN')) {
+        await prisma.$transaction(async (tx) => {
+          await tx.eventStandBooking.update({ where: { id: booking.id }, data: { paymentStatus: 'FAILED' } })
+          await tx.eventStandOffer.update({ where: { id: offer.id }, data: { soldCount: { decrement: payload.quantity } } })
+        })
+      }
       throw error
     }
   })
