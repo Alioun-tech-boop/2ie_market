@@ -502,86 +502,87 @@ export async function eventRoutes(app: FastifyInstance) {
     if (!access || access.revokedAt || access.expiresAt <= new Date() || !(await verifyPassword(access.passwordHash, payload.password))) {
       throw new HttpError(401, 'SCANNER_ACCESS_INVALID', 'Lien ou mot de passe incorrect, expiré ou révoqué.')
     }
-    const token = payload.token.replace(/^studify-ticket:/i, '')
-    const tokenHash = digest(token)
-    const ticket = await prisma.eventTicket.findUnique({
-      where: { qrTokenHash: tokenHash },
+    const token = payload.token.replace(/^studify-booking:/i, '')
+    const booking = await prisma.eventBooking.findUnique({
+      where: { reference: token },
       include: {
-        booking: { include: {
-          event: { select: { id: true, title: true, establishmentId: true, startsAt: true, location: true } },
-          ticketType: { select: { name: true } },
-          user: { select: { firstName: true, lastName: true } },
-        } },
-        scanLogs: { select: { id: true }, take: 1 },
+        event: { select: { id: true, title: true, establishmentId: true, startsAt: true, location: true } },
+        ticketType: { select: { name: true } },
+        user: { select: { firstName: true, lastName: true } },
+        tickets: { select: { id: true, reference: true, status: true, qrTokenHash: true } },
       },
     })
-    if (!ticket || ticket.booking.event.id !== access.eventId) {
+    if (!booking || booking.event.id !== access.eventId || booking.paymentStatus !== 'PAID' && booking.paymentStatus !== 'FREE_CONFIRMED') {
       await prisma.eventTicketScanLog.create({
-        data: { eventId: access.eventId, scannerAccessId: access.id, scannerLabel: payload.scannerLabel ?? null, result: 'INVALID', tokenHash },
+        data: { eventId: access.eventId, scannerAccessId: access.id, scannerLabel: payload.scannerLabel ?? null, result: 'INVALID', tokenHash: digest(token) },
       })
-      return { valid: false, result: 'INVALID', message: 'Billet introuvable pour cet événement.' }
+      return { valid: false, result: 'INVALID', message: 'Réservation introuvable, non payée ou liée à un autre événement.' }
     }
-    const result = ticket.status === 'VALID' ? (ticket.scanLogs.length ? 'REPEATED' : 'VALID') : 'REVOKED'
-    await prisma.eventTicketScanLog.create({
-      data: { ticketId: ticket.id, eventId: access.eventId, scannerAccessId: access.id, scannerLabel: payload.scannerLabel ?? null, result, tokenHash },
+    const invalidTickets = booking.tickets.filter((ticket) => ticket.status !== 'VALID')
+    if (invalidTickets.length || booking.tickets.length !== booking.quantity) {
+      return { valid: false, result: 'REVOKED', message: 'Certains billets de cette réservation sont annulés ou indisponibles.' }
+    }
+    const alreadyScanned = await prisma.eventTicketScanLog.count({
+      where: { eventId: access.eventId, ticketId: { in: booking.tickets.map((ticket) => ticket.id) }, result: { in: ['VALID', 'REPEATED'] } },
+    })
+    if (alreadyScanned) {
+      await prisma.eventTicketScanLog.create({
+        data: { eventId: access.eventId, scannerAccessId: access.id, scannerLabel: payload.scannerLabel ?? null, result: 'REPEATED', tokenHash: digest(token) },
+      })
+      return {
+        valid: true, result: 'REPEATED', message: 'Réservation déjà contrôlée. Aucun billet supplémentaire ne doit être accepté.',
+        ticket: { reference: booking.reference, status: 'VALID', quantity: booking.quantity, event: booking.event, category: booking.ticketType.name, attendee: `${booking.user.firstName} ${booking.user.lastName}` },
+      }
+    }
+    await prisma.$transaction(async (tx) => {
+      for (const ticket of booking.tickets) {
+        await tx.eventTicketScanLog.create({
+          data: { ticketId: ticket.id, eventId: access.eventId, scannerAccessId: access.id, scannerLabel: payload.scannerLabel ?? null, result: 'VALID', tokenHash: ticket.qrTokenHash },
+        })
+      }
     })
     return {
-      valid: ticket.status === 'VALID',
-      result,
-      message: result === 'REPEATED' ? 'Billet valide. Ce QR code a déjà été contrôlé auparavant.' : result === 'VALID' ? 'Billet valide.' : 'Billet annulé ou remboursé.',
-      ticket: {
-        reference: ticket.reference,
-        status: ticket.status,
-        event: ticket.booking.event,
-        category: ticket.booking.ticketType.name,
-        attendee: `${ticket.booking.user.firstName} ${ticket.booking.user.lastName}`,
-      },
+      valid: true, result: 'VALID', message: `Réservation validée : ${booking.quantity} billet(s) acceptés en une seule fois.`,
+      ticket: { reference: booking.reference, status: 'VALID', quantity: booking.quantity, event: booking.event, category: booking.ticketType.name, attendee: `${booking.user.firstName} ${booking.user.lastName}` },
     }
   })
 
   app.post('/events/tickets/scan', { preHandler: [authenticate] }, async (request) => {
     const { token: suppliedToken } = scanInput.parse(request.body)
-    const token = suppliedToken.replace(/^studify-ticket:/i, '')
-    const tokenHash = digest(token)
-    const ticket = await prisma.eventTicket.findUnique({
-      where: { qrTokenHash: tokenHash },
+    const token = suppliedToken.replace(/^studify-booking:/i, '')
+    const booking = await prisma.eventBooking.findUnique({
+      where: { reference: token },
       include: {
-        booking: {
-          include: {
-            event: { select: { id: true, title: true, establishmentId: true, startsAt: true, location: true } },
-            ticketType: { select: { name: true } },
-            user: { select: { firstName: true, lastName: true } },
-          },
-        },
-        scanLogs: { select: { id: true }, take: 1 },
+        event: { select: { id: true, title: true, establishmentId: true, startsAt: true, location: true } },
+        ticketType: { select: { name: true } },
+        user: { select: { firstName: true, lastName: true } },
+        tickets: { select: { id: true, reference: true, status: true, qrTokenHash: true } },
       },
     })
-    if (!ticket) {
-      await prisma.eventTicketScanLog.create({
-        data: { scannerId: request.user!.id, result: 'INVALID', tokenHash },
-      })
-      return { valid: false, result: 'INVALID', message: 'Billet introuvable.' }
+    if (!booking || booking.paymentStatus !== 'PAID' && booking.paymentStatus !== 'FREE_CONFIRMED') {
+      await prisma.eventTicketScanLog.create({ data: { scannerId: request.user!.id, result: 'INVALID', tokenHash: digest(token) } })
+      return { valid: false, result: 'INVALID', message: 'Réservation introuvable ou non payée.' }
     }
     const rep = await representativeFor(request.user!.id)
-    if (request.user!.role !== 'ADMIN' && (!rep || rep.id !== ticket.booking.event.establishmentId)) {
+    if (request.user!.role !== 'ADMIN' && (!rep || rep.id !== booking.event.establishmentId)) {
       throw new HttpError(403, 'TICKET_SCAN_FORBIDDEN', 'Vous ne pouvez pas contrôler les billets de cet établissement.')
     }
-    const result = ticket.status === 'VALID' ? (ticket.scanLogs.length ? 'REPEATED' : 'VALID') : 'REVOKED'
-    await prisma.eventTicketScanLog.create({
-      data: { ticketId: ticket.id, eventId: ticket.booking.event.id, scannerId: request.user!.id, result, tokenHash },
-    })
-    return {
-      valid: ticket.status === 'VALID',
-      result,
-      message: result === 'REPEATED' ? 'Billet valide. Ce QR code a déjà été contrôlé.' : result === 'VALID' ? 'Billet valide.' : 'Billet annulé ou remboursé.',
-      ticket: {
-        reference: ticket.reference,
-        status: ticket.status,
-        event: ticket.booking.event,
-        category: ticket.booking.ticketType.name,
-        attendee: `${ticket.booking.user.firstName} ${ticket.booking.user.lastName}`,
-      },
+    if (booking.tickets.length !== booking.quantity || booking.tickets.some((ticket) => ticket.status !== 'VALID')) {
+      return { valid: false, result: 'REVOKED', message: 'Certains billets de cette réservation sont annulés ou indisponibles.' }
     }
+    const alreadyScanned = await prisma.eventTicketScanLog.count({
+      where: { eventId: booking.event.id, ticketId: { in: booking.tickets.map((ticket) => ticket.id) }, result: { in: ['VALID', 'REPEATED'] } },
+    })
+    if (alreadyScanned) {
+      await prisma.eventTicketScanLog.create({ data: { eventId: booking.event.id, scannerId: request.user!.id, result: 'REPEATED', tokenHash: digest(token) } })
+      return { valid: true, result: 'REPEATED', message: 'Réservation déjà contrôlée. Aucun billet supplémentaire ne doit être accepté.', ticket: { reference: booking.reference, status: 'VALID', quantity: booking.quantity, event: booking.event, category: booking.ticketType.name, attendee: `${booking.user.firstName} ${booking.user.lastName}` } }
+    }
+    await prisma.$transaction(async (tx) => {
+      for (const ticket of booking.tickets) {
+        await tx.eventTicketScanLog.create({ data: { ticketId: ticket.id, eventId: booking.event.id, scannerId: request.user!.id, result: 'VALID', tokenHash: ticket.qrTokenHash } })
+      }
+    })
+    return { valid: true, result: 'VALID', message: `Réservation validée : ${booking.quantity} billet(s) acceptés en une seule fois.`, ticket: { reference: booking.reference, status: 'VALID', quantity: booking.quantity, event: booking.event, category: booking.ticketType.name, attendee: `${booking.user.firstName} ${booking.user.lastName}` } }
   })
 
   app.get('/admin/establishments/:id/representative-candidates', { preHandler: [authenticate, authorize('ADMIN')] }, async (request) => {
