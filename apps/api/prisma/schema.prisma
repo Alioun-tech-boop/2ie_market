@@ -221,6 +221,7 @@ model User {
   representedEstablishment Establishment? @relation("EstablishmentRepresentative")
   createdEvents   Event[] @relation("EventCreator")
   eventBookings   EventBooking[]
+  eventStandBookings EventStandBooking[]
   ticketScans     EventTicketScanLog[] @relation("TicketScanner")
   managedTicketLots EventTicketLot[] @relation("EventTicketLotRepresentative")
   scannerAccesses EventScannerAccess[] @relation("EventScannerAccessRepresentative")
