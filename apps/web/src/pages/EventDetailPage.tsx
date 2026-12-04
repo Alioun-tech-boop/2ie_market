@@ -21,6 +21,8 @@ export default function EventDetailPage() {
   const [scannerAccess,setScannerAccess]=useState<{eligible:boolean;active:boolean;expiresAt:string|null}|null>(null)
   const [scannerCredentials,setScannerCredentials]=useState<{url:string;password:string;expiresAt:string;eventTitle:string}|null>(null)
   const [scannerBusy,setScannerBusy]=useState(false)
+  const [standQuantity,setStandQuantity]=useState<Record<string,string>>({})
+  const [buyingStand,setBuyingStand]=useState('')
 
   useEffect(()=>{
     let active=true
