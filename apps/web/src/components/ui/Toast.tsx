@@ -58,7 +58,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     (message: ToastInput) => {
       const id = Date.now() + Math.random()
       setToasts((current) => [...current, { ...message, id }])
-      timers.current.push(window.setTimeout(() => dismiss(id), message.duration ?? 3800))
+      timers.current.push(window.setTimeout(() => dismiss(id), message.duration ?? 5500))
     },
     [dismiss],
   )
@@ -72,7 +72,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={{ showToast }}>
       {children}
       <div
-        className="pointer-events-none fixed inset-x-4 bottom-24 z-[60] flex flex-col gap-2 sm:inset-x-auto sm:bottom-auto sm:right-6 sm:top-6 sm:w-[380px]"
+        className="pointer-events-none fixed inset-x-3 top-[max(1rem,env(safe-area-inset-top))] z-[100] mx-auto flex max-w-[520px] flex-col gap-3 sm:inset-x-auto sm:right-6 sm:top-6 sm:w-[420px]"
         aria-live="polite"
         aria-atomic="false"
       >
@@ -82,15 +82,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           return (
             <div
               key={toast.id}
-              className="pointer-events-auto flex animate-toast-in items-start gap-3 rounded-2xl border border-line bg-white p-4 shadow-lift"
+              className="pointer-events-auto flex animate-toast-in items-start gap-3 rounded-[22px] border border-line bg-white p-5 shadow-lift sm:p-5"
             >
               <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${tone.iconWrap}`}>
-                <Icon className="h-4 w-4" aria-hidden="true" />
+                <Icon className="h-5 w-5" aria-hidden="true" />
               </span>
               <div className="min-w-0 flex-1">
-                <p className={`text-sm font-bold ${tone.wrap}`}>{toast.title}</p>
+                <p className={`text-base font-extrabold leading-snug ${tone.wrap}`}>{toast.title}</p>
                 {toast.description && (
-                  <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">{toast.description}</p>
+                  <p className="mt-1 text-sm font-medium leading-relaxed text-ink-muted">{toast.description}</p>
                 )}
               </div>
               <button
@@ -99,7 +99,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 className="rounded-lg p-1 text-ink-soft transition-colors hover:bg-brand-50 hover:text-brand-700"
                 aria-label="Fermer la notification"
               >
-                <X className="h-4 w-4" />
+                <X className="h-5 w-5" />
               </button>
             </div>
           )
