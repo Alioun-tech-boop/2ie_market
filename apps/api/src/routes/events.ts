@@ -16,7 +16,7 @@ const eventInput = z.object({
   title: z.string().trim().min(3).max(180),
   description: z.string().trim().min(10).max(10000),
   location: z.string().trim().min(2).max(240),
-  coverUrl: z.string().url().max(500).optional().nullable(),
+  coverUrl: z.string().url().max(500),
   startsAt: z.string().datetime(),
   endsAt: z.string().datetime().optional().nullable(),
   visibility: z.enum(['PUBLIC', 'ESTABLISHMENT']).default('ESTABLISHMENT'),
@@ -116,16 +116,42 @@ export async function eventRoutes(app: FastifyInstance) {
         slug,
         description: payload.description,
         location: payload.location,
-        coverUrl: payload.coverUrl ?? null,
+        coverUrl: payload.coverUrl,
         startsAt: new Date(payload.startsAt),
         endsAt: payload.endsAt ? new Date(payload.endsAt) : null,
         visibility: payload.visibility,
-        status: payload.status,
+        status: 'DRAFT',
+        creationFeeStatus: 'INITIATING',
         ticketTypes: { create: payload.ticketTypes },
       },
       include: eventInclude,
     })
-    return reply.code(201).send({ event })
+    const buyer = await prisma.user.findUniqueOrThrow({
+      where: { id: request.user!.id },
+      select: { firstName: true, lastName: true, email: true, phoneE164: true },
+    })
+    try {
+      const checkout = await createSasPayCheckout({
+        amount: 1000,
+        description: `Studify — Frais de création de l’événement ${event.title}`,
+        customerName: `${buyer.firstName} ${buyer.lastName}`,
+        customerEmail: buyer.email,
+        customerPhone: buyer.phoneE164,
+        returnUrl: `${config.frontendUrl}/evenements/${event.id}?payment=event-creation`,
+        metadata: { purpose: 'EVENT_CREATION_FEE', record_id: event.id },
+      })
+      const updated = await prisma.event.update({
+        where: { id: event.id },
+        data: { creationFeeStatus: 'PENDING', creationFeeSasPaySessionId: checkout.sessionId },
+        include: eventInclude,
+      })
+      return reply.code(201).send({ event: updated, checkoutUrl: checkout.checkoutUrl, creationFee: 1000 })
+    } catch (error) {
+      if (!(error instanceof HttpError && error.code === 'SASPAY_CHECKOUT_UNCERTAIN')) {
+        await prisma.event.update({ where: { id: event.id }, data: { creationFeeStatus: 'FAILED' } })
+      }
+      throw error
+    }
   })
 
   app.patch('/events/:id', { preHandler: authenticate }, async (request) => {
