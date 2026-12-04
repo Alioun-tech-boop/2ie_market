@@ -23,6 +23,7 @@ export default function EventDetailPage() {
   const [scannerBusy,setScannerBusy]=useState(false)
   const [standQuantity,setStandQuantity]=useState<Record<string,string>>({})
   const [buyingStand,setBuyingStand]=useState('')
+  const [retryingFee,setRetryingFee]=useState(false)
 
   useEffect(()=>{
     let active=true
@@ -51,6 +52,14 @@ export default function EventDetailPage() {
       setIssued({reference:result.booking.reference,quantity:result.booking.quantity??result.booking.tickets.length,qrPayload:`studify-booking:${result.booking.reference}`})
     }catch(e){setError(e instanceof Error?e.message:'La réservation a échoué.')}
     finally{setBusy('')}
+  }
+
+  async function retryCreationFee(){
+    setRetryingFee(true);setError('')
+    try{
+      const result=await eventsApi.retryCreationFee(id)
+      window.location.assign(result.checkoutUrl)
+    }catch(e){setError(e instanceof Error?e.message:'Impossible de relancer le paiement des frais de création.');setRetryingFee(false)}
   }
 
   async function purchaseStand(offerId:string){
@@ -105,6 +114,8 @@ export default function EventDetailPage() {
         <p className="whitespace-pre-wrap text-sm leading-7 text-ink-muted">{event.description}</p>
       </div>
     </Card>
+
+    {isRepresentative&&event.status==='DRAFT'&&event.creationFeeStatus==='FAILED'&&<Card className="space-y-3 border-amber-200 p-5"><div><h2 className="font-black text-ink">Paiement de création non confirmé</h2><p className="mt-1 text-sm text-ink-muted">L’événement reste en brouillon. Relancez le paiement de 1 000 FCFA pour permettre sa publication dès que les autres conditions sont remplies.</p></div><Button loading={retryingFee} onClick={()=>void retryCreationFee()}>Régler à nouveau les 1 000 FCFA</Button></Card>}
 
     {event.standOffers.length>0&&<Card className="space-y-4 p-5 sm:p-7">
       <div><h2 className="text-xl font-black text-ink">Stands exposants</h2><p className="mt-1 text-sm text-ink-muted">Réservez un espace d’exposition pour présenter vos produits ou services. Les stands sont indépendants des billets d’entrée.</p></div>
