@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { CalendarDays, MapPin, Ticket, Clock, ChevronDown, ChevronUp } from 'lucide-react'
+import { CalendarDays, MapPin, Ticket, ChevronDown, ChevronUp } from 'lucide-react'
 import { Card } from '../components/ui/Card'
 import { eventsApi } from '../lib/events'
 
