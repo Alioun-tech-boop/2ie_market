@@ -61,6 +61,6 @@ export const eventsApi = {
   revokeScannerAccess: (eventId: string) => api<{ ok: boolean }>(`/events/${eventId}/scanner-access`, { method: 'DELETE' }),
   scanShared: (accessToken: string, token: string, password: string, scannerLabel: string) => api<{ valid: boolean; result: string; message: string; ticket?: { reference: string; status: string; quantity?: number; event: { title: string }; category: string; attendee: string } }>(`/events/scanner/${accessToken}/scan`, { method: 'POST', body: JSON.stringify({ token, password, scannerLabel: scannerLabel.trim() || 'Collaborateur' }) }),
   scan: (token: string) => api<{ valid: boolean; result: string; message: string; ticket?: {
-    reference: string; status: string; event: { title: string }; category: string; attendee: string
+    reference: string; status: string; quantity?: number; event: { title: string }; category: string; attendee: string
   } }>('/events/tickets/scan', { method: 'POST', body: JSON.stringify({ token }) }),
 }
