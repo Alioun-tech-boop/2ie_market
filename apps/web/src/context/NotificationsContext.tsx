@@ -226,7 +226,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         playNotificationAlert()
 
         if (incoming.type === 'NEW_ORDER') {
-          showToast({ title: `🔔 NOUVELLE COMMANDE · ${incoming.title}`, description: incoming.message, tone: 'success', duration: 12000 })
+          showToast({ title: `🔔 NOUVELLE COMMANDE · ${incoming.title}`, description: incoming.message, tone: 'success', duration: 7000 })
         } else if (incoming.type !== 'ORDER_PLACED') {
           showToast({ title: incoming.title, description: incoming.message, tone: 'info' })
         }
