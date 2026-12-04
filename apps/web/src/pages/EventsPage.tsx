@@ -17,6 +17,7 @@ export default function EventsPage() {
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [location, setLocation] = useState('')
+  const [coverUrl, setCoverUrl] = useState('')
   const [startsAt, setStartsAt] = useState('')
   const [visibility, setVisibility] = useState<'PUBLIC' | 'ESTABLISHMENT'>('ESTABLISHMENT')
   const [quota, setQuota] = useState('100')
@@ -37,12 +38,11 @@ export default function EventsPage() {
     event.preventDefault()
     setSaving(true); setError('')
     try {
-      await eventsApi.create({
-        title, description, location, startsAt: new Date(startsAt).toISOString(), visibility, status: 'PUBLISHED',
+      const created = await eventsApi.create({
+        title, description, location, coverUrl, startsAt: new Date(startsAt).toISOString(), visibility, status: 'DRAFT',
         ticketTypes: [{ name: Number(price) > 0 ? 'Entrée payante' : 'Entrée gratuite', priceCents: Number(price), quota: Number(quota) }],
       })
-      setShowForm(false); setTitle(''); setDescription(''); setLocation(''); setStartsAt(''); setQuota('100'); setPrice('0')
-      await load()
+      window.location.assign(created.checkoutUrl)
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Impossible de créer cet événement.') }
     finally { setSaving(false) }
   }
@@ -55,15 +55,16 @@ export default function EventsPage() {
       </div>
       {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm font-semibold text-rose-700">{error}</p>}
       {showForm && <Card className="p-5 sm:p-7"><form onSubmit={(e) => void submit(e)} className="grid gap-4 sm:grid-cols-2">
-        <h2 className="sm:col-span-2 text-xl font-black text-ink">Nouvel événement</h2>
+        <h2 className="sm:col-span-2 text-xl font-black text-ink">Nouvel événement</h2><p className="sm:col-span-2 text-sm text-ink-muted">Les frais de création de 1 000 FCFA sont obligatoires. La publication sera automatique après confirmation du paiement et, si les billets sont payants, après l’achat d’au moins un lot de tickets.</p>
         <label className="grid gap-1 text-sm font-bold text-ink">Titre<input required minLength={3} value={title} onChange={e=>setTitle(e.target.value)} className="h-11 rounded-xl border border-line px-3 font-medium" /></label>
         <label className="grid gap-1 text-sm font-bold text-ink">Lieu<input required value={location} onChange={e=>setLocation(e.target.value)} className="h-11 rounded-xl border border-line px-3 font-medium" /></label>
         <label className="grid gap-1 text-sm font-bold text-ink sm:col-span-2">Description<textarea required minLength={10} rows={4} value={description} onChange={e=>setDescription(e.target.value)} className="rounded-xl border border-line p-3 font-medium" /></label>
+        <label className="grid gap-1 text-sm font-bold text-ink sm:col-span-2">Affiche de l’événement (URL de l’image)<input required type="url" value={coverUrl} onChange={e=>setCoverUrl(e.target.value)} placeholder="https://…" className="h-11 rounded-xl border border-line px-3 font-medium" /><span className="text-[11px] font-medium text-ink-muted">Une affiche est obligatoire pour tout événement.</span></label>
         <label className="grid gap-1 text-sm font-bold text-ink">Date et heure<input required type="datetime-local" min={new Date().toISOString().slice(0,16)} value={startsAt} onChange={e=>setStartsAt(e.target.value)} className="h-11 rounded-xl border border-line px-3 font-medium" /></label>
         <label className="grid gap-1 text-sm font-bold text-ink">Nombre de places<input required type="number" min="1" max="100000" value={quota} onChange={e=>setQuota(e.target.value)} className="h-11 rounded-xl border border-line px-3 font-medium" /></label>
         <label className="grid gap-1 text-sm font-bold text-ink">Prix du billet (FCFA)<input required type="number" min="0" max="100000000" value={price} onChange={e=>setPrice(e.target.value)} className="h-11 rounded-xl border border-line px-3 font-medium" /><span className="text-[11px] font-medium text-ink-muted">0 = gratuit. Pour vendre des billets payants, le représentant doit acheter des lots : 200 tickets pour 100 FCFA.</span></label>
         <label className="grid gap-1 text-sm font-bold text-ink sm:col-span-2">Visibilité<select value={visibility} onChange={e=>setVisibility(e.target.value as typeof visibility)} className="h-11 rounded-xl border border-line px-3 font-medium"><option value="ESTABLISHMENT">Réservé à mon établissement</option><option value="PUBLIC">Public — tous les établissements</option></select></label>
-        <div className="flex justify-end gap-2 sm:col-span-2"><Button type="button" variant="outline" onClick={()=>setShowForm(false)}>Annuler</Button><Button type="submit" loading={saving}>Publier l’événement</Button></div>
+        <div className="flex justify-end gap-2 sm:col-span-2"><Button type="button" variant="outline" onClick={()=>setShowForm(false)}>Annuler</Button><Button type="submit" loading={saving}>Payer 1 000 FCFA et continuer</Button></div>
       </form></Card>}
       {loading ? <div className="py-16 text-center text-sm text-ink-muted">Chargement des événements…</div> : events.length === 0 ? <Card className="p-12 text-center"><CalendarDays className="mx-auto h-10 w-10 text-brand-500" /><h2 className="mt-4 text-lg font-black text-ink">Aucun événement pour le moment</h2><p className="mt-1 text-sm text-ink-muted">Les événements publiés apparaîtront ici.</p></Card> : <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{events.map(event=><Card key={event.id} className="overflow-hidden p-0"><div className="aspect-[16/9] bg-brand-50">{event.coverUrl ? <img src={event.coverUrl} alt="" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center"><CalendarDays className="h-12 w-12 text-brand-300" /></div>}</div><div className="space-y-3 p-5"><div className="flex items-center justify-between gap-2"><span className="rounded-full bg-brand-50 px-3 py-1 text-[11px] font-black text-brand-700">{event.establishment.acronym ?? event.establishment.name}</span><span className="text-[11px] font-bold text-emerald-700">{event.ticketTypes.some((ticket) => ticket.priceCents > 0) ? "Billets payants disponibles" : "Entrée gratuite"}</span></div><h2 className="line-clamp-2 text-lg font-black text-ink">{event.title}</h2><p className="line-clamp-2 text-sm text-ink-muted">{event.description}</p><div className="space-y-1.5 text-xs font-semibold text-ink-muted"><p className="flex items-center gap-2"><CalendarDays className="h-4 w-4" />{dateLabel(event.startsAt)}</p><p className="flex items-center gap-2"><MapPin className="h-4 w-4" />{event.location}</p><p className="flex items-center gap-2"><Users className="h-4 w-4" />{event.ticketTypes.reduce((sum,t)=>sum+t.quota-t.soldCount,0)} places restantes</p></div><Link to="/evenements/$id" params={{id:event.id}} className="block rounded-xl bg-black px-4 py-3 text-center text-sm font-black text-white hover:bg-neutral-800">Voir l’événement</Link></div></Card>)}</div>}
     </div>
