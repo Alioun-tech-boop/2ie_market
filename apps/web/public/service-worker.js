@@ -9,16 +9,15 @@ self.addEventListener('push', (event) => {
       payload = { body: event.data ? event.data.text() : 'Vous avez une nouvelle notification.' }
     }
 
-    const openClients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
-    if (openClients.some((client) => client.visibilityState === 'visible')) return
-
+    // Toujours afficher la notification système, même si Studify est ouvert.
+    // Le toast intégré à la page ne remplace pas la notification du système.
     const title = typeof payload.title === 'string' ? payload.title : 'Studify'
     const options = {
       body: typeof payload.body === 'string' ? payload.body : 'Vous avez une nouvelle notification.',
       icon: FALLBACK_ICON,
       badge: FALLBACK_ICON,
       tag: typeof payload.tag === 'string' ? payload.tag : 'studify-notification',
-      renotify: false,
+      renotify: true,
       data: { href: typeof payload.href === 'string' ? payload.href : '/' },
       vibrate: [120, 60, 120],
     }
