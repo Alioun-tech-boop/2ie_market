@@ -17,7 +17,7 @@ export default function EventsPage() {
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [location, setLocation] = useState('')
-  const [coverUrl, setCoverUrl] = useState('')
+  const [posterFile, setPosterFile] = useState<File | null>(null)
   const [startsAt, setStartsAt] = useState('')
   const [visibility, setVisibility] = useState<'PUBLIC' | 'ESTABLISHMENT'>('ESTABLISHMENT')
   const [quota, setQuota] = useState('100')
@@ -38,6 +38,8 @@ export default function EventsPage() {
     event.preventDefault()
     setSaving(true); setError('')
     try {
+      if (!posterFile) throw new Error('Sélectionnez une affiche pour cet événement.')
+      const { coverUrl } = await eventsApi.uploadPoster(posterFile)
       const created = await eventsApi.create({
         title, description, location, coverUrl, startsAt: new Date(startsAt).toISOString(), visibility, status: 'DRAFT',
         ticketTypes: [{ name: Number(price) > 0 ? 'Entrée payante' : 'Entrée gratuite', priceCents: Number(price), quota: Number(quota) }],
@@ -59,7 +61,7 @@ export default function EventsPage() {
         <label className="grid gap-1 text-sm font-bold text-ink">Titre<input required minLength={3} value={title} onChange={e=>setTitle(e.target.value)} className="h-11 rounded-xl border border-line px-3 font-medium" /></label>
         <label className="grid gap-1 text-sm font-bold text-ink">Lieu<input required value={location} onChange={e=>setLocation(e.target.value)} className="h-11 rounded-xl border border-line px-3 font-medium" /></label>
         <label className="grid gap-1 text-sm font-bold text-ink sm:col-span-2">Description<textarea required minLength={10} rows={4} value={description} onChange={e=>setDescription(e.target.value)} className="rounded-xl border border-line p-3 font-medium" /></label>
-        <label className="grid gap-1 text-sm font-bold text-ink sm:col-span-2">Affiche de l’événement (URL de l’image)<input required type="url" value={coverUrl} onChange={e=>setCoverUrl(e.target.value)} placeholder="https://…" className="h-11 rounded-xl border border-line px-3 font-medium" /><span className="text-[11px] font-medium text-ink-muted">Une affiche est obligatoire pour tout événement.</span></label>
+        <label className="grid gap-2 text-sm font-bold text-ink sm:col-span-2">Affiche de l’événement<input required type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setPosterFile(e.target.files?.[0]??null)} className="block w-full rounded-xl border border-line p-3 font-medium file:mr-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:font-bold file:text-brand-700" /><span className="text-[11px] font-medium text-ink-muted">JPEG, PNG ou WebP · 2 Mo maximum. L’affiche est obligatoire.</span>{posterFile&&<span className="text-xs text-emerald-700">Affiche sélectionnée : {posterFile.name}</span>}</label>
         <label className="grid gap-1 text-sm font-bold text-ink">Date et heure<input required type="datetime-local" min={new Date().toISOString().slice(0,16)} value={startsAt} onChange={e=>setStartsAt(e.target.value)} className="h-11 rounded-xl border border-line px-3 font-medium" /></label>
         <label className="grid gap-1 text-sm font-bold text-ink">Nombre de places<input required type="number" min="1" max="100000" value={quota} onChange={e=>setQuota(e.target.value)} className="h-11 rounded-xl border border-line px-3 font-medium" /></label>
         <label className="grid gap-1 text-sm font-bold text-ink">Prix du billet (FCFA)<input required type="number" min="0" max="100000000" value={price} onChange={e=>setPrice(e.target.value)} className="h-11 rounded-xl border border-line px-3 font-medium" /><span className="text-[11px] font-medium text-ink-muted">0 = gratuit. Pour vendre des billets payants, le représentant doit acheter des lots : 200 tickets pour 100 FCFA.</span></label>
