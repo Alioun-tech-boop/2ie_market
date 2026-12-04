@@ -154,11 +154,13 @@ export async function eventRoutes(app: FastifyInstance) {
         returnUrl: `${config.frontendUrl}/evenements/${event.id}?payment=event-creation`,
         metadata: { purpose: 'EVENT_CREATION_FEE', record_id: event.id },
       })
-      const updated = await prisma.event.update({
-        where: { id: event.id },
+      // Le webhook peut arriver avant la fin de cette requête HTTP. Ne jamais
+      // écraser un paiement déjà confirmé par un retour tardif de création de session.
+      await prisma.event.updateMany({
+        where: { id: event.id, creationFeeStatus: 'INITIATING' },
         data: { creationFeeStatus: 'PENDING', creationFeeSasPaySessionId: checkout.sessionId },
-        include: eventInclude,
       })
+      const updated = await prisma.event.findUniqueOrThrow({ where: { id: event.id }, include: eventInclude })
       return reply.code(201).send({ event: updated, checkoutUrl: checkout.checkoutUrl, creationFee: 1000 })
     } catch (error) {
       if (!(error instanceof HttpError && error.code === 'SASPAY_CHECKOUT_UNCERTAIN')) {
