@@ -371,6 +371,8 @@ export async function eventRoutes(app: FastifyInstance) {
           id: booking.id,
           reference: booking.reference,
           paymentStatus: booking.paymentStatus,
+          quantity: booking.quantity,
+          qrPayload: `studify-booking:${booking.reference}`,
           tickets: booking.tickets.map((ticket, index) => ({
             id: ticket.id, reference: ticket.reference, status: ticket.status,
             qrToken: tokens[index], qrPayload: `studify-ticket:${tokens[index]}`,
