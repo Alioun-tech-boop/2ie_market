@@ -53,6 +53,20 @@ export default function EventDetailPage() {
     finally{setBusy('')}
   }
 
+  async function purchaseStand(offerId:string){
+    const quantity=Number(standQuantity[offerId]??'1')
+    const offer=event?.standOffers.find(item=>item.id===offerId)
+    if(!offer||!Number.isInteger(quantity)||quantity<1||quantity>10||quantity>offer.quota-offer.soldCount){
+      setError('Choisissez une quantité disponible, comprise entre 1 et 10 stands.')
+      return
+    }
+    setBuyingStand(offerId);setError('')
+    try{
+      const result=await eventsApi.purchaseStand(id,offerId,quantity)
+      window.location.assign(result.checkoutUrl)
+    }catch(e){setError(e instanceof Error?e.message:'Impossible de créer le paiement du stand.');setBuyingStand('')}
+  }
+
   async function purchaseLots(){
     const count=Number(lotCount)
     if(!Number.isInteger(count)||count<1||count>500){setError('Choisissez entre 1 et 500 lots.');return}
@@ -91,6 +105,17 @@ export default function EventDetailPage() {
         <p className="whitespace-pre-wrap text-sm leading-7 text-ink-muted">{event.description}</p>
       </div>
     </Card>
+
+    {event.standOffers.length>0&&<Card className="space-y-4 p-5 sm:p-7">
+      <div><h2 className="text-xl font-black text-ink">Stands exposants</h2><p className="mt-1 text-sm text-ink-muted">Réservez un espace d’exposition pour présenter vos produits ou services. Les stands sont indépendants des billets d’entrée.</p></div>
+      {event.standOffers.map(offer=>{
+        const available=Math.max(0,offer.quota-offer.soldCount)
+        return <div key={offer.id} className="grid gap-3 rounded-2xl border border-line p-4 sm:grid-cols-[1fr_auto] sm:items-center">
+          <div><h3 className="font-black text-ink">{offer.name}</h3>{offer.description&&<p className="mt-1 text-sm text-ink-muted">{offer.description}</p>}<p className="mt-2 text-xs font-semibold text-ink-muted">{available} stand(s) disponible(s)</p><p className="mt-1 text-lg font-black text-brand-700">{offer.priceCents.toLocaleString('fr-FR')} FCFA <span className="text-xs font-semibold text-ink-muted">/ stand</span></p></div>
+          <div className="flex items-end gap-2"><label className="grid gap-1 text-xs font-bold text-ink">Quantité<input aria-label={`Quantité de ${offer.name}`} type="number" min="1" max={Math.min(10,available)} value={standQuantity[offer.id]??'1'} onChange={e=>setStandQuantity(current=>({...current,[offer.id]:e.target.value}))} className="h-10 w-20 rounded-lg border border-line px-2" disabled={available===0}/></label><Button size="sm" loading={buyingStand===offer.id} disabled={available===0||Boolean(buyingStand)} onClick={()=>void purchaseStand(offer.id)}>{available===0?'Épuisé':'Acheter'}</Button></div>
+        </div>
+      })}
+    </Card>}
 
     {isRepresentative&&<Card className="space-y-4 border-brand-100 p-5 sm:p-7">
       <div className="flex items-center gap-2"><Wallet className="h-5 w-5 text-brand-700"/><h2 className="text-xl font-black text-ink">Stock de tickets du représentant</h2></div>
