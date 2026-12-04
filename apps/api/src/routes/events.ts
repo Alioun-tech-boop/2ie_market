@@ -74,6 +74,7 @@ export async function eventRoutes(app: FastifyInstance) {
     const events = await prisma.event.findMany({
       where: {
         status: 'PUBLISHED',
+        coverUrl: { not: null },
         OR: [
           { visibility: 'PUBLIC' },
           ...(user?.status === 'ACTIVE' && user.establishmentId ? [{ visibility: 'ESTABLISHMENT' as const, establishmentId: user.establishmentId }] : []),
@@ -156,7 +157,7 @@ export async function eventRoutes(app: FastifyInstance) {
 
   app.patch('/events/:id', { preHandler: authenticate }, async (request) => {
     const { id } = idSchema.parse(request.params)
-    const payload = eventInput.partial().omit({ ticketTypes: true }).strict().parse(request.body)
+    const payload = eventInput.partial().omit({ ticketTypes: true, status: true }).strict().parse(request.body)
     const event = await prisma.event.findUnique({ where: { id }, select: { establishmentId: true } })
     const rep = await representativeFor(request.user!.id)
     if (!event || (!rep || rep.id !== event.establishmentId)) throw new HttpError(404, 'EVENT_NOT_FOUND', 'Événement introuvable.')
