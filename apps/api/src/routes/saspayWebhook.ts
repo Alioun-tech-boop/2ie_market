@@ -121,7 +121,7 @@ export async function saspayWebhookRoutes(app: FastifyInstance) {
             where: { id: recordId },
             include: { ticketTypes: { where: { isActive: true } } },
           })
-          if (!target || target.creationFeeStatus !== 'PENDING' || receivedAmount !== 1000) return
+          if (!target || !['INITIATING', 'PENDING'].includes(target.creationFeeStatus) || receivedAmount !== 1000) return
           await tx.event.update({
             where: { id: target.id },
             data: succeeded
