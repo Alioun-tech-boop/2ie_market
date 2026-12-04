@@ -115,7 +115,9 @@ export default function EventDetailPage() {
       </div>
     </Card>
 
-    {isRepresentative&&event.status==='DRAFT'&&event.creationFeeStatus==='FAILED'&&<Card className="space-y-3 border-amber-200 p-5"><div><h2 className="font-black text-ink">Paiement de création non confirmé</h2><p className="mt-1 text-sm text-ink-muted">L’événement reste en brouillon. Relancez le paiement de 1 000 FCFA pour permettre sa publication dès que les autres conditions sont remplies.</p></div><Button loading={retryingFee} onClick={()=>void retryCreationFee()}>Régler à nouveau les 1 000 FCFA</Button></Card>}
+    {isRepresentative&&event.status==='DRAFT'&&(event.creationFeeStatus==='INITIATING'||event.creationFeeStatus==='PENDING')&&<Card className="space-y-2 border-brand-100 p-5"><h2 className="font-black text-ink">Paiement des frais de création en cours</h2><p className="text-sm text-ink-muted">Les frais de 1 000 FCFA sont en attente de confirmation par SasPay. La publication sera automatique après confirmation et, si nécessaire, après l’achat d’un lot de billets.</p></Card>}
+
+    {isRepresentative&&event.status==='DRAFT'&&(event.creationFeeStatus==='FAILED'||event.creationFeeStatus==='UNPAID')&&<Card className="space-y-3 border-amber-200 p-5"><div><h2 className="font-black text-ink">Paiement de création non confirmé</h2><p className="mt-1 text-sm text-ink-muted">L’événement reste en brouillon. Relancez le paiement de 1 000 FCFA pour permettre sa publication dès que les autres conditions sont remplies.</p></div><Button loading={retryingFee} onClick={()=>void retryCreationFee()}>Régler à nouveau les 1 000 FCFA</Button></Card>}
 
     {event.standOffers.length>0&&<Card className="space-y-4 p-5 sm:p-7">
       <div><h2 className="text-xl font-black text-ink">Stands exposants</h2><p className="mt-1 text-sm text-ink-muted">Réservez un espace d’exposition pour présenter vos produits ou services. Les stands sont indépendants des billets d’entrée.</p></div>
