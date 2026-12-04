@@ -48,6 +48,8 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   const [pushEnabled, setPushEnabled] = useState(false)
   const seenIds = useRef(new Set<string>())
   const requestVersion = useRef(0)
+  const autoPermissionRequested = useRef(false)
+  const initialUnreadAnnounced = useRef(false)
   const audioContext = useRef<AudioContext | null>(null)
 
   useEffect(() => {
@@ -114,20 +116,26 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     if (!pushSupported || status !== 'authenticated' || notificationPermission !== 'granted') return
     let active = true
     void navigator.serviceWorker.register('/service-worker.js')
-      .then((registration) => registration.pushManager.getSubscription())
-      .then(async (subscription) => {
-        if (!active || !subscription) return
-        try {
-          await notificationsApi.subscribePush(subscription.toJSON())
-          if (active) setPushEnabled(true)
-        } catch {
-          if (active) setPushEnabled(false)
+      .then(async (registration) => {
+        await navigator.serviceWorker.ready
+        let subscription = await registration.pushManager.getSubscription()
+        if (!subscription) {
+          const { publicKey } = await notificationsApi.pushPublicKey()
+          subscription = await registration.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: decodeVapidKey(publicKey) as BufferSource,
+          })
         }
+        if (!active) return
+        await notificationsApi.subscribePush(subscription.toJSON())
+        if (active) setPushEnabled(true)
       })
       .catch(() => { if (active) setPushEnabled(false) })
     return () => { active = false }
   }, [pushSupported, status, notificationPermission])
 
+  // On conserve l'autorisation du navigateur, mais on coupe la souscription
+  // du compte précédent à la déconnexion pour éviter les notifications privées hors session.
   useEffect(() => {
     if (status !== 'guest' || !pushSupported) return
     void navigator.serviceWorker.getRegistration('/')
@@ -136,6 +144,14 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       .catch(() => {})
     setPushEnabled(false)
   }, [status, pushSupported])
+
+  // Demande automatiquement l'autorisation Push à l'ouverture pour un utilisateur connecté.
+  // Certains navigateurs mobiles exigent un geste utilisateur : le bouton d'activation reste disponible.
+  useEffect(() => {
+    if (status !== 'authenticated' || notificationPermission !== 'default' || autoPermissionRequested.current) return
+    autoPermissionRequested.current = true
+    void enablePushNotifications()
+  }, [status, notificationPermission, enablePushNotifications])
 
   const playNotificationAlert = useCallback(() => {
     const context = audioContext.current
@@ -172,12 +188,21 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       setNotifications(data.notifications)
       seenIds.current = new Set(data.notifications.map((item) => item.id))
       setUnreadCount(data.unreadCount)
+      if (!initialUnreadAnnounced.current) {
+        initialUnreadAnnounced.current = true
+        const recentUnread = data.notifications
+          .filter((item) => !item.read && Date.now() - new Date(item.createdAt).getTime() < 24 * 60 * 60 * 1000)
+          .slice(0, 2)
+        for (const item of recentUnread.reverse()) {
+          showToast({ title: item.title, description: item.message, tone: 'info', duration: 6500 })
+        }
+      }
     } catch {
       // Une perte réseau ne doit jamais casser la navigation.
     } finally {
       if (version === requestVersion.current) setLoading(false)
     }
-  }, [status])
+  }, [status, showToast])
 
   useEffect(() => {
     if (status !== 'authenticated') {
@@ -205,7 +230,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         playNotificationAlert()
 
         if (incoming.type === 'NEW_ORDER') {
-          showToast({ title: `🔔 NOUVELLE COMMANDE · ${incoming.title}`, description: incoming.message, tone: 'success', duration: 12000 })
+          showToast({ title: `🔔 NOUVELLE COMMANDE · ${incoming.title}`, description: incoming.message, tone: 'success', duration: 7000 })
         } else if (incoming.type !== 'ORDER_PLACED') {
           showToast({ title: incoming.title, description: incoming.message, tone: 'info' })
         }

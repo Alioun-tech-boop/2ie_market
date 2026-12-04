@@ -29,7 +29,9 @@ export default function HomePage() {
   const [popular, setPopular] = useState<Listing[]>([])
   const [recent, setRecent] = useState<Listing[]>([])
   const [services, setServices] = useState<Listing[]>([])
-  const [featuredEvent, setFeaturedEvent] = useState<StudifyEvent | null>(null)
+  const [featuredEvents, setFeaturedEvents] = useState<StudifyEvent[]>([])
+  const [featuredEventIndex, setFeaturedEventIndex] = useState(0)
+  const featuredEvent = featuredEvents[featuredEventIndex] ?? null
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -118,10 +120,17 @@ export default function HomePage() {
     let active = true
     eventsApi.list().then(({ events }) => {
       if (!active) return
-      setFeaturedEvent(events.find((event) => event.status === 'PUBLISHED' && Boolean(event.coverUrl)) ?? null)
+      setFeaturedEvents(events.filter((event) => event.status === 'PUBLISHED' && Boolean(event.coverUrl)))
+      setFeaturedEventIndex(0)
     }).catch(() => { /* Section masquée si le service événementiel est indisponible. */ })
     return () => { active = false }
   }, [])
+
+  useEffect(() => {
+    if (featuredEvents.length < 2) return
+    const timer = window.setInterval(() => setFeaturedEventIndex((current) => (current + 1) % featuredEvents.length), 5000)
+    return () => window.clearInterval(timer)
+  }, [featuredEvents.length])
 
   function goSearch(patch: Partial<SearchState> = {}) {
     void navigate({ to: '/recherche', search: { ...defaultSearchState, establishmentId: establishmentId || '', ...patch, page: 1 } })
@@ -146,6 +155,7 @@ export default function HomePage() {
               
               <h2 className="mt-3 line-clamp-2 text-xl font-black sm:text-3xl">{featuredEvent.title}</h2>
               <Link to="/evenements/$id" params={{ id: featuredEvent.id }} className="mt-4 inline-flex items-center justify-center rounded-xl bg-white px-5 py-3 text-sm font-black text-black transition hover:bg-neutral-100">Voir l’événement</Link>
+              {featuredEvents.length > 1 && <div className="mt-4 flex gap-2">{featuredEvents.map((item,index)=><button key={item.id} type="button" aria-label={`Afficher l’événement ${index+1}`} onClick={()=>setFeaturedEventIndex(index)} className={index===featuredEventIndex?'h-2.5 w-7 rounded-full bg-white':'h-2.5 w-2.5 rounded-full bg-white/50'} />)}</div>}
             </div>
           </div>
         </section>
