@@ -569,25 +569,31 @@ export async function eventRoutes(app: FastifyInstance) {
     if (invalidTickets.length || booking.tickets.length !== booking.quantity) {
       return { valid: false, result: 'REVOKED', message: 'Certains billets de cette réservation sont annulés ou indisponibles.' }
     }
-    const alreadyScanned = await prisma.eventTicketScanLog.count({
-      where: { eventId: access.eventId, ticketId: { in: booking.tickets.map((ticket) => ticket.id) }, result: { in: ['VALID', 'REPEATED'] } },
-    })
-    if (alreadyScanned) {
-      await prisma.eventTicketScanLog.create({
-        data: { eventId: access.eventId, scannerAccessId: access.id, scannerLabel: payload.scannerLabel ?? null, result: 'REPEATED', tokenHash: digest(token) },
+    // Verrou transactionnel par réservation : évite deux validations simultanées.
+    const scanResult = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${booking.id}, 0))`
+      const alreadyScanned = await tx.eventTicketScanLog.count({
+        where: { eventId: access.eventId, ticketId: { in: booking.tickets.map((ticket) => ticket.id) }, result: { in: ['VALID', 'REPEATED'] } },
       })
-      return {
-        valid: true, result: 'REPEATED', message: 'Réservation déjà contrôlée. Aucun billet supplémentaire ne doit être accepté.',
-        ticket: { reference: booking.reference, status: 'VALID', quantity: booking.quantity, event: booking.event, category: booking.ticketType.name, attendee: `${booking.user.firstName} ${booking.user.lastName}` },
+      if (alreadyScanned) {
+        await tx.eventTicketScanLog.create({
+          data: { eventId: access.eventId, scannerAccessId: access.id, scannerLabel: payload.scannerLabel ?? null, result: 'REPEATED', tokenHash: digest(token) },
+        })
+        return 'REPEATED' as const
       }
-    }
-    await prisma.$transaction(async (tx) => {
       for (const ticket of booking.tickets) {
         await tx.eventTicketScanLog.create({
           data: { ticketId: ticket.id, eventId: access.eventId, scannerAccessId: access.id, scannerLabel: payload.scannerLabel ?? null, result: 'VALID', tokenHash: ticket.qrTokenHash },
         })
       }
+      return 'VALID' as const
     })
+    if (scanResult === 'REPEATED') {
+      return {
+        valid: true, result: 'REPEATED', message: 'Réservation déjà contrôlée. Aucun billet supplémentaire ne doit être accepté.',
+        ticket: { reference: booking.reference, status: 'VALID', quantity: booking.quantity, event: booking.event, category: booking.ticketType.name, attendee: `${booking.user.firstName} ${booking.user.lastName}` },
+      }
+    }
     return {
       valid: true, result: 'VALID', message: `Réservation validée : ${booking.quantity} billet(s) acceptés en une seule fois.`,
       ticket: { reference: booking.reference, status: 'VALID', quantity: booking.quantity, event: booking.event, category: booking.ticketType.name, attendee: `${booking.user.firstName} ${booking.user.lastName}` },
@@ -617,18 +623,24 @@ export async function eventRoutes(app: FastifyInstance) {
     if (booking.tickets.length !== booking.quantity || booking.tickets.some((ticket) => ticket.status !== 'VALID')) {
       return { valid: false, result: 'REVOKED', message: 'Certains billets de cette réservation sont annulés ou indisponibles.' }
     }
-    const alreadyScanned = await prisma.eventTicketScanLog.count({
-      where: { eventId: booking.event.id, ticketId: { in: booking.tickets.map((ticket) => ticket.id) }, result: { in: ['VALID', 'REPEATED'] } },
-    })
-    if (alreadyScanned) {
-      await prisma.eventTicketScanLog.create({ data: { eventId: booking.event.id, scannerId: request.user!.id, result: 'REPEATED', tokenHash: digest(token) } })
-      return { valid: true, result: 'REPEATED', message: 'Réservation déjà contrôlée. Aucun billet supplémentaire ne doit être accepté.', ticket: { reference: booking.reference, status: 'VALID', quantity: booking.quantity, event: booking.event, category: booking.ticketType.name, attendee: `${booking.user.firstName} ${booking.user.lastName}` } }
-    }
-    await prisma.$transaction(async (tx) => {
+    // Verrou transactionnel par réservation : évite les doubles validations.
+    const scanResult = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${booking.id}, 0))`
+      const alreadyScanned = await tx.eventTicketScanLog.count({
+        where: { eventId: booking.event.id, ticketId: { in: booking.tickets.map((ticket) => ticket.id) }, result: { in: ['VALID', 'REPEATED'] } },
+      })
+      if (alreadyScanned) {
+        await tx.eventTicketScanLog.create({ data: { eventId: booking.event.id, scannerId: request.user!.id, result: 'REPEATED', tokenHash: digest(token) } })
+        return 'REPEATED' as const
+      }
       for (const ticket of booking.tickets) {
         await tx.eventTicketScanLog.create({ data: { ticketId: ticket.id, eventId: booking.event.id, scannerId: request.user!.id, result: 'VALID', tokenHash: ticket.qrTokenHash } })
       }
+      return 'VALID' as const
     })
+    if (scanResult === 'REPEATED') {
+      return { valid: true, result: 'REPEATED', message: 'Réservation déjà contrôlée. Aucun billet supplémentaire ne doit être accepté.', ticket: { reference: booking.reference, status: 'VALID', quantity: booking.quantity, event: booking.event, category: booking.ticketType.name, attendee: `${booking.user.firstName} ${booking.user.lastName}` } }
+    }
     return { valid: true, result: 'VALID', message: `Réservation validée : ${booking.quantity} billet(s) acceptés en une seule fois.`, ticket: { reference: booking.reference, status: 'VALID', quantity: booking.quantity, event: booking.event, category: booking.ticketType.name, attendee: `${booking.user.firstName} ${booking.user.lastName}` } }
   })
 
