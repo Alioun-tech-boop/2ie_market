@@ -13,7 +13,7 @@ export default function EventDetailPage() {
   const [loading,setLoading]=useState(true)
   const [busy,setBusy]=useState('')
   const [error,setError]=useState('')
-  const [issued,setIssued]=useState<Array<{reference:string;qrPayload:string}>|null>(null)
+  const [issued,setIssued]=useState<{reference:string;quantity:number;qrPayload:string}|null>(null)
   const [isRepresentative,setIsRepresentative]=useState(false)
   const [stock,setStock]=useState<TicketStock|null>(null)
   const [lotCount,setLotCount]=useState('1')
@@ -48,7 +48,7 @@ export default function EventDetailPage() {
     try{
       const result=await eventsApi.book(id,ticketTypeId)
       if(result.checkoutUrl){window.location.assign(result.checkoutUrl);return}
-      setIssued(result.booking.tickets)
+      setIssued({reference:result.booking.reference,quantity:result.booking.quantity??result.booking.tickets.length,qrPayload:`studify-booking:${result.booking.reference}`})
     }catch(e){setError(e instanceof Error?e.message:'La réservation a échoué.')}
     finally{setBusy('')}
   }
@@ -127,6 +127,6 @@ export default function EventDetailPage() {
     </Card>
 
     {error&&<p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
-    {issued&&<Card className="space-y-4 p-5"><div className="flex items-center gap-2"><CheckCircle2 className="h-6 w-6 text-emerald-600"/><h2 className="text-lg font-black text-ink">Réservation confirmée</h2></div><p className="text-sm text-ink-muted">Chaque billet possède son propre QR code. Retrouvez vos billets dans votre espace.</p><div className="grid gap-3 sm:grid-cols-2">{issued.map(ticket=><div key={ticket.reference} className="flex items-center gap-3 rounded-xl border border-line p-3"><img alt="QR code du billet" className="h-28 w-28" src={`https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(ticket.qrPayload)}`}/><div><p className="text-[10px] font-black uppercase text-ink-muted">Billet individuel</p><p className="mt-1 break-all font-mono text-xs font-black">{ticket.reference}</p></div></div>)}</div><Link to="/billets" className="inline-flex items-center gap-2 text-sm font-black text-brand-700"><Ticket className="h-4 w-4"/>Voir tous mes billets</Link></Card>}
+    {issued&&<Card className="space-y-4 p-5"><div className="flex items-center gap-2"><CheckCircle2 className="h-6 w-6 text-emerald-600"/><h2 className="text-lg font-black text-ink">Réservation confirmée</h2></div><p className="text-sm text-ink-muted">Votre réservation comprend {issued.quantity} billet(s) et utilise un seul QR code partagé.</p><div className="flex flex-col items-center gap-3 rounded-xl border border-line p-4 sm:flex-row"><img alt={`QR code partagé pour ${issued.quantity} billets`} className="h-44 w-44" src={`https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=${encodeURIComponent(issued.qrPayload)}`}/><div><p className="font-black text-ink">{issued.quantity} entrée(s)</p><p className="mt-1 break-all font-mono text-xs text-ink-muted">{issued.reference}</p></div></div><Link to="/billets" className="inline-flex items-center gap-2 text-sm font-black text-brand-700"><Ticket className="h-4 w-4"/>Voir mes billets</Link></Card>}
   </div></main>
 }
