@@ -170,6 +170,41 @@ export async function eventRoutes(app: FastifyInstance) {
     }
   })
 
+  app.post('/events/:id/creation-fee/checkout', { preHandler: authenticate }, async (request, reply) => {
+    const { id } = idSchema.parse(request.params)
+    const rep = await representativeFor(request.user!.id)
+    const event = await prisma.event.findUnique({ where: { id }, select: { id: true, title: true, establishmentId: true, status: true, creationFeeStatus: true } })
+    if (!event || !rep || rep.id !== event.establishmentId) throw new HttpError(404, 'EVENT_NOT_FOUND', 'Événement introuvable.')
+    if (event.status !== 'DRAFT' || event.creationFeeStatus === 'PAID') throw new HttpError(409, 'EVENT_CREATION_FEE_NOT_REQUIRED', 'Les frais de création sont déjà réglés ou l’événement est publié.')
+    const started = await prisma.event.updateMany({
+      where: { id, creationFeeStatus: { in: ['FAILED', 'UNPAID'] } },
+      data: { creationFeeStatus: 'INITIATING', creationFeeSasPaySessionId: null, creationFeeProviderTransactionId: null },
+    })
+    if (started.count !== 1) throw new HttpError(409, 'EVENT_CREATION_PAYMENT_PENDING', 'Un paiement est déjà en cours ou doit être réconcilié. Ne relancez pas le paiement.')
+    const buyer = await prisma.user.findUniqueOrThrow({ where: { id: request.user!.id }, select: { firstName: true, lastName: true, email: true, phoneE164: true } })
+    try {
+      const checkout = await createSasPayCheckout({
+        amount: 1000,
+        description: `Studify — Frais de création de l’événement ${event.title}`,
+        customerName: `${buyer.firstName} ${buyer.lastName}`,
+        customerEmail: buyer.email,
+        customerPhone: buyer.phoneE164,
+        returnUrl: `${config.frontendUrl}/evenements/${event.id}?payment=event-creation`,
+        metadata: { purpose: 'EVENT_CREATION_FEE', record_id: event.id },
+      })
+      await prisma.event.updateMany({
+        where: { id, creationFeeStatus: 'INITIATING' },
+        data: { creationFeeStatus: 'PENDING', creationFeeSasPaySessionId: checkout.sessionId },
+      })
+      return reply.code(201).send({ checkoutUrl: checkout.checkoutUrl, creationFee: 1000 })
+    } catch (error) {
+      if (!(error instanceof HttpError && error.code === 'SASPAY_CHECKOUT_UNCERTAIN')) {
+        await prisma.event.updateMany({ where: { id, creationFeeStatus: 'INITIATING' }, data: { creationFeeStatus: 'FAILED' } })
+      }
+      throw error
+    }
+  })
+
   app.patch('/events/:id', { preHandler: authenticate }, async (request) => {
     const { id } = idSchema.parse(request.params)
     const payload = eventInput.partial().omit({ ticketTypes: true, status: true }).strict().parse(request.body)
