@@ -348,6 +348,9 @@ model Event {
   description     String
   location        String @db.VarChar(240)
   coverUrl        String? @map("cover_url") @db.VarChar(500)
+  creationFeeStatus String @default("UNPAID") @map("creation_fee_status") @db.VarChar(20)
+  creationFeeSasPaySessionId String? @unique @map("creation_fee_saspay_session_id") @db.VarChar(120)
+  creationFeeProviderTransactionId String? @unique @map("creation_fee_provider_transaction_id") @db.VarChar(120)
   startsAt        DateTime @map("starts_at")
   endsAt          DateTime? @map("ends_at")
   visibility      EventVisibility @default(ESTABLISHMENT)
