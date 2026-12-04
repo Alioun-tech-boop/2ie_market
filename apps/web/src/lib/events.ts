@@ -18,6 +18,7 @@ export interface StudifyEvent {
   endsAt: string | null
   visibility: 'PUBLIC' | 'ESTABLISHMENT'
   status: 'DRAFT' | 'PUBLISHED' | 'CANCELLED'
+  creationFeeStatus?: 'UNPAID' | 'INITIATING' | 'PENDING' | 'PAID' | 'FAILED'
   establishment: { id: string; name: string; acronym: string | null }
   ticketTypes: EventTicketType[]
   standOffers: Array<{ id: string; name: string; description: string | null; priceCents: number; quota: number; soldCount: number }>
