@@ -38,8 +38,9 @@ export const eventsApi = {
   create: (payload: {
     title: string; description: string; location: string; startsAt: string; endsAt?: string | null
     visibility: 'PUBLIC' | 'ESTABLISHMENT'; status: 'DRAFT' | 'PUBLISHED'
+    coverUrl: string
     ticketTypes: { name: string; description?: string | null; priceCents: number; quota: number }[]
-  }) => api<{ event: StudifyEvent }>('/events', { method: 'POST', body: JSON.stringify(payload) }),
+  }) => api<{ event: StudifyEvent; checkoutUrl: string; creationFee: number }>('/events', { method: 'POST', body: JSON.stringify(payload) }),
   myTickets: () => api<{ bookings: Array<{
     id: string; reference: string; paymentStatus: string; event: { id: string; title: string; startsAt: string; location: string; status: string }
     ticketType: { name: string; priceCents: number }; tickets: EventTicket[]
