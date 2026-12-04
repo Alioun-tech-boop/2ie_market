@@ -38,6 +38,7 @@ export const eventsApi = {
   purchaseLots: (eventId: string, lotCount: number) => api<{ checkoutUrl: string; lot: { id: string; lotCount: number; totalTickets: number; purchaseAmount: number } }>(`/events/${eventId}/ticket-lots/checkout`, { method: 'POST', body: JSON.stringify({ lotCount }) }),
   representation: () => api<{ establishment: { id: string; name: string } | null }>('/me/event-representation'),
   uploadPoster: (file: File) => { const form = new FormData(); form.append('poster', file); return api<{ coverUrl: string }>('/events/poster', { method: 'POST', body: form }) },
+  retryCreationFee: (eventId: string) => api<{ checkoutUrl: string; creationFee: number }>(`/events/${eventId}/creation-fee/checkout`, { method: 'POST', body: JSON.stringify({}) }),
   create: (payload: {
     title: string; description: string; location: string; startsAt: string; endsAt?: string | null
     visibility: 'PUBLIC' | 'ESTABLISHMENT'; status: 'DRAFT' | 'PUBLISHED'
