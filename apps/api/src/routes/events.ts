@@ -22,6 +22,7 @@ const eventInput = z.object({
   endsAt: z.string().datetime().optional().nullable(),
   visibility: z.enum(['PUBLIC', 'ESTABLISHMENT']).default('ESTABLISHMENT'),
   status: z.enum(['DRAFT', 'PUBLISHED']).default('DRAFT'),
+  standOffers: z.array(z.object({ name: z.string().trim().min(2).max(100), description: z.string().trim().max(500).optional().nullable(), priceCents: z.number().int().min(1).max(100000000), quota: z.number().int().min(1).max(10000) }).strict()).max(20).default([]),
   ticketTypes: z.array(z.object({
     name: z.string().trim().min(2).max(100),
     description: z.string().trim().max(500).optional().nullable(),
@@ -39,6 +40,7 @@ const shortRef = (prefix: string) => `${prefix}-${randomBytes(8).toString('hex')
 const eventInclude = {
   establishment: { select: { id: true, name: true, acronym: true } },
   ticketTypes: { where: { isActive: true }, orderBy: { priceCents: 'asc' as const } },
+  standOffers: { where: { isActive: true }, orderBy: { priceCents: 'asc' as const } },
   _count: { select: { bookings: true } },
 }
 
@@ -134,6 +136,7 @@ export async function eventRoutes(app: FastifyInstance) {
         status: 'DRAFT',
         creationFeeStatus: 'INITIATING',
         ticketTypes: { create: payload.ticketTypes },
+        standOffers: { create: payload.standOffers },
       },
       include: eventInclude,
     })
@@ -283,6 +286,46 @@ export async function eventRoutes(app: FastifyInstance) {
       checkoutUrl: checkout.checkoutUrl,
       lot: { id: lot.lot.id, lotCount: lot.lot.lotCount, totalTickets: lot.lot.totalTickets, purchaseAmount: lot.lot.purchaseAmount },
     })
+  })
+
+
+  app.post('/events/:eventId/stands/:offerId/checkout', { preHandler: authenticate }, async (request, reply) => {
+    const params = z.object({ eventId: z.string().uuid(), offerId: z.string().uuid() }).parse(request.params)
+    const payload = z.object({ quantity: z.number().int().min(1).max(10) }).strict().parse(request.body)
+    const offer = await prisma.eventStandOffer.findUnique({
+      where: { id: params.offerId },
+      include: { event: { select: { id: true, title: true, status: true, startsAt: true, visibility: true, establishmentId: true } } },
+    })
+    if (!offer || offer.eventId !== params.eventId || !offer.isActive || offer.event.status !== 'PUBLISHED') throw new HttpError(404, 'EVENT_STAND_NOT_FOUND', 'Offre de stand introuvable.')
+    if (!(await canViewEvent(offer.event, request.user!.id))) throw new HttpError(404, 'EVENT_NOT_FOUND', 'Événement introuvable.')
+    if (offer.event.startsAt <= new Date()) throw new HttpError(409, 'EVENT_ALREADY_STARTED', 'La réservation des stands est fermée.')
+    const buyer = await prisma.user.findUniqueOrThrow({ where: { id: request.user!.id }, select: { firstName: true, lastName: true, email: true, phoneE164: true } })
+    const booking = await prisma.$transaction(async (tx) => {
+      const capacity = await tx.eventStandOffer.updateMany({
+        where: { id: offer.id, isActive: true, soldCount: { lte: offer.quota - payload.quantity } },
+        data: { soldCount: { increment: payload.quantity } },
+      })
+      if (capacity.count !== 1) throw new HttpError(409, 'EVENT_STAND_QUOTA_EXCEEDED', 'Il ne reste pas assez de stands.')
+      return tx.eventStandBooking.create({
+        data: { reference: shortRef('STD'), eventId: offer.eventId, standOfferId: offer.id, userId: request.user!.id, quantity: payload.quantity, totalCents: offer.priceCents * payload.quantity },
+      })
+    })
+    try {
+      const checkout = await createSasPayCheckout({
+        amount: booking.totalCents, description: `Studify — ${payload.quantity} stand(s) pour ${offer.event.title}`,
+        customerName: `${buyer.firstName} ${buyer.lastName}`, customerEmail: buyer.email, customerPhone: buyer.phoneE164,
+        returnUrl: `${config.frontendUrl}/evenements/${params.eventId}?payment=stand`,
+        metadata: { purpose: 'EVENT_STAND_SALE', record_id: booking.id },
+      })
+      const saved = await prisma.eventStandBooking.update({ where: { id: booking.id }, data: { saspaySessionId: checkout.sessionId, checkoutUrl: checkout.checkoutUrl } })
+      return reply.code(201).send({ booking: { id: saved.id, reference: saved.reference, quantity: saved.quantity, totalCents: saved.totalCents }, checkoutUrl: checkout.checkoutUrl })
+    } catch (error) {
+      await prisma.$transaction(async (tx) => {
+        await tx.eventStandBooking.update({ where: { id: booking.id }, data: { paymentStatus: 'FAILED' } })
+        await tx.eventStandOffer.update({ where: { id: offer.id }, data: { soldCount: { decrement: payload.quantity } } })
+      })
+      throw error
+    }
   })
 
   app.post('/events/:eventId/bookings', { preHandler: authenticate }, async (request, reply) => {
