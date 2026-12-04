@@ -43,7 +43,7 @@ export const eventsApi = {
     ticketTypes: { name: string; description?: string | null; priceCents: number; quota: number }[]
   }) => api<{ event: StudifyEvent; checkoutUrl: string; creationFee: number }>('/events', { method: 'POST', body: JSON.stringify(payload) }),
   myTickets: () => api<{ bookings: Array<{
-    id: string; reference: string; paymentStatus: string; event: { id: string; title: string; startsAt: string; location: string; status: string }
+    id: string; reference: string; paymentStatus: string; quantity: number; totalCents: number; event: { id: string; title: string; description: string; coverUrl: string | null; startsAt: string; endsAt: string | null; location: string; status: string; establishment: { name: string; acronym: string | null } }
     ticketType: { name: string; priceCents: number }; tickets: EventTicket[]
   }> }>('/me/event-tickets'),
   scannerAccess: (eventId: string) => api<{ eligible: boolean; active: boolean; expiresAt: string | null }>(`/events/${eventId}/scanner-access`),
