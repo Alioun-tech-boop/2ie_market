@@ -59,7 +59,7 @@ export async function saspayWebhookRoutes(app: FastifyInstance) {
     const metadata = data.metadata ?? {}
     const purpose = metadata.purpose
     const recordId = typeof metadata.record_id === 'string' ? metadata.record_id : ''
-    if (!recordId || !['MERCHANT_SUBSCRIPTION', 'EVENT_CREATION_FEE', 'EVENT_TICKET_LOT', 'EVENT_TICKET_SALE'].includes(String(purpose))) {
+    if (!recordId || !['MERCHANT_SUBSCRIPTION', 'EVENT_CREATION_FEE', 'EVENT_TICKET_LOT', 'EVENT_TICKET_SALE', 'EVENT_STAND_SALE'].includes(String(purpose))) {
       return reply.code(200).send({ ok: true })
     }
 
@@ -155,6 +155,22 @@ export async function saspayWebhookRoutes(app: FastifyInstance) {
               const paidLots = await tx.eventTicketLot.count({ where: { eventId: target.id, status: 'PAID' } })
               if (paidLots > 0) await tx.event.updateMany({ where: { id: target.id, status: 'DRAFT', creationFeeStatus: 'PAID' }, data: { status: 'PUBLISHED' } })
             }
+          }
+          return
+        }
+
+
+        if (purpose === 'EVENT_STAND_SALE') {
+          const booking = await tx.eventStandBooking.findUnique({ where: { id: recordId } })
+          if (!booking || booking.paymentStatus !== 'PENDING' || booking.totalCents !== receivedAmount) return
+          await tx.eventStandBooking.update({
+            where: { id: booking.id },
+            data: succeeded
+              ? { paymentStatus: 'PAID', providerTransactionId: data.id }
+              : { paymentStatus: 'FAILED', providerTransactionId: data.id },
+          })
+          if (!succeeded) {
+            await tx.eventStandOffer.update({ where: { id: booking.standOfferId }, data: { soldCount: { decrement: booking.quantity } } })
           }
           return
         }
