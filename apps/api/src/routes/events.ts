@@ -479,6 +479,18 @@ export async function eventRoutes(app: FastifyInstance) {
     }
   })
 
+  app.get('/me/event-stands', { preHandler: authenticate }, async (request) => {
+    const bookings = await prisma.eventStandBooking.findMany({
+      where: { userId: request.user!.id },
+      include: {
+        event: { select: { id: true, title: true, coverUrl: true, startsAt: true, location: true, establishment: { select: { name: true, acronym: true } } } },
+        standOffer: { select: { name: true, description: true, priceCents: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+    })
+    return { bookings }
+  })
+
   app.get('/me/event-tickets', { preHandler: authenticate }, async (request) => {
     const bookings = await prisma.eventBooking.findMany({
       where: { userId: request.user!.id },
