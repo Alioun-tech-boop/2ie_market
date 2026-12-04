@@ -9,6 +9,7 @@ import { prisma } from '../lib/prisma'
 import { verifyAccessToken } from '../lib/tokens'
 import { createSasPayCheckout } from '../lib/saspay'
 import { config } from '../config'
+import { storeOptimizedImage } from '../lib/images'
 
 const idSchema = z.object({ id: z.string().uuid() })
 const eventIdSchema = z.object({ eventId: z.string().uuid() })
@@ -99,6 +100,15 @@ export async function eventRoutes(app: FastifyInstance) {
       throw new HttpError(404, 'EVENT_NOT_FOUND', 'Événement introuvable.')
     }
     return { event }
+  })
+
+  app.post('/events/poster', { preHandler: authenticate }, async (request, reply) => {
+    const establishment = await representativeFor(request.user!.id)
+    if (!establishment) throw new HttpError(403, 'EVENT_REPRESENTATIVE_REQUIRED', 'Seul le représentant désigné de votre établissement peut gérer les événements.')
+    const file = await request.file()
+    if (!file || file.fieldname !== 'poster') throw new HttpError(400, 'EVENT_POSTER_REQUIRED', 'Sélectionnez une affiche.')
+    const image = await storeOptimizedImage(await file.toBuffer(), file.mimetype)
+    return reply.code(201).send({ coverUrl: image.url, width: image.width, height: image.height })
   })
 
   app.post('/events', { preHandler: authenticate }, async (request, reply) => {
@@ -426,7 +436,7 @@ export async function eventRoutes(app: FastifyInstance) {
     const bookings = await prisma.eventBooking.findMany({
       where: { userId: request.user!.id },
       include: {
-        event: { select: { id: true, title: true, startsAt: true, location: true, status: true } },
+        event: { select: { id: true, title: true, description: true, coverUrl: true, startsAt: true, endsAt: true, location: true, status: true, establishment: { select: { name: true, acronym: true } } } },
         ticketType: { select: { name: true, priceCents: true } },
         tickets: { select: { id: true, reference: true, status: true, issuedAt: true } },
       },
