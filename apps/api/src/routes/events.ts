@@ -34,7 +34,7 @@ const bookingInput = z.object({
   ticketTypeId: z.string().uuid(),
   quantity: z.number().int().min(1).max(10),
 }).strict()
-const scanInput = z.object({ token: z.string().min(32).max(256) }).strict()
+const scanInput = z.object({ token: z.string().min(4).max(256) }).strict()
 const digest = (token: string) => createHash('sha256').update(token).digest('hex')
 const shortRef = (prefix: string) => `${prefix}-${randomBytes(8).toString('hex').toUpperCase()}`
 const eventInclude = {
