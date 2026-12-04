@@ -45,6 +45,11 @@ export const eventsApi = {
     ticketTypes: { name: string; description?: string | null; priceCents: number; quota: number }[]
     standOffers?: { name: string; description?: string | null; priceCents: number; quota: number }[]
   }) => api<{ event: StudifyEvent; checkoutUrl: string; creationFee: number }>('/events', { method: 'POST', body: JSON.stringify(payload) }),
+  myStandBookings: () => api<{ bookings: Array<{
+    id: string; reference: string; quantity: number; totalCents: number; paymentStatus: string; createdAt: string
+    event: { id: string; title: string; coverUrl: string | null; startsAt: string; location: string; establishment: { name: string; acronym: string | null } }
+    standOffer: { name: string; description: string | null; priceCents: number }
+  }> }>('/me/event-stands'),
   myTickets: () => api<{ bookings: Array<{
     id: string; reference: string; paymentStatus: string; quantity: number; totalCents: number; event: { id: string; title: string; description: string; coverUrl: string | null; startsAt: string; endsAt: string | null; location: string; status: string; establishment: { name: string; acronym: string | null } }
     ticketType: { name: string; priceCents: number }; tickets: EventTicket[]
