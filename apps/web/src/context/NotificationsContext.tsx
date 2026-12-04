@@ -134,10 +134,14 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     return () => { active = false }
   }, [pushSupported, status, notificationPermission])
 
-  // La permission navigateur reste accordée même après fermeture de session.
-  // La souscription locale est recréée et rattachée au bon compte à la prochaine connexion.
+  // On conserve l'autorisation du navigateur, mais on coupe la souscription
+  // du compte précédent à la déconnexion pour éviter les notifications privées hors session.
   useEffect(() => {
     if (status !== 'guest' || !pushSupported) return
+    void navigator.serviceWorker.getRegistration('/')
+      .then((registration) => registration?.pushManager.getSubscription())
+      .then((subscription) => subscription?.unsubscribe())
+      .catch(() => {})
     setPushEnabled(false)
   }, [status, pushSupported])
 
