@@ -129,7 +129,14 @@ export async function orderRoutes(app: FastifyInstance) {
     }
 
     for (const group of grouped.values()) {
-      if (!group.store.deliveryModes.includes(input.deliveryMode)) {
+      // La livraison par livreur est un service externe à la boutique :
+      // elle est proposée dès que la boutique accepte la remise en main propre.
+      // Cela correspond à la règle d'affichage du checkout et évite d'exiger
+      // COURIER_DELIVERY dans Store.deliveryModes (qui ne stocke que les modes boutique).
+      const requiredStoreMode = input.deliveryMode === 'COURIER_DELIVERY'
+        ? 'HAND_DELIVERY'
+        : input.deliveryMode
+      if (!group.store.deliveryModes.includes(requiredStoreMode)) {
         throw new HttpError(
           400,
           'DELIVERY_MODE_UNAVAILABLE',
