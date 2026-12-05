@@ -448,6 +448,35 @@ await check('Note de panier par boutique', async () => {
   assert.equal(response.data.cart.groups.find((group) => group.store.id === merchant1User.store.id)?.note, 'Merci de préparer le produit avant 18h.')
 })
 
+await check('Livraison par livreur : boutique incompatible refusée', async () => {
+  const disabled = await merchant2.patch('/v1/me/store', {
+    name: merchant2User.store.name,
+    description: 'Boutique temporairement configurée sans remise en main propre pour le test.',
+    deliveryModes: ['MEETUP_POINT'],
+  })
+  expectStatus(disabled, 200, 'désactivation de la remise en main propre')
+  const rejected = await client.post('/v1/orders', {
+    clientName: 'ClientModifié Audit',
+    clientPhone: '+22670000001',
+    site: 'OUAGA',
+    buildingNumber: 'D4',
+    roomNumber: '404',
+    floor: 3,
+    deliveryMode: 'COURIER_DELIVERY',
+    deliveryCity: 'Ouagadougou',
+    deliveryLocationType: 'ADDRESS',
+    deliveryLocationDetail: 'Secteur 15, porte 42',
+  })
+  expectStatus(rejected, 400, 'boutique sans HAND_DELIVERY')
+  assert.equal(rejected.data.error?.code ?? rejected.data.code, 'DELIVERY_MODE_UNAVAILABLE')
+  const restored = await merchant2.patch('/v1/me/store', {
+    name: merchant2User.store.name,
+    description: 'Seconde boutique de test pour vérifier la répartition multi-commerçants.',
+    deliveryModes: ['HAND_DELIVERY', 'MEETUP_POINT'],
+  })
+  expectStatus(restored, 200, 'restauration des modes de remise')
+})
+
 await check('Livraison par livreur : ville obligatoire', async () => {
   const response = await client.post('/v1/orders', {
     clientName: 'ClientModifié Audit',
