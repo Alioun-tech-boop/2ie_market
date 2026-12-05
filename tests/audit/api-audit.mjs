@@ -468,7 +468,7 @@ await check('Livraison par livreur : boutique incompatible refusée', async () =
     deliveryLocationDetail: 'Secteur 15, porte 42',
   })
   expectStatus(rejected, 400, 'boutique sans HAND_DELIVERY')
-  assert.equal(rejected.data.error?.code ?? rejected.data.code, 'DELIVERY_MODE_UNAVAILABLE')
+  assert.equal(rejected.data.error, 'DELIVERY_MODE_UNAVAILABLE')
   const restored = await merchant2.patch('/v1/me/store', {
     name: merchant2User.store.name,
     description: 'Seconde boutique de test pour vérifier la répartition multi-commerçants.',
