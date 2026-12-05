@@ -126,7 +126,9 @@ export default function OrderDetailPage() {
             <div>
               <p className="text-sm font-bold text-emerald-800">Commande enregistrée</p>
               <p className="mt-1 text-xs leading-relaxed text-emerald-700">
-                Votre commande est confirmée automatiquement sous la référence {group.reference}. Chaque commerçant concerné reçoit une notification et peut gérer la commande depuis son espace vendeur.
+                {group.deliveryMode === 'COURIER_DELIVERY'
+                  ? <>Votre demande de livraison est enregistrée sous la référence {group.reference}. La commande reste en attente jusqu’à la confirmation des commerçants concernés. Le tarif du livreur sera négocié séparément sur WhatsApp.</>
+                  : <>Votre commande est enregistrée sous la référence {group.reference}. Chaque commerçant concerné reçoit une notification et peut gérer la commande depuis son espace vendeur.</>}
               </p>
             </div>
           </div>
