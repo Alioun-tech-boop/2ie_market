@@ -43,7 +43,7 @@ export function ListingCard({ listing, shape = 'square' }: { listing: Listing; s
 
         {listing.originalPriceCents != null && listing.originalPriceCents > listing.priceCents && <span className="absolute left-2.5 top-2.5 rounded-full bg-emerald-500 px-2.5 py-1 text-[10px] font-black uppercase text-white shadow-sm">Promo</span>}
         {listing.isFeatured && (
-          <span className="absolute left-2.5 top-2.5 rounded-full bg-amber-400 px-2.5 py-1 text-[10px] font-bold text-amber-950 shadow-sm">
+          <span className="absolute left-2.5 top-11 rounded-full bg-amber-400 px-2.5 py-1 text-[10px] font-bold text-amber-950 shadow-sm">
             À la une
           </span>
         )}
