@@ -4,6 +4,7 @@ import type { FastifyInstance } from 'fastify'
 import { Prisma } from '@prisma/client'
 import { z } from 'zod'
 import { config } from '../config'
+import { HttpError } from '../lib/errors'
 import { prisma } from '../lib/prisma'
 import { sendSubscriptionRenewalEmail, sendTicketPaymentEmail } from '../lib/transactionalEmails'
 
@@ -93,7 +94,7 @@ export async function saspayWebhookRoutes(app: FastifyInstance) {
         // Le bodyLimit du framework n'est pas une protection suffisante quand
         // le flux est remplacé par un hook preParsing personnalisé.
         if (receivedBytes > maxBytes) {
-          throw new Error('SASPAY_WEBHOOK_BODY_TOO_LARGE')
+          throw new HttpError(413, 'WEBHOOK_TOO_LARGE', 'Charge utile du webhook trop volumineuse.')
         }
         chunks.push(buffer)
       }
