@@ -8,16 +8,16 @@ interface SendTransactionalEmail {
 }
 
 function parseBrevoSender(value: string): { name: string; email: string } {
-  const match = value.match(/^\\s*(.*?)\\s*<([^<>]+)>\\s*$/)
+  const match = value.match(/^\s*(.*?)\s*<([^<>]+)>\s*$/)
   if (match) {
     const email = match[2].trim()
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       throw new Error('EMAIL_FROM must contain a valid verified sender email')
     }
     return { name: match[1].trim() || 'Studify', email }
   }
   const email = value.trim()
-  if (/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return { name: 'Studify', email }
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { name: 'Studify', email }
   throw new Error('EMAIL_FROM must be a verified sender, e.g. Studify <verified@your-domain.com>')
 }
 
@@ -45,7 +45,7 @@ export async function sendTransactionalEmail(message: SendTransactionalEmail): P
 
     if (!response.ok) {
       const detail = await response.text().catch(() => '')
-      throw new Error(`Brevo rejected email (${response.status}): ${detail.slice(0, 500)}`)
+      throw new Error('Brevo rejected email (' + response.status + '): ' + detail.slice(0, 500))
     }
     return
   }
@@ -58,7 +58,7 @@ export async function sendTransactionalEmail(message: SendTransactionalEmail): P
   const response = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: {
-      Authorization: `Bearer ${config.resendApiKey}`,
+      Authorization: 'Bearer ' + config.resendApiKey,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
@@ -73,6 +73,6 @@ export async function sendTransactionalEmail(message: SendTransactionalEmail): P
 
   if (!response.ok) {
     const detail = await response.text().catch(() => '')
-    throw new Error(`Resend rejected email (${response.status}): ${detail.slice(0, 500)}`)
+    throw new Error('Resend rejected email (' + response.status + '): ' + detail.slice(0, 500))
   }
 }
