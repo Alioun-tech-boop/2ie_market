@@ -148,9 +148,6 @@ export async function storePrivateImage(input: Buffer, mimetype: string): Promis
   if (input.byteLength > config.maxPhotoBytes) {
     throw new HttpError(413, 'FILE_TOO_LARGE', 'Le justificatif ne doit pas dépasser 2 Mo.')
   }
-  if (isPdf && input.subarray(0, 5).toString('ascii') !== '%PDF-') {
-    throw new HttpError(415, 'INVALID_IMAGE', 'Le fichier PDF est invalide ou illisible.')
-  }
   try {
     const storedData = isPdf
       ? input
