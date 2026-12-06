@@ -12,6 +12,8 @@ const webhookSchema = z.object({
     id: z.string().min(1).max(120),
     status: z.string().optional(),
     amount: z.string().optional(),
+    charged: z.union([z.string(), z.number()]).optional(),
+    net_amount: z.union([z.string(), z.number()]).optional(),
     currency: z.string().optional(),
     metadata: z.record(z.unknown()).optional(),
   }).passthrough(),
@@ -29,6 +31,44 @@ function validSignature(rawBody: Buffer, signature: string, timestamp: string) {
 
 const qrDigest = (value: string) => createHash('sha256').update(value).digest('hex')
 const ticketReference = () => randomBytes(16).toString('hex').toUpperCase()
+
+function optionalInteger(value: unknown): number | null {
+  if (typeof value !== 'string' && typeof value !== 'number') return null
+  const parsed = Number(value)
+  return Number.isSafeInteger(parsed) ? parsed : null
+}
+
+async function recordPaymentLedger(
+  tx: Prisma.TransactionClient,
+  input: {
+    transactionId: string
+    purpose: string
+    recordId: string
+    eventId: string | null
+    amount: number
+    chargedAmount: number | null
+    netAmount: number | null
+    status: 'SUCCEEDED' | 'FAILED'
+    payload: Prisma.InputJsonValue
+  },
+) {
+  const platformPurpose = ['MERCHANT_SUBSCRIPTION', 'EVENT_CREATION_FEE', 'EVENT_TICKET_LOT'].includes(input.purpose)
+  await tx.paymentLedgerEntry.create({
+    data: {
+      providerTransactionId: input.transactionId,
+      purpose: input.purpose,
+      recordId: input.recordId,
+      eventId: input.eventId,
+      destinationKey: platformPurpose ? 'STUDIFY_PLATFORM' : `EVENT:${input.eventId ?? 'UNASSIGNED'}`,
+      amount: input.amount,
+      chargedAmount: input.chargedAmount,
+      netAmount: input.netAmount,
+      currency: 'XOF',
+      status: input.status,
+      payload: input.payload,
+    },
+  })
+}
 
 export async function saspayWebhookRoutes(app: FastifyInstance) {
   app.post('/webhooks/saspay', {
@@ -59,6 +99,8 @@ export async function saspayWebhookRoutes(app: FastifyInstance) {
     const metadata = data.metadata ?? {}
     const purpose = metadata.purpose
     const recordId = typeof metadata.record_id === 'string' ? metadata.record_id : ''
+    const rawEventId = typeof metadata.event_id === 'string' ? metadata.event_id : (purpose === 'EVENT_CREATION_FEE' ? recordId : '')
+    const eventId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(rawEventId) ? rawEventId : null
     if (!recordId || !['MERCHANT_SUBSCRIPTION', 'EVENT_CREATION_FEE', 'EVENT_TICKET_LOT', 'EVENT_TICKET_SALE', 'EVENT_STAND_SALE'].includes(String(purpose))) {
       return reply.code(200).send({ ok: true })
     }
@@ -113,6 +155,17 @@ export async function saspayWebhookRoutes(app: FastifyInstance) {
               data: { status: 'REJECTED', reviewNote: 'Paiement SasPay échoué ou annulé.', reviewedAt: new Date() },
             })
           }
+          await recordPaymentLedger(tx, {
+            transactionId: data.id,
+            purpose: String(purpose),
+            recordId,
+            eventId,
+            amount: receivedAmount,
+            chargedAmount: optionalInteger(data.charged),
+            netAmount: optionalInteger(data.net_amount),
+            status: succeeded ? 'SUCCEEDED' : 'FAILED',
+            payload: parsed as Prisma.InputJsonValue,
+          })
           return
         }
 
@@ -134,6 +187,17 @@ export async function saspayWebhookRoutes(app: FastifyInstance) {
             const paidLots = await tx.eventTicketLot.count({ where: { eventId: target.id, status: 'PAID' } })
             if (paidLots > 0) await tx.event.updateMany({ where: { id: target.id, status: 'DRAFT', creationFeeStatus: 'PAID' }, data: { status: 'PUBLISHED' } })
           }
+          await recordPaymentLedger(tx, {
+            transactionId: data.id,
+            purpose: String(purpose),
+            recordId,
+            eventId,
+            amount: receivedAmount,
+            chargedAmount: optionalInteger(data.charged),
+            netAmount: optionalInteger(data.net_amount),
+            status: succeeded ? 'SUCCEEDED' : 'FAILED',
+            payload: parsed as Prisma.InputJsonValue,
+          })
           return
         }
 
@@ -156,6 +220,17 @@ export async function saspayWebhookRoutes(app: FastifyInstance) {
               if (paidLots > 0) await tx.event.updateMany({ where: { id: target.id, status: 'DRAFT', creationFeeStatus: 'PAID' }, data: { status: 'PUBLISHED' } })
             }
           }
+          await recordPaymentLedger(tx, {
+            transactionId: data.id,
+            purpose: String(purpose),
+            recordId,
+            eventId,
+            amount: receivedAmount,
+            chargedAmount: optionalInteger(data.charged),
+            netAmount: optionalInteger(data.net_amount),
+            status: succeeded ? 'SUCCEEDED' : 'FAILED',
+            payload: parsed as Prisma.InputJsonValue,
+          })
           return
         }
 
@@ -172,6 +247,17 @@ export async function saspayWebhookRoutes(app: FastifyInstance) {
           if (!succeeded) {
             await tx.eventStandOffer.update({ where: { id: booking.standOfferId }, data: { soldCount: { decrement: booking.quantity } } })
           }
+          await recordPaymentLedger(tx, {
+            transactionId: data.id,
+            purpose: String(purpose),
+            recordId,
+            eventId,
+            amount: receivedAmount,
+            chargedAmount: optionalInteger(data.charged),
+            netAmount: optionalInteger(data.net_amount),
+            status: succeeded ? 'SUCCEEDED' : 'FAILED',
+            payload: parsed as Prisma.InputJsonValue,
+          })
           return
         }
 
@@ -208,6 +294,18 @@ export async function saspayWebhookRoutes(app: FastifyInstance) {
             })
           }
         }
+        await recordPaymentLedger(tx, {
+            transactionId: data.id,
+            purpose: String(purpose),
+            recordId,
+            eventId,
+            amount: receivedAmount,
+            chargedAmount: optionalInteger(data.charged),
+            netAmount: optionalInteger(data.net_amount),
+            status: succeeded ? 'SUCCEEDED' : 'FAILED',
+            payload: parsed as Prisma.InputJsonValue,
+          })
+          
       })
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
