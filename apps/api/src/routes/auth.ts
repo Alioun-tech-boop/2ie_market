@@ -49,6 +49,34 @@ async function issueSession(reply: FastifyReply, userId: string) {
   setAuthCookies(reply, accessToken, refreshToken)
 }
 
+
+async function sendEmailVerificationCode(user: { id: string; email: string; firstName: string }) {
+  const code = String(randomInt(0, 1_000_000)).padStart(6, '0')
+  const codeHash = createHmac('sha256', config.jwtSecret).update(code).digest('hex')
+  const challenge = await prisma.$transaction(async (tx) => {
+    await tx.emailVerificationCode.updateMany({
+      where: { userId: user.id, consumedAt: null },
+      data: { consumedAt: new Date() },
+    })
+    return tx.emailVerificationCode.create({
+      data: { userId: user.id, codeHash, expiresAt: new Date(Date.now() + 10 * 60 * 1000) },
+    })
+  })
+  const htmlEscape: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
+  const safeFirstName = user.firstName.replace(/[&<>"']/g, (character) => htmlEscape[character] ?? character)
+  try {
+    await sendTransactionalEmail({
+      to: user.email,
+      subject: 'Confirmez votre adresse e-mail Studify',
+      text: `Bonjour ${user.firstName}, votre code de vérification Studify est : ${code}. Il expire dans 10 minutes.`,
+      html: `<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;color:#14233b"><h2>Vérification de votre adresse e-mail</h2><p>Bonjour ${safeFirstName},</p><p>Utilisez ce code pour activer votre compte Studify :</p><p style="font-size:32px;font-weight:800;letter-spacing:8px;padding:16px 20px;background:#f1f5fb;border-radius:12px;text-align:center">${code}</p><p>Ce code expire dans <strong>10 minutes</strong> et ne peut être utilisé qu'une seule fois.</p><p style="color:#64748b;font-size:12px">Studify · Vérification du compte</p></div>`,
+    })
+  } catch (error) {
+    await prisma.emailVerificationCode.update({ where: { id: challenge.id }, data: { consumedAt: new Date() } })
+    throw error
+  }
+}
+
 async function currentUserDto(userId: string) {
   const user = await prisma.user.findUnique({
     where: { id: userId },
@@ -167,8 +195,64 @@ export async function authRoutes(app: FastifyInstance) {
       include: { location: true, establishment: true, store: { include: { location: true, establishment: true } } },
     })
 
+    try {
+      await sendEmailVerificationCode({ id: user.id, email: user.email, firstName: user.firstName })
+    } catch (error) {
+      request.log.error({ err: error, userId: user.id }, 'Unable to send signup verification email')
+      return reply.code(201).send({ ok: true, email: user.email, verificationEmailPending: true })
+    }
+    return reply.code(201).send({ ok: true, email: user.email })
+  })
+
+
+  app.post('/auth/email/verify', { config: { rateLimit: { max: 8, timeWindow: '15 minutes' } } }, async (request, reply) => {
+    const body = request.body as { email?: unknown; code?: unknown }
+    const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : ''
+    const code = typeof body?.code === 'string' ? body.code.trim() : ''
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 160) throw new HttpError(400, 'INVALID_EMAIL', 'Adresse e-mail invalide.')
+    if (!/^\\d{6}$/.test(code)) throw new HttpError(400, 'INVALID_VERIFICATION_CODE', 'Le code doit contenir 6 chiffres.')
+    const user = await prisma.user.findUnique({ where: { email }, select: { id: true, emailVerifiedAt: true } })
+    if (!user) throw new HttpError(400, 'VERIFICATION_CODE_INVALID', 'Code invalide ou expiré. Demandez un nouveau code.')
+    if (user.emailVerifiedAt) throw new HttpError(409, 'EMAIL_ALREADY_VERIFIED', 'Cette adresse e-mail est déjà vérifiée.')
+    const challenge = await prisma.emailVerificationCode.findFirst({
+      where: { userId: user.id, consumedAt: null, expiresAt: { gt: new Date() }, attempts: { lt: 5 } },
+      orderBy: { createdAt: 'desc' },
+    })
+    if (!challenge) throw new HttpError(400, 'VERIFICATION_CODE_INVALID', 'Code invalide ou expiré. Demandez un nouveau code.')
+    const submittedHash = createHmac('sha256', config.jwtSecret).update(code).digest()
+    const storedHash = Buffer.from(challenge.codeHash, 'hex')
+    const valid = storedHash.length === submittedHash.length && timingSafeEqual(storedHash, submittedHash)
+    if (!valid) {
+      const attempts = challenge.attempts + 1
+      await prisma.emailVerificationCode.updateMany({
+        where: { id: challenge.id, consumedAt: null, attempts: challenge.attempts },
+        data: { attempts, ...(attempts >= 5 ? { consumedAt: new Date() } : {}) },
+      })
+      throw new HttpError(400, 'VERIFICATION_CODE_INVALID', 'Code invalide ou expiré. Vérifiez le code ou demandez-en un nouveau.')
+    }
+    await prisma.$transaction(async (tx) => {
+      const claimed = await tx.emailVerificationCode.updateMany({
+        where: { id: challenge.id, consumedAt: null, attempts: challenge.attempts, expiresAt: { gt: new Date() } },
+        data: { consumedAt: new Date() },
+      })
+      if (claimed.count !== 1) throw new HttpError(400, 'VERIFICATION_CODE_INVALID', 'Ce code a déjà été utilisé ou a expiré.')
+      await tx.user.update({ where: { id: user.id }, data: { emailVerifiedAt: new Date() } })
+      await tx.emailVerificationCode.updateMany({ where: { userId: user.id, consumedAt: null }, data: { consumedAt: new Date() } })
+    })
     await issueSession(reply, user.id)
-    return reply.code(201).send({ user: toSelfUser(user) })
+    return reply.send({ user: await currentUserDto(user.id) })
+  })
+
+  app.post('/auth/email/resend', { config: { rateLimit: { max: 3, timeWindow: '15 minutes' } } }, async (request, reply) => {
+    const body = request.body as { email?: unknown }
+    const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : ''
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 160) throw new HttpError(400, 'INVALID_EMAIL', 'Adresse e-mail invalide.')
+    const user = await prisma.user.findUnique({ where: { email }, select: { id: true, email: true, firstName: true, emailVerifiedAt: true } })
+    if (user && !user.emailVerifiedAt) {
+      try { await sendEmailVerificationCode(user) }
+      catch (error) { request.log.error({ err: error, userId: user.id }, 'Unable to resend signup verification email') }
+    }
+    return reply.send({ ok: true, message: 'Si cette adresse correspond à un compte en attente, un nouveau code vient d’être envoyé.' })
   })
 
   app.post('/auth/login', LOGIN_RATE_LIMIT, async (request, reply) => {
@@ -179,6 +263,7 @@ export async function authRoutes(app: FastifyInstance) {
       await recordSecurityEvent(request, { eventType: 'AUTH_LOGIN_FAILED', email: data.email, details: { reason: 'INVALID_CREDENTIALS' } })
       throw new HttpError(401, 'INVALID_CREDENTIALS', 'Adresse e-mail ou mot de passe incorrect.')
     }
+    if (!user.emailVerifiedAt) throw new HttpError(403, 'EMAIL_NOT_VERIFIED', 'Confirmez votre adresse e-mail avant de vous connecter.')
     if (user.status !== 'ACTIVE') {
       await recordSecurityEvent(request, { eventType: 'AUTH_LOGIN_SUSPENDED_ACCOUNT', actorId: user.id, email: data.email, riskScore: 90, severity: 'HIGH' })
       throw new HttpError(403, 'ACCOUNT_SUSPENDED', 'Ce compte est suspendu.')
