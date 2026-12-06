@@ -104,6 +104,7 @@ export async function catalogRoutes(app: FastifyInstance) {
         name: true,
         slug: true,
         logoUrl: true,
+        coverUrl: true,
         location: { select: { site: true } },
         establishment: { select: { id: true, name: true, acronym: true } },
         _count: { select: { listings: { where: { status: 'PUBLISHED' } } } },
