@@ -31,7 +31,7 @@ interface AuthContextValue {
   updateProfile: (payload: Parameters<typeof authApi.updateProfile>[0]) => Promise<SelfUser>
   updateLocation: (payload: Parameters<typeof authApi.updateLocation>[0]) => Promise<SelfUser>
   updateStore: (payload: Parameters<typeof authApi.updateStore>[0]) => Promise<SelfUser>
-  uploadPhoto: (file: File, kind: 'profile' | 'logo') => Promise<SelfUser>
+  uploadPhoto: (file: File, kind: 'profile' | 'logo' | 'cover') => Promise<SelfUser>
   hasRole: (...roles: Role[]) => boolean
 }
 
@@ -148,7 +148,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 
   const uploadPhoto = useCallback(
-    async (file: File, kind: 'profile' | 'logo') => {
+    async (file: File, kind: 'profile' | 'logo' | 'cover') => {
       const { user: next } = await authApi.uploadPhoto(file, kind)
       apply(next)
       return next
