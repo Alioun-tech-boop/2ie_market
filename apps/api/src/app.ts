@@ -44,26 +44,24 @@ export async function buildApp() {
     keyGenerator: (request) => {
       const path = request.url.split('?')[0] ?? request.url
 
-      // Les limites de connexion sont indexées par adresse e-mail, pas par
-      // un en-tête proxy contrôlable. Cela évite le contournement par rotation
-      // d'IP déclarées tout en empêchant un attaquant de bloquer tous les
-      // utilisateurs partageant le même proxy Netlify.
+      // request.ip vient de la connexion TCP observée par Fastify.
+      // trustProxy n'est pas activé : aucun en-tête X-Forwarded-* ou CF-* n'est accepté.
+      const ip = request.ip
+
+      // La combinaison IP + e-mail empêche un tiers de bloquer le quota
+      // d'une victime à distance en ne connaissant que son adresse e-mail.
       if (path.endsWith('/auth/login') || path.endsWith('/auth/register')) {
         const email = (request.body as { email?: unknown } | undefined)?.email
         if (typeof email === 'string' && email.trim()) {
-          return `auth:${path}:${email.trim().toLowerCase()}`
+          return `${ip}:auth:${path}:${email.trim().toLowerCase()}`
         }
       }
 
       if (path.endsWith('/auth/refresh')) {
-        const token = request.cookies?.refresh_token
-        if (typeof token === 'string' && token) {
-          const digest = createHash('sha256').update(token).digest('hex')
-          return `refresh:${digest}`
-        }
+        return `${ip}:refresh`
       }
 
-      return request.ip
+      return ip
     },
   })
   await app.register(multipart, {
