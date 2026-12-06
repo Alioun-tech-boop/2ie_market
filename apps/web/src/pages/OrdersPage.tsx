@@ -100,7 +100,7 @@ export default function OrdersPage() {
     { id: 'parametres', label: 'Paramètres', icon: Settings },
   ]
   const shell = {
-    eyebrow: 'Espace client', title: 'Mon espace 2ie Market',
+    eyebrow: 'Espace client', title: 'Mon espace client',
     description: 'Suivez vos commandes, retrouvez vos favoris et gérez vos informations.',
     items: nav, active: section,
     onSelect: selectClientSection,
