@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import { timingSafeEqual } from 'node:crypto'
-import { z } from 'zod'
+import { z } from 'zod/v3'
 import { config } from '../config'
 import { HttpError } from '../lib/errors'
 import { subscribeNotifications, toNotificationDto } from '../lib/notifications'
