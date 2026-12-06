@@ -10,7 +10,7 @@ export type { DeliveryMode, ListingType, OrderStatus, Site }
 
 export const orderInclude = Prisma.validator<Prisma.OrderInclude>()({
   items: true,
-  store: { include: { location: true, owner: { select: { phoneE164: true } } } },
+  store: { include: { location: true, owner: { select: { phoneE164: true, email: true, firstName: true } } } },
   orderGroup: true,
   meetingPoint: true,
 })
