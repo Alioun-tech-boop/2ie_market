@@ -324,7 +324,8 @@ export async function saspayWebhookRoutes(app: FastifyInstance) {
       request.log.error({ err: error, providerTransactionId: data.id }, 'SasPay webhook processing failed')
       return reply.code(500).send({ ok: false })
     }
-    if (succeeded && purpose === 'MERCHANT_SUBSCRIPTION') {
+    try {
+      if (succeeded && purpose === 'MERCHANT_SUBSCRIPTION') {
       const payment = await prisma.merchantSubscriptionPayment.findUnique({
         where: { id: recordId },
         include: { store: { include: { owner: { select: { email: true, firstName: true } } } } },
@@ -362,6 +363,9 @@ export async function saspayWebhookRoutes(app: FastifyInstance) {
           bookingReference: booking.reference,
         }).catch((error) => request.log.error({ err: error, bookingId: recordId }, 'Unable to send ticket payment email'))
       }
+    }
+    } catch (error) {
+      request.log.error({ err: error, providerTransactionId: data.id }, 'Payment committed but confirmation email lookup failed')
     }
     return reply.code(200).send({ ok: true })
   })
