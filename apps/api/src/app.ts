@@ -1,6 +1,5 @@
 import { mkdirSync } from 'node:fs'
 import { createHash } from 'node:crypto'
-import { isIP } from 'node:net'
 import { normalize, sep } from 'node:path'
 import cookie from '@fastify/cookie'
 import cors from '@fastify/cors'
@@ -39,23 +38,21 @@ export async function buildApp() {
     max: 1000,
     timeWindow: '1 minute',
     hook: 'preHandler',
-    // Ne jamais faire confiance à X-Forwarded-For. Sur Render, CF-Connecting-IP
-    // est injecté par Cloudflare ; les routes d'authentification ajoutent aussi
-    // l'e-mail ou le jeton de session à la clé pour éviter de partager le quota
-    // entre tous les visiteurs passant par le proxy Netlify.
+    // Ne jamais utiliser un en-tête d'adresse IP fourni par le client.
+    // L'API Render est publiquement accessible : CF-Connecting-IP peut donc
+    // être falsifié lors d'un appel direct à l'origine Render. request.ip
+    // reste la seule adresse issue de la connexion TCP observée par Fastify.
     keyGenerator: (request) => {
-      const cloudflareIp = config.secureCookies
-        ? request.headers['cf-connecting-ip']
-        : undefined
-      const ip = typeof cloudflareIp === 'string' && isIP(cloudflareIp)
-        ? cloudflareIp
-        : request.ip
       const path = request.url.split('?')[0] ?? request.url
 
+      // Les limites de connexion sont indexées par adresse e-mail, pas par
+      // un en-tête proxy contrôlable. Cela évite le contournement par rotation
+      // d'IP déclarées tout en empêchant un attaquant de bloquer tous les
+      // utilisateurs partageant le même proxy Netlify.
       if (path.endsWith('/auth/login') || path.endsWith('/auth/register')) {
         const email = (request.body as { email?: unknown } | undefined)?.email
         if (typeof email === 'string' && email.trim()) {
-          return `${ip}:auth:${email.trim().toLowerCase()}`
+          return `auth:${path}:${email.trim().toLowerCase()}`
         }
       }
 
@@ -63,11 +60,11 @@ export async function buildApp() {
         const token = request.cookies?.refresh_token
         if (typeof token === 'string' && token) {
           const digest = createHash('sha256').update(token).digest('hex')
-          return `${ip}:refresh:${digest}`
+          return `refresh:${digest}`
         }
       }
 
-      return ip
+      return request.ip
     },
   })
   await app.register(multipart, {
