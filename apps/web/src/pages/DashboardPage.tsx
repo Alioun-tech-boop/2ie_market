@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link } from '@tanstack/react-router'
+import { Link, useLocation } from '@tanstack/react-router'
 import {
   BarChart3,
   Bell,
@@ -89,6 +89,7 @@ const STATUS_BAR_CLASSES: Record<OrderStatus, string> = {
 
 export default function DashboardPage() {
   const { user } = useAuth()
+  const locationSearch = useLocation({ select: (location) => location.search })
   const { showToast } = useToast()
   const { notifications, unreadCount } = useNotifications()
   const [data, setData] = useState<MerchantDashboard | null>(null)
@@ -101,6 +102,11 @@ export default function DashboardPage() {
     const requested = new URLSearchParams(window.location.search).get('section')
     return requested && isDashboardSection(requested) ? requested : 'listings'
   })
+
+  useEffect(() => {
+    const requested = new URLSearchParams(window.location.search).get('section')
+    if (requested && isDashboardSection(requested)) setActiveSection(requested)
+  }, [locationSearch])
   const [statusFilter, setStatusFilter] = useState<OrderStatus | ''>('')
   const [listingFilter, setListingFilter] = useState<ListingStatus | 'ALL'>('ALL')
   const [stockDrafts, setStockDrafts] = useState<Record<string, string>>({})
