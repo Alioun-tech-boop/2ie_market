@@ -211,12 +211,6 @@ function publicErrorMessage(code: string, status: number): string {
     INTERNAL_ERROR: 'Studify rencontre un problème technique. Vos informations n’ont pas pu être traitées. Réessayez dans quelques instants.',
     ORDER_READ_FAILED: 'Votre commande a peut-être été enregistrée, mais son récapitulatif n’a pas pu être chargé. Consultez « Mes commandes » avant de recommencer afin d’éviter une commande en double.',
     STORAGE_SIGN_FAILED: 'Le fichier demandé ne peut pas être ouvert pour le moment. Réessayez dans quelques instants.',
-    STORAGE_NOT_CONFIGURED: 'Le stockage des fichiers n’est pas encore configuré. Contactez l’assistance Studify.',
-    STORAGE_UNAVAILABLE: 'Le service de stockage des fichiers est momentanément indisponible. Réessayez plus tard.',
-    STORAGE_UPLOAD_FAILED: 'Le fichier n’a pas pu être envoyé. Vérifiez votre connexion et réessayez.',
-    FILE_TOO_LARGE: 'Le fichier est trop volumineux. Choisissez un fichier de moins de 2 Mo.',
-    INVALID_IMAGE: 'Ce fichier ne semble pas être une image valide. Choisissez une image JPEG, PNG ou WebP puis réessayez.',
-    CONFLICT: 'Cette opération ne peut pas être effectuée, car une information existe déjà ou a changé. Actualisez la page puis réessayez.',
   }
   if (messages[code]) return messages[code]
   if (status === 401) return 'Votre session a expiré. Connectez-vous à nouveau.'
