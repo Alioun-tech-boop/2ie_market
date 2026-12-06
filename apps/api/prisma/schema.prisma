@@ -379,6 +379,7 @@ model Event {
   bookings        EventBooking[]
   ticketLots      EventTicketLot[]
   scannerAccesses EventScannerAccess[]
+  payoutAccount   EventPayoutAccount?
   createdAt       DateTime @default(now()) @map("created_at")
   updatedAt       DateTime @updatedAt @map("updated_at")
 
@@ -975,4 +976,17 @@ model PaymentLedgerEntry {
   @@index([destinationKey, status, receivedAt])
   @@index([purpose, recordId])
   @@map("payment_ledger_entries")
+}
+
+
+model EventPayoutAccount {
+  id        String   @id @default(uuid()) @db.Uuid
+  eventId   String   @unique @map("event_id") @db.Uuid
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  provider  String   @db.VarChar(20)
+  phone     String   @db.VarChar(20)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("event_payout_accounts")
 }
