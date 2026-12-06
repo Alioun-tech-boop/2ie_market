@@ -53,18 +53,27 @@ async function recordPaymentLedger(
   },
 ) {
   const platformPurpose = ['MERCHANT_SUBSCRIPTION', 'EVENT_CREATION_FEE', 'EVENT_TICKET_LOT'].includes(input.purpose)
-  await tx.paymentLedgerEntry.create({
-    data: {
+  const destinationKey = platformPurpose ? 'STUDIFY_PLATFORM' : `EVENT:${input.eventId ?? 'UNASSIGNED'}`
+  await tx.paymentLedgerEntry.upsert({
+    where: { providerTransactionId: input.transactionId },
+    create: {
       providerTransactionId: input.transactionId,
       purpose: input.purpose,
       recordId: input.recordId,
       eventId: input.eventId,
-      destinationKey: platformPurpose ? 'STUDIFY_PLATFORM' : `EVENT:${input.eventId ?? 'UNASSIGNED'}`,
+      destinationKey,
       amount: input.amount,
       chargedAmount: input.chargedAmount,
       netAmount: input.netAmount,
       currency: 'XOF',
       status: input.status,
+      payload: input.payload,
+    },
+    update: {
+      status: input.status,
+      amount: input.amount,
+      chargedAmount: input.chargedAmount,
+      netAmount: input.netAmount,
       payload: input.payload,
     },
   })
