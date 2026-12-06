@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Bell, CheckCheck, Volume2 } from 'lucide-react'
 import { useNotifications } from '../../context/NotificationsContext'
 import { useAuth } from '../../context/AuthContext'
@@ -12,6 +12,14 @@ export function NotificationBell() {
   } = useNotifications()
   const [open, setOpen] = useState(false)
   const [permissionBusy, setPermissionBusy] = useState(false)
+
+  // À la première ouverture après connexion, expose immédiatement l'action
+  // d'activation. La demande système réelle reste déclenchée par le clic.
+  useEffect(() => {
+    if (status === 'authenticated' && pushSupported && notificationPermission === 'default') {
+      setOpen(true)
+    }
+  }, [status, pushSupported, notificationPermission])
 
   if (status !== 'authenticated') return null
 
@@ -73,7 +81,7 @@ export function NotificationBell() {
               </div>
             )}
             {!pushSupported && (
-              <p className="border-b border-line px-4 py-3 text-[11px] text-ink-muted">Les notifications Push nécessitent HTTPS et un navigateur compatible.</p>
+              <p className="border-b border-line px-4 py-3 text-[11px] text-ink-muted">Les notifications système nécessitent HTTPS et une autorisation de votre navigateur. Studify conservera ce choix.</p>
             )}
 
             <div className="min-h-0 flex-1 overflow-y-auto">
