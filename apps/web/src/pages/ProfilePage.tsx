@@ -23,7 +23,7 @@ import { Card } from '../components/ui/Card'
 import { Input } from '../components/ui/Input'
 import { useToast } from '../components/ui/Toast'
 import { useAuth } from '../context/AuthContext'
-import { assetUrl, type DeliveryMode, type SelfUser, userErrorMessage } from '../lib/auth'
+import { ApiError, assetUrl, type DeliveryMode, type SelfUser, userErrorMessage } from '../lib/auth'
 import { cn } from '../lib/cn'
 
 type Tab = 'infos' | 'localisation' | 'notifications' | 'boutique'
