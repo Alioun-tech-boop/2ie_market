@@ -135,7 +135,7 @@ function PublishPage({ listingId, initialKind = 'product' }: { listingId?: strin
         form.append('categoryId', payload.categoryId)
         form.append('type', payload.type)
         form.append('priceCents', String(payload.priceCents))
-        if (payload.originalPriceCents != null) form.append('originalPriceCents', String(payload.originalPriceCents))
+        form.append('originalPriceCents', payload.originalPriceCents == null ? 'null' : String(payload.originalPriceCents))
         form.append('availability', payload.availability)
         form.append('status', payload.status)
         form.append('options', JSON.stringify(payload.options))
