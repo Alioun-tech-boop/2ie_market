@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { Flag, X } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
-import { ApiError } from '../../lib/auth'
+import { userErrorMessage } from '../../lib/auth'
 import { marketApi } from '../../lib/market'
 import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
@@ -51,7 +51,7 @@ export function ReportListingButton({ listingId }: { listingId: string }) {
       showToast({
         tone: 'accent',
         title: 'Signalement impossible',
-        description: cause instanceof ApiError ? cause.message : 'Réessayez dans un instant.',
+        description: userErrorMessage(cause, 'Votre signalement n’a pas pu être envoyé. Vérifiez votre connexion puis réessayez.'),
       })
     } finally {
       setSending(false)
