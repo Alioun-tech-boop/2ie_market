@@ -214,13 +214,20 @@ export async function eventRoutes(app: FastifyInstance) {
     if (payload.startsAt && payload.endsAt && new Date(payload.endsAt) <= new Date(payload.startsAt)) {
       throw new HttpError(400, 'INVALID_EVENT_DATES', 'La date de fin doit être postérieure à la date de début.')
     }
+    const { standOffers, ...eventFields } = payload
     return {
       event: await prisma.event.update({
         where: { id },
         data: {
-          ...payload,
-          ...(payload.startsAt ? { startsAt: new Date(payload.startsAt) } : {}),
-          ...(payload.endsAt !== undefined ? { endsAt: payload.endsAt ? new Date(payload.endsAt) : null } : {}),
+          ...eventFields,
+          ...(standOffers !== undefined ? {
+            standOffers: {
+              updateMany: { where: { isActive: true }, data: { isActive: false } },
+              create: standOffers,
+            },
+          } : {}),
+          ...(eventFields.startsAt ? { startsAt: new Date(eventFields.startsAt) } : {}),
+          ...(eventFields.endsAt !== undefined ? { endsAt: eventFields.endsAt ? new Date(eventFields.endsAt) : null } : {}),
         },
         include: eventInclude,
       }),
