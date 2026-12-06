@@ -242,7 +242,7 @@ export async function merchantRoutes(app: FastifyInstance) {
     const current = await ownedListing(request.user!.id, id)
     const data = updateListingSchema.parse(request.body)
     const effectivePrice = data.priceCents ?? current.priceCents
-    const effectiveOriginalPrice = data.originalPriceCents !== undefined ? data.originalPriceCents : current.originalPriceCents
+    const effectiveOriginalPrice = data.originalPriceCents
     if (effectiveOriginalPrice != null && effectiveOriginalPrice <= effectivePrice) {
       throw new HttpError(400, 'INVALID_PROMOTION_PRICE', 'Le prix initial doit être supérieur au prix actuel.')
     }
