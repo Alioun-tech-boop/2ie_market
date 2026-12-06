@@ -178,14 +178,16 @@ export function Header() {
                   >
                     <LayoutDashboard className="h-4 w-4" /> {user.store && activeSpace === 'MERCHANT' ? 'Mon espace vendeur' : 'Mon espace client'}
                   </button>
-                  <a
-                    href="/favoris"
-                    onClick={() => setOpenPanel(null)}
-                    className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-muted hover:bg-brand-50 hover:text-brand-800"
-                  >
-                    <Heart className="h-4 w-4" /> Mes favoris
-                  </a>
-                  {user.store && (
+                  {activeSpace === 'CLIENT' && (
+                    <a
+                      href="/favoris"
+                      onClick={() => setOpenPanel(null)}
+                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-muted hover:bg-brand-50 hover:text-brand-800"
+                    >
+                      <Heart className="h-4 w-4" /> Mes favoris
+                    </a>
+                  )}
+                  {user.store && activeSpace === 'MERCHANT' && (
                     <>
                       <button
                         type="button"
