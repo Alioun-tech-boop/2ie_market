@@ -51,7 +51,7 @@ export default function VerifyEmailPage() {
         <div className="rounded-xl bg-brand-50 px-4 py-3 text-sm text-brand-900">
           <Mail className="mr-2 inline h-4 w-4" />{email}
         </div>
-        <Input label="Code de vérification" value={code} onChange={(event) => setCode(event.target.value.replace(/\\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" placeholder="000000" required />
+        <Input label="Code de vérification" value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" placeholder="000000" required />
         {error && <p role="alert" className="text-sm font-medium text-rose-700">{error}</p>}
         <Button type="submit" size="lg" fullWidth loading={loading} disabled={code.length !== 6} iconRight={<ArrowRight className="h-4 w-4" />}>Vérifier et activer mon compte</Button>
         <button type="button" onClick={resend} disabled={resending} className="w-full text-center text-sm font-bold text-brand-700 disabled:opacity-50">{resending ? 'Envoi…' : 'Renvoyer le code'}</button>
