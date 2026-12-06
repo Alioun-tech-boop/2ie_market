@@ -9,9 +9,6 @@ self.addEventListener('push', (event) => {
       payload = { body: event.data ? event.data.text() : 'Vous avez une nouvelle notification.' }
     }
 
-    const openClients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
-    if (openClients.some((client) => client.visibilityState === 'visible')) return
-
     const title = typeof payload.title === 'string' ? payload.title : 'Studify'
     const options = {
       body: typeof payload.body === 'string' ? payload.body : 'Vous avez une nouvelle notification.',
@@ -22,7 +19,8 @@ self.addEventListener('push', (event) => {
       data: { href: typeof payload.href === 'string' ? payload.href : '/' },
       vibrate: [120, 60, 120],
     }
-    await self.registration.showNotification(title, options)
+    const existing = await self.registration.getNotifications({ tag: options.tag })
+    if (existing.length === 0) await self.registration.showNotification(title, options)
   })())
 })
 
