@@ -162,3 +162,88 @@
   .auth-ambient,
   .auth-center { animation: none !important; }
 }
+
+
+/* Authentication: immersive real footage on a pure black stage. */
+.auth-experience {
+  min-height: 100svh;
+  overflow-x: clip;
+  overflow-y: auto;
+  padding: max(76px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom));
+  background: #000 !important;
+  color: #080b14;
+}
+.auth-background-video {
+  position: fixed;
+  z-index: -2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  background: #000;
+  opacity: .72;
+  filter: saturate(.82) contrast(1.08);
+}
+.auth-video-shade {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 45%, rgba(0,0,0,.18) 0%, rgba(0,0,0,.52) 72%),
+    linear-gradient(135deg, rgba(0,0,0,.76), rgba(0,0,0,.36) 48%, rgba(0,0,0,.78));
+}
+.auth-back-button {
+  position: fixed;
+  z-index: 20;
+  top: max(18px, env(safe-area-inset-top));
+  left: max(18px, env(safe-area-inset-left));
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 9px;
+  padding: 0 17px;
+  border: 1px solid rgba(255,255,255,.28);
+  border-radius: 999px;
+  color: #fff !important;
+  background: rgba(0,0,0,.48);
+  box-shadow: 0 8px 28px rgba(0,0,0,.24);
+  font-size: 13px;
+  font-weight: 900;
+  text-decoration: none;
+  backdrop-filter: blur(16px);
+  transition: background .2s ease, transform .2s ease, border-color .2s ease;
+}
+.auth-back-button:hover {
+  transform: translateY(-1px);
+  border-color: rgba(255,255,255,.55);
+  background: rgba(20,20,20,.82);
+}
+.auth-center {
+  position: relative;
+  z-index: 1;
+}
+.auth-panel {
+  background: rgba(255,255,255,.975) !important;
+  box-shadow: 0 32px 100px rgba(0,0,0,.58), 0 0 0 1px rgba(255,255,255,.12) !important;
+}
+@media (max-width: 640px) {
+  .auth-experience {
+    padding: max(72px, env(safe-area-inset-top)) 12px max(20px, env(safe-area-inset-bottom));
+  }
+  .auth-back-button {
+    top: max(12px, env(safe-area-inset-top));
+    left: 12px;
+    min-height: 40px;
+    padding-inline: 14px;
+  }
+  .auth-background-video {
+    object-position: 58% center;
+    opacity: .58;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-background-video { display: none; }
+  .auth-experience { background: #000 !important; }
+}
