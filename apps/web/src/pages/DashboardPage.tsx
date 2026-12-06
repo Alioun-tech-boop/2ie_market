@@ -42,7 +42,7 @@ import { Skeleton } from '../components/ui/Skeleton'
 import { useToast } from '../components/ui/Toast'
 import { useAuth } from '../context/AuthContext'
 import { useNotifications } from '../context/NotificationsContext'
-import { assetUrl } from '../lib/auth'
+import { assetUrl, userErrorMessage } from '../lib/auth'
 import { cn } from '../lib/cn'
 import { formatPrice, siteLabel } from '../lib/format'
 import { availabilityLabels, shortTypeLabels, statusLabels } from '../lib/listingLabels'
@@ -193,7 +193,7 @@ export default function DashboardPage() {
       const preferred = result.assignedCourier?.id ?? result.couriers.find((courier) => courier.availableNow)?.id ?? result.couriers[0]?.id
       if (preferred) setSelectedCourierByOrder((current) => ({ ...current, [order.id]: preferred }))
     } catch (error) {
-      showToast({ tone: 'accent', title: 'Livreurs indisponibles', description: error instanceof Error ? error.message : 'Réessayez.' })
+      showToast({ tone: 'accent', title: 'Livreurs indisponibles', description: userErrorMessage(error, 'La liste des livreurs n’a pas pu être chargée. Vérifiez votre connexion puis réessayez.') })
     } finally { setCourierBusyId(null) }
   }
 
@@ -206,7 +206,7 @@ export default function DashboardPage() {
       setCourierWhatsappLinks((current) => ({ ...current, [order.id]: result.whatsappUrl }))
       showToast({ tone: 'success', title: 'Livreur sélectionné', description: 'La conversation WhatsApp est prête.' })
     } catch (error) {
-      showToast({ tone: 'accent', title: 'Affectation impossible', description: error instanceof Error ? error.message : 'Réessayez.' })
+      showToast({ tone: 'accent', title: 'Affectation impossible', description: userErrorMessage(error, 'La commande n’a pas pu être affectée à ce livreur. Vérifiez sa disponibilité puis réessayez.') })
     } finally { setCourierBusyId(null) }
   }
 
