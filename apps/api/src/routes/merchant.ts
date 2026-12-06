@@ -209,6 +209,7 @@ export async function merchantRoutes(app: FastifyInstance) {
         slug: slugifyListing(data.title),
         description: data.description,
         priceCents: data.priceCents,
+        originalPriceCents: data.originalPriceCents ?? null,
         currency: 'XOF',
         quantity: data.quantity ?? null,
         condition: data.condition ?? null,
@@ -240,6 +241,11 @@ export async function merchantRoutes(app: FastifyInstance) {
     const { id } = idParam.parse(request.params)
     const current = await ownedListing(request.user!.id, id)
     const data = updateListingSchema.parse(request.body)
+    const effectivePrice = data.priceCents ?? current.priceCents
+    const effectiveOriginalPrice = data.originalPriceCents
+    if (effectiveOriginalPrice != null && effectiveOriginalPrice <= effectivePrice) {
+      throw new HttpError(400, 'INVALID_PROMOTION_PRICE', 'Le prix initial doit être supérieur au prix actuel.')
+    }
     if (data.visibility === 'ESTABLISHMENT') {
       const owner = await prisma.user.findUnique({ where: { id: request.user!.id }, select: { establishmentId: true } })
       if (!owner?.establishmentId) throw new HttpError(400, 'ESTABLISHMENT_VISIBILITY_UNAVAILABLE', 'Un compte non étudiant ne peut publier que pour tous.')
@@ -262,6 +268,8 @@ export async function merchantRoutes(app: FastifyInstance) {
     if (data.deliveryEnabled !== undefined) update.deliveryEnabled = data.deliveryEnabled
     if (data.deliveryFeeCents !== undefined) update.deliveryFeeCents = data.deliveryEnabled ? data.deliveryFeeCents ?? 0 : null
     if (data.priceCents !== undefined) update.priceCents = data.priceCents
+    if (data.originalPriceCents !== undefined) update.originalPriceCents = data.originalPriceCents
+    else if (data.priceCents !== undefined && current.originalPriceCents !== null && current.originalPriceCents <= data.priceCents) update.originalPriceCents = null
     if (data.availability) update.availability = data.availability
     if (data.durationMinutes !== undefined) update.durationMinutes = data.durationMinutes
     if (data.requirements !== undefined) update.requirements = data.requirements

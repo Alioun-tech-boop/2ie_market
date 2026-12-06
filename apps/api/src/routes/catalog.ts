@@ -179,7 +179,7 @@ export async function catalogRoutes(app: FastifyInstance) {
   })
 
   app.get('/listings', async (request) => {
-    const { q, category, type, site, establishmentId, availability, minPriceCents, maxPriceCents, sort, page, limit } =
+    const { q, category, type, site, establishmentId, availability, promoOnly, minPriceCents, maxPriceCents, sort, page, limit } =
       searchListingsQuerySchema.parse(request.query)
 
     const priceCents: Prisma.IntFilter = {}
@@ -215,6 +215,7 @@ export async function catalogRoutes(app: FastifyInstance) {
         : {}),
       ...(Object.keys(priceCents).length > 0 ? { priceCents } : {}),
       ...(availability ? { availability } : {}),
+      ...(promoOnly ? { originalPriceCents: { not: null } } : {}),
     }
 
     const orderBy: Prisma.ListingOrderByWithRelationInput[] =

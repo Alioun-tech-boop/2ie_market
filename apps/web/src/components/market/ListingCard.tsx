@@ -34,14 +34,16 @@ export function ListingCard({ listing, shape = 'square' }: { listing: Listing; s
           <p className="line-clamp-2 text-sm font-bold leading-snug text-white drop-shadow sm:text-base">
             {listing.title}
           </p>
-          <p className="mt-1.5 text-sm font-extrabold text-white drop-shadow sm:text-base">
-            {new Intl.NumberFormat('fr-FR').format(listing.priceCents / 100)} FCFA
-          </p>
+          <div className="mt-1.5 flex flex-wrap items-baseline gap-2">
+            {listing.originalPriceCents != null && listing.originalPriceCents > listing.priceCents && <span className="text-xs font-bold text-red-300 line-through">{new Intl.NumberFormat('fr-FR').format(listing.originalPriceCents / 100)} F</span>}
+            <span className={listing.originalPriceCents != null && listing.originalPriceCents > listing.priceCents ? 'text-sm font-black text-emerald-300 drop-shadow sm:text-base' : 'text-sm font-extrabold text-white drop-shadow sm:text-base'}>{new Intl.NumberFormat('fr-FR').format(listing.priceCents / 100)} FCFA</span>
+          </div>
           {listing.store.establishment && <p className="mt-1 text-[10px] font-semibold text-white/85">{listing.store.establishment.acronym ?? listing.store.establishment.name}</p>}
         </div>
 
+        {listing.originalPriceCents != null && listing.originalPriceCents > listing.priceCents && <span className="absolute left-2.5 top-2.5 rounded-full bg-emerald-500 px-2.5 py-1 text-[10px] font-black uppercase text-white shadow-sm">Promo</span>}
         {listing.isFeatured && (
-          <span className="absolute left-2.5 top-2.5 rounded-full bg-amber-400 px-2.5 py-1 text-[10px] font-bold text-amber-950 shadow-sm">
+          <span className="absolute left-2.5 top-11 rounded-full bg-amber-400 px-2.5 py-1 text-[10px] font-bold text-amber-950 shadow-sm">
             À la une
           </span>
         )}

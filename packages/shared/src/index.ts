@@ -178,6 +178,7 @@ const listingBaseSchema = z.object({
     .int('Le prix doit être un nombre entier.')
     .min(0, 'Le prix ne peut pas être négatif.')
     .max(100_000_000, 'Montant trop élevé.'),
+  originalPriceCents: z.preprocess((value) => value === 'null' || value === '' ? null : value, z.coerce.number().int().min(0).max(100_000_000).nullable()).optional(),
   quantity: z.coerce.number().int().min(0).max(9999).optional().nullable(),
   condition: z.enum(CONDITIONS).optional().nullable(),
   availability: z.enum(AVAILABILITIES).default('AVAILABLE'),
@@ -195,6 +196,9 @@ function validateListingShape(
   ctx: z.RefinementCtx,
   partial = false,
 ) {
+  if (data.originalPriceCents != null && data.priceCents !== undefined && data.originalPriceCents <= data.priceCents) {
+    ctx.addIssue({ code: 'custom', path: ['originalPriceCents'], message: 'Le prix initial doit être supérieur au prix actuel.' })
+  }
   if (data.deliveryEnabled && (data.deliveryFeeCents === undefined || data.deliveryFeeCents === null)) {
     ctx.addIssue({ code: 'custom', path: ['deliveryFeeCents'], message: 'Indiquez les frais de livraison.' })
   }
@@ -266,6 +270,7 @@ export const searchListingsQuerySchema = z
     site: z.enum(SITES).optional(),
     establishmentId: z.string().uuid().optional(),
     availability: z.enum(AVAILABILITIES).optional(),
+    promoOnly: z.preprocess((value) => value === true || value === 'true', z.boolean()).optional(),
     minPriceCents: z.coerce.number().int().min(0).optional(),
     maxPriceCents: z.coerce.number().int().min(0).optional(),
     sort: z.enum(SEARCH_SORTS).default('recent'),
