@@ -6,6 +6,7 @@ import multipart from '@fastify/multipart'
 import rateLimit from '@fastify/rate-limit'
 import fastifyStatic from '@fastify/static'
 import { Prisma } from '@prisma/client'
+import ipaddr from 'ipaddr.js'
 import Fastify, { type FastifyError } from 'fastify'
 import { ZodError } from 'zod/v3'
 import { config } from './config'
@@ -22,6 +23,22 @@ import { orderRoutes } from './routes/orders'
 import { subscriptionRoutes } from './routes/subscriptions'
 import { runSubscriptionReminders } from './lib/subscriptionReminders'
 import { saspayWebhookRoutes } from './routes/saspayWebhook'
+
+function normalizeClientNetwork(ip: string): string {
+  if (ipaddr.IPv6.isValid(ip)) {
+    const address = ipaddr.IPv6.parse(ip)
+    if (address.isIPv4MappedAddress()) {
+      return `ipv4:${address.toIPv4Address().toString()}`
+    }
+    // Une adresse IPv6 peut tourner à l'intérieur d'un /64.
+    // Regrouper le préfixe empêche de contourner les quotas en changeant l'IP.
+    return `ipv6:${address.mask(64).toNormalizedString()}/64`
+  }
+  if (ipaddr.IPv4.isValid(ip)) {
+    return `ipv4:${ipaddr.IPv4.parse(ip).toString()}`
+  }
+  return 'unknown'
+}
 
 export async function buildApp() {
   const app = Fastify({
@@ -46,7 +63,7 @@ export async function buildApp() {
 
       // request.ip vient de la connexion TCP observée par Fastify.
       // trustProxy n'est pas activé : aucun en-tête X-Forwarded-* ou CF-* n'est accepté.
-      const ip = request.ip
+      const ip = normalizeClientNetwork(request.ip)
 
       // La combinaison IP + e-mail empêche un tiers de bloquer le quota
       // d'une victime à distance en ne connaissant que son adresse e-mail.
