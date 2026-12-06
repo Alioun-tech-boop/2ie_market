@@ -7,7 +7,7 @@ import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
 import { useToast } from '../components/ui/Toast'
 import { useAuth } from '../context/AuthContext'
-import { ApiError } from '../lib/auth'
+import { ApiError, userErrorMessage } from '../lib/auth'
 import { cn } from '../lib/cn'
 import { TWO_IE_ESTABLISHMENT_ID } from '@2ie/shared'
 import { marketApi, type Establishment } from '../lib/market'
@@ -106,7 +106,7 @@ export default function RegisterPage() {
     } catch (cause) {
       if (cause instanceof ApiError) {
         setFieldErrors(cause.issues?.fieldErrors ?? {})
-        setGeneralError(cause.message)
+        setGeneralError(userErrorMessage(cause, 'Votre inscription n’a pas pu être finalisée. Vérifiez les informations puis réessayez.'))
       } else {
         setGeneralError('Inscription impossible pour le moment.')
       }
