@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from 'zod/v3'
 
 export const TWO_IE_ESTABLISHMENT_ID = '2e1e0000-0000-4000-8000-000000000001' as const
 
