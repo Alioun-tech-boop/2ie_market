@@ -38,6 +38,7 @@ export interface SearchState {
   site: SiteFilter
   establishmentId?: string
   availability: AvailabilityFilter
+  promoOnly?: boolean
   minPriceCents?: number
   maxPriceCents?: number
   sort: SearchSort
@@ -52,6 +53,7 @@ export const defaultSearchState: SearchState = {
   site: 'ALL',
   establishmentId: '',
   availability: 'ALL',
+  promoOnly: false,
   sort: 'recent',
   page: 1,
   limit: 12,
@@ -116,6 +118,7 @@ export interface Listing {
   deliveryEnabled: boolean
   deliveryFeeCents: number | null
   priceCents: number
+  originalPriceCents?: number | null
   currency: string
   condition: Condition | null
   availability: Availability
@@ -232,6 +235,7 @@ export interface ListingPayload {
   categoryId: string
   type: ListingType
   priceCents: number
+  originalPriceCents?: number | null
   quantity?: number | null
   condition?: Condition | null
   availability: Availability
@@ -265,6 +269,7 @@ export const marketApi = {
       site: filters.site !== 'ALL' ? filters.site : undefined,
       establishmentId: filters.establishmentId && filters.establishmentId !== 'ALL' ? filters.establishmentId : undefined,
       availability: filters.availability !== 'ALL' ? filters.availability : undefined,
+      promoOnly: filters.promoOnly ? 'true' : undefined,
       minPriceCents: filters.minPriceCents,
       maxPriceCents: filters.maxPriceCents,
       sort: filters.sort,
