@@ -98,7 +98,9 @@ export default function RegisterPage() {
       showToast({
         tone: 'success',
         title: 'Vérifiez votre adresse e-mail',
-        description: 'Un code de confirmation vous a été envoyé.',
+        description: result.verificationEmailPending
+          ? 'Votre compte est créé, mais l’envoi du code n’a pas abouti. Utilisez « Renvoyer le code » sur l’écran suivant.'
+          : 'Un code de confirmation vous a été envoyé.',
       })
       await navigate({ to: '/verification-email/$email', params: { email: encodeURIComponent(result.email) }, replace: true })
     } catch (cause) {
