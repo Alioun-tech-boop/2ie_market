@@ -213,17 +213,18 @@ export async function subscriptionRoutes(app: FastifyInstance) {
     })
     publishNotification(createdNotification.userId, toNotificationDto(createdNotification))
     if (approved) {
-      const renewedStore = await prisma.store.findUnique({ where: { id: payment.storeId }, select: { subscriptionExpiresAt: true } })
-      if (renewedStore?.subscriptionExpiresAt) {
-        void sendSubscriptionRenewalEmail({
-          to: payment.store.owner.email,
-          firstName: payment.store.owner.firstName,
-          storeName: payment.store.name,
-          amount: payment.amount,
-          durationMonths: payment.durationMonths,
-          expiresAt: renewedStore.subscriptionExpiresAt,
-        }).catch((error) => request.log.error({ err: error, paymentId: id }, 'Unable to send subscription renewal email'))
-      }
+      void prisma.store.findUnique({ where: { id: payment.storeId }, select: { subscriptionExpiresAt: true } })
+        .then((renewedStore) => renewedStore?.subscriptionExpiresAt
+          ? sendSubscriptionRenewalEmail({
+              to: payment.store.owner.email,
+              firstName: payment.store.owner.firstName,
+              storeName: payment.store.name,
+              amount: payment.amount,
+              durationMonths: payment.durationMonths,
+              expiresAt: renewedStore.subscriptionExpiresAt,
+            })
+          : undefined)
+        .catch((error) => request.log.error({ err: error, paymentId: id }, 'Unable to send subscription renewal email'))
     }
     return { ok: true, status: approved ? 'APPROVED' : 'REJECTED' }
   })
