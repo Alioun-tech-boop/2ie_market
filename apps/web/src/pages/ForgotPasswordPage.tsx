@@ -27,7 +27,7 @@ export default function ForgotPasswordPage() {
       setNotice(result.message)
       setStep('reset')
     } catch (cause) {
-      setError(cause instanceof ApiError ? cause.message : 'Impossible d’envoyer le code pour le moment.')
+      setError(userErrorMessage(cause, 'Le code de réinitialisation n’a pas pu être envoyé. Vérifiez votre adresse e-mail et réessayez.'))
     } finally {
       setLoading(false)
     }
@@ -46,7 +46,7 @@ export default function ForgotPasswordPage() {
       setNotice(result.message)
       setStep('done')
     } catch (cause) {
-      setError(cause instanceof ApiError ? cause.message : 'La réinitialisation a échoué. Réessayez.')
+      setError(userErrorMessage(cause, 'Votre mot de passe n’a pas pu être modifié. Vérifiez le code reçu et réessayez.'))
     } finally {
       setLoading(false)
     }
