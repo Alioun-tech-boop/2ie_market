@@ -223,7 +223,7 @@ export async function eventRoutes(app: FastifyInstance) {
     if (!existing || (!rep || rep.id !== existing.establishmentId)) throw new HttpError(404, 'EVENT_NOT_FOUND', 'Événement introuvable.')
     const nextStartsAt = payload.startsAt ? new Date(payload.startsAt) : existing.startsAt
     const nextEndsAt = payload.endsAt !== undefined ? (payload.endsAt ? new Date(payload.endsAt) : null) : existing.endsAt
-    if (nextStartsAt <= new Date()) {
+    if (payload.startsAt !== undefined && nextStartsAt <= new Date()) {
       throw new HttpError(400, 'EVENT_START_MUST_BE_FUTURE', 'La date de début doit être ultérieure à maintenant.')
     }
     if (nextEndsAt && nextEndsAt <= nextStartsAt) {
