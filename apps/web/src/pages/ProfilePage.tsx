@@ -55,6 +55,7 @@ export default function ProfilePage() {
   const [saving, setSaving] = useState(false)
   const profileFile = useRef<HTMLInputElement>(null)
   const logoFile = useRef<HTMLInputElement>(null)
+  const coverFile = useRef<HTMLInputElement>(null)
 
   const [firstName, setFirstName] = useState(user?.firstName ?? '')
   const [lastName, setLastName] = useState(user?.lastName ?? '')
@@ -92,7 +93,7 @@ export default function ProfilePage() {
     }
   }
 
-  async function handlePhoto(file: File | undefined, kind: 'profile' | 'logo') {
+  async function handlePhoto(file: File | undefined, kind: 'profile' | 'logo' | 'cover') {
     if (!file) return
     await withSave(() => uploadPhoto(file, kind), 'Photo mise à jour.')
   }
@@ -294,6 +295,22 @@ export default function ProfilePage() {
                 <Button type="button" variant="outline" iconLeft={<ImagePlus className="h-4 w-4" />} onClick={() => logoFile.current?.click()}>
                   Changer le logo
                 </Button>
+              </div>
+
+              <div className="rounded-2xl border border-line bg-canvas p-4">
+                <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center">
+                  <div className="h-24 w-full overflow-hidden rounded-xl bg-neutral-200 sm:w-52">
+                    {user.store.coverUrl ? <img src={assetUrl(user.store.coverUrl) ?? ''} alt="Couverture actuelle de la boutique" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-xs font-semibold text-ink-muted">Aucune couverture</div>}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-bold text-ink">Photo de couverture</p>
+                    <p className="mt-1 text-xs text-ink-muted">Format paysage recommandé · JPEG, PNG ou WebP · 2 Mo maximum. Elle sera affichée sur les cartes boutique et dans les cercles de l’accueil.</p>
+                  </div>
+                  <input ref={coverFile} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => void handlePhoto(e.target.files?.[0], 'cover')} />
+                  <Button type="button" variant="outline" iconLeft={<ImagePlus className="h-4 w-4" />} onClick={() => coverFile.current?.click()}>
+                    {user.store.coverUrl ? 'Changer la couverture' : 'Ajouter une couverture'}
+                  </Button>
+                </div>
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">

@@ -39,6 +39,7 @@ export interface SelfUser {
     slug: string
     description: string
     logoUrl: string | null
+    coverUrl: string | null
     deliveryModes: DeliveryMode[]
     isActive: boolean
     approvalStatus: 'PENDING' | 'APPROVED' | 'REJECTED'
@@ -79,6 +80,7 @@ export function toSelfUser(user: AuthUserRecord): SelfUser {
           slug: user.store.slug,
           description: user.store.description,
           logoUrl: user.store.logoUrl,
+          coverUrl: user.store.coverUrl,
           deliveryModes: user.store.deliveryModes,
           isActive: user.store.isActive,
           approvalStatus: user.store.approvalStatus,

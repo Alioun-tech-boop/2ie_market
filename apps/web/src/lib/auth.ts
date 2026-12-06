@@ -29,6 +29,7 @@ export interface SelfUser {
     slug: string
     description: string
     logoUrl: string | null
+    coverUrl: string | null
     deliveryModes: DeliveryMode[]
     isActive: boolean
     approvalStatus: 'PENDING' | 'APPROVED' | 'REJECTED'
@@ -221,7 +222,7 @@ export const authApi = {
     logoUrl?: string | null
     deliveryModes?: DeliveryMode[]
   }) => api<UserResponse>('/me/store', { method: 'PATCH', body: JSON.stringify(payload) }),
-  uploadPhoto: (file: File, kind: 'profile' | 'logo') => {
+  uploadPhoto: (file: File, kind: 'profile' | 'logo' | 'cover') => {
     const form = new FormData()
     form.append('file', file)
     form.append('kind', kind)
