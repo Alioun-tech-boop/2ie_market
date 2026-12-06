@@ -572,6 +572,7 @@ model Listing {
   slug        String        @db.VarChar(160)
   description String
   priceCents  Int           @map("price_cents")
+  originalPriceCents Int?   @map("original_price_cents")
   currency    String        @default("XOF") @db.Char(3)
   condition   Condition?
   availability Availability @default(AVAILABLE)
@@ -595,6 +596,7 @@ model Listing {
 
   @@unique([storeId, slug])
   @@index([status, type, priceCents])
+  @@index([status, originalPriceCents])
   @@index([status, publishedAt])
   @@index([status, isFeatured, publishedAt])
   @@index([status, viewsCount])
