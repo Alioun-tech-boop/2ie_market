@@ -16,8 +16,8 @@ export function AdminRepresentativesPanel() {
   const [loading,setLoading]=useState(true)
   const [saving,setSaving]=useState(false)
   const [error,setError]=useState('')
-  async function loadSchools(){try{const r=await marketApi.establishments();setSchools(r.establishments);if(!schoolId&&r.establishments[0])setSchoolId(r.establishments[0].id)}catch{setError('Impossible de charger les établissements.')}finally{setLoading(false)}}
-  async function loadCandidates(id:string){if(!id)return;setError('');try{const r=await adminApi.representativeCandidates(id);setCandidates(r.users);setCurrent(r.establishment.representativeUser);setSelected(r.establishment.representativeUser?.id??'')}catch{setError('Impossible de charger les utilisateurs de cet établissement.')}}
+  async function loadSchools(){try{const r=await marketApi.establishments();setSchools(r.establishments);if(!schoolId&&r.establishments[0])setSchoolId(r.establishments[0].id)}catch(e){setError(userErrorMessage(e, 'La liste des établissements n’a pas pu être chargée. Actualisez la page puis réessayez.'))}finally{setLoading(false)}}
+  async function loadCandidates(id:string){if(!id)return;setError('');try{const r=await adminApi.representativeCandidates(id);setCandidates(r.users);setCurrent(r.establishment.representativeUser);setSelected(r.establishment.representativeUser?.id??'')}catch(e){setError(userErrorMessage(e, 'Les utilisateurs de cet établissement n’ont pas pu être chargés. Vérifiez votre connexion puis réessayez.'))}}
   useEffect(()=>{void loadSchools()},[])
   useEffect(()=>{if(schoolId)void loadCandidates(schoolId)},[schoolId])
   async function save(){setSaving(true);setError('');try{const r=await adminApi.setRepresentative(schoolId,selected||null);setCurrent(r.establishment.representativeUser);setSelected(r.establishment.representativeUser?.id??'')}catch(e){setError(userErrorMessage(e, 'La désignation du représentant n’a pas pu être enregistrée. Vérifiez l’établissement et l’utilisateur sélectionnés puis réessayez.'))}finally{setSaving(false)}}
