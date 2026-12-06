@@ -82,6 +82,7 @@ export default function StorePage() {
   }
 
   const logo = assetUrl(store.logoUrl)
+  const cover = assetUrl(store.coverUrl)
   const isOwner = user?.store?.id === store.id
   const tabs: { key: Tab; label: string; count?: number }[] = [
     { key: 'all', label: 'Tout voir', count: allListings.length },
@@ -94,7 +95,7 @@ export default function StorePage() {
     <main className="pb-16">
       <section className="store-profile">
         <div className="store-hero">
-          {logo ? <img src={logo} alt={`Image de la boutique ${store.name}`} className="store-hero-image" /> : (
+          {cover ? <img src={cover} alt={`Couverture de la boutique ${store.name}`} className="store-hero-image" /> : logo ? <img src={logo} alt={`Logo de la boutique ${store.name}`} className="store-hero-image" /> : (
             <div className="store-hero-fallback">{store.name.slice(0, 1).toUpperCase()}</div>
           )}
           <div className="store-hero-shade" />
