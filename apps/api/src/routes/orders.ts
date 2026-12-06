@@ -22,6 +22,7 @@ import {
   toOrderGroupDto,
 } from '../lib/orderDto'
 import { prisma } from '../lib/prisma'
+import { sendNewOrderEmail } from '../lib/transactionalEmails'
 
 const idParam = z.object({ id: z.string().uuid('Commande invalide.') })
 const referenceParam = z.object({ reference: z.string().trim().min(5).max(32) })
@@ -314,6 +315,17 @@ export async function orderRoutes(app: FastifyInstance) {
     if (!full) throw new HttpError(500, 'ORDER_READ_FAILED', 'Commande enregistrée mais lecture impossible.')
     for (const pending of pendingNotifications) {
       publishNotification(pending.userId, pending.notification)
+    }
+    for (const order of full.orders) {
+      void sendNewOrderEmail({
+        to: order.store.owner.email,
+        firstName: order.store.owner.firstName,
+        storeName: order.store.name,
+        orderNumber: order.orderNumber,
+        totalCents: order.totalCents,
+        clientName: order.snapshotClientName,
+        items: order.items.map((item) => ({ title: item.snapshotTitle, quantity: item.quantity, lineTotalCents: item.lineTotalCents })),
+      }).catch((error) => request.log.error({ err: error, orderId: order.id }, 'Unable to send seller new-order email'))
     }
     return { group: toOrderGroupDto(full) }
   })

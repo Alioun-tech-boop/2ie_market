@@ -18,6 +18,7 @@ import { clearAuthCookies, setAuthCookies } from '../lib/cookies'
 import { toSelfUser, type SelfUser } from '../lib/dto'
 import { HttpError } from '../lib/errors'
 import { sendTransactionalEmail } from '../lib/email'
+import { sendWelcomeEmail } from '../lib/transactionalEmails'
 import { storeOptimizedImage } from '../lib/images'
 import { hashPassword, verifyPassword } from '../lib/password'
 import { prisma } from '../lib/prisma'
@@ -240,6 +241,11 @@ export async function authRoutes(app: FastifyInstance) {
       await tx.emailVerificationCode.updateMany({ where: { userId: user.id, consumedAt: null }, data: { consumedAt: new Date() } })
     })
     await issueSession(reply, user.id)
+    void prisma.user.findUnique({ where: { id: user.id }, select: { email: true, firstName: true, role: true } })
+      .then((verifiedUser) => verifiedUser
+        ? sendWelcomeEmail({ to: verifiedUser.email, firstName: verifiedUser.firstName, role: verifiedUser.role })
+        : undefined)
+      .catch((error) => request.log.error({ err: error, userId: user.id }, 'Unable to send welcome email'))
     return reply.send({ user: await currentUserDto(user.id) })
   })
 

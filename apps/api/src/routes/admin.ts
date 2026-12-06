@@ -14,6 +14,7 @@ import { listingReference } from '../lib/marketDto'
 import { readMultipart } from '../lib/multipart'
 import { getPlatformSettings, toPlatformDto } from '../lib/platform'
 import { prisma } from '../lib/prisma'
+import { sendAccountSuspensionEmail, sendListingSuspensionEmail } from '../lib/transactionalEmails'
 
 function addOneMonth(from: Date): Date {
   const next = new Date(from)
@@ -647,6 +648,10 @@ export async function adminRoutes(app: FastifyInstance) {
       return user
     })
 
+    if (status === 'SUSPENDED') {
+      void sendAccountSuspensionEmail({ to: target.email, firstName: target.firstName })
+        .catch((error) => request.log.error({ err: error, userId: id }, 'Unable to send account suspension email'))
+    }
     return { user: { id: updated.id, status: updated.status } }
   })
 
@@ -751,7 +756,10 @@ export async function adminRoutes(app: FastifyInstance) {
   app.patch('/listings/:id/moderation', adminWriteGuard, async (request) => {
     const { id } = idParamSchema.parse(request.params)
     const { action } = moderationSchema.parse(request.body)
-    const listing = await prisma.listing.findUnique({ where: { id }, select: { id: true, status: true } })
+    const listing = await prisma.listing.findUnique({
+      where: { id },
+      include: { store: { include: { owner: { select: { email: true, firstName: true } } } } },
+    })
     if (!listing) throw new HttpError(404, 'LISTING_NOT_FOUND', 'Annonce introuvable.')
 
     const data =
@@ -774,6 +782,14 @@ export async function adminRoutes(app: FastifyInstance) {
       }),
     ])
 
+    if (action === 'HIDE' || action === 'DELETE' || action === 'RESTORE') {
+      void sendListingSuspensionEmail({
+        to: listing.store.owner.email,
+        firstName: listing.store.owner.firstName,
+        listingTitle: listing.title,
+        restored: action === 'RESTORE',
+      }).catch((error) => request.log.error({ err: error, listingId: id }, 'Unable to send listing moderation email'))
+    }
     return { ok: true, status: data.status }
   })
 
