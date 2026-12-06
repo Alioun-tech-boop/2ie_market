@@ -6,7 +6,7 @@ import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
 import { useToast } from '../components/ui/Toast'
 import { useAuth } from '../context/AuthContext'
-import { ApiError } from '../lib/auth'
+import { ApiError, userErrorMessage } from '../lib/auth'
 
 export default function LoginPage() {
   const { login } = useAuth()
@@ -43,7 +43,7 @@ export default function LoginPage() {
     } catch (cause) {
       if (cause instanceof ApiError) {
         setFieldErrors(cause.issues?.fieldErrors ?? {})
-        setError(cause.message)
+        setError(userErrorMessage(cause, 'La connexion n’a pas pu aboutir. Vérifiez votre adresse e-mail et votre mot de passe puis réessayez.'))
       } else {
         setError('Connexion impossible pour le moment.')
       }
