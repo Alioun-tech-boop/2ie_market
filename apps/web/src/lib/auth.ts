@@ -215,7 +215,10 @@ function publicErrorMessage(code: string, status: number): string {
   if (status === 401) return 'Votre session a expiré. Connectez-vous à nouveau.'
   if (status === 403) return 'Vous n’êtes pas autorisé à effectuer cette action.'
   if (status === 404) return 'Le contenu demandé est introuvable.'
-  if (status === 409) return 'Cette opération est momentanément impossible.'
+  if (status === 409) return 'Cette opération ne peut pas être terminée, car les données ont changé. Actualisez la page puis réessayez.'
+  if (status === 413) return 'Le fichier envoyé est trop volumineux. Choisissez un fichier plus léger puis réessayez.'
+  if (status === 422) return 'Certaines informations ne respectent pas les règles demandées. Vérifiez les champs puis réessayez.'
+  if (status === 429) return 'Vous avez effectué trop de tentatives en peu de temps. Patientez quelques instants avant de réessayer.'
   if (status >= 500) return 'Le service rencontre un problème. Réessayez dans quelques instants.'
   return 'Une erreur est survenue. Vérifiez les informations puis réessayez.'
 }
