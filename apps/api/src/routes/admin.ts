@@ -1249,6 +1249,37 @@ export async function adminRoutes(app: FastifyInstance) {
     }
   })
 
+  app.get('/payments/events/wallets', adminGuard, async () => {
+    const groups = await prisma.paymentLedgerEntry.groupBy({
+      by: ['eventId'],
+      where: { eventId: { not: null }, status: 'SUCCEEDED' },
+      _count: { _all: true },
+      _sum: { amount: true, chargedAmount: true, netAmount: true },
+      orderBy: { eventId: 'asc' },
+    })
+    const eventIds = groups.flatMap((group) => group.eventId ? [group.eventId] : [])
+    const events = await prisma.event.findMany({
+      where: { id: { in: eventIds } },
+      select: { id: true, title: true, status: true },
+    })
+    const eventById = new Map(events.map((event) => [event.id, event]))
+    return {
+      wallets: groups.flatMap((group) => {
+        if (!group.eventId) return []
+        const event = eventById.get(group.eventId)
+        if (!event) return []
+        return [{
+          destinationKey: `EVENT:${group.eventId}`,
+          event,
+          transactions: group._count._all,
+          amountXof: group._sum.amount ?? 0,
+          chargedXof: group._sum.chargedAmount,
+          netXof: group._sum.netAmount,
+        }]
+      }),
+    }
+  })
+
   app.get('/payments/events/:id/wallet', adminGuard, async (request) => {
     const { id } = idParamSchema.parse(request.params)
     const event = await prisma.event.findUnique({ where: { id }, select: { id: true, title: true } })
