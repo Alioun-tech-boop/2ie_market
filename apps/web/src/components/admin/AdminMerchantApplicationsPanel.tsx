@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { CheckCircle2, RefreshCw, XCircle } from 'lucide-react'
 import { useToast } from '../ui/Toast'
-import { ApiError, userErrorMessage } from '../../lib/auth'
+import { userErrorMessage } from '../../lib/auth'
 import { adminApi, type MerchantApplication } from '../../lib/admin'
 
 export function AdminMerchantApplicationsPanel() {
