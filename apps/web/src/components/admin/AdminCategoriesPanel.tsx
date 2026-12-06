@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { LayoutGrid, Pencil, Plus, Power, Trash2 } from 'lucide-react'
 import { useToast } from '../ui/Toast'
-import { ApiError, userErrorMessage } from '../../lib/auth'
+import { userErrorMessage } from '../../lib/auth'
 import { marketApi, type AdminCategory, type CategoryPayload } from '../../lib/market'
 import { Badge } from '../ui/Badge'
 import { Button } from '../ui/Button'
