@@ -16,7 +16,7 @@ import { AdminRepresentativesPanel } from '../components/admin/AdminRepresentati
 import { AdminCouriersPanel } from '../components/admin/AdminCouriersPanel'
 import { Button } from '../components/ui/Button'
 import { useToast } from '../components/ui/Toast'
-import { ApiError } from '../lib/auth'
+import { userErrorMessage } from '../lib/auth'
 import { adminApi, type AdminOverview } from '../lib/admin'
 
 const SECTIONS = ['overview', 'merchant-applications', 'subscription-renewals', 'users', 'listings', 'orders', 'payments', 'couriers', 'reports', 'categories', 'representatives', 'settings', 'audit'] as const
@@ -93,7 +93,7 @@ export default function AdminPage() {
       showToast({
         tone: 'accent',
         title: 'Indicateurs indisponibles',
-        description: cause instanceof ApiError ? cause.message : 'Réessayez dans un instant.',
+        description: userErrorMessage(cause, 'Le tableau de bord administrateur n’a pas pu être chargé. Actualisez la page puis réessayez.'),
       })
     } finally {
       setLoading(false)
