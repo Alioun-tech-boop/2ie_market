@@ -189,7 +189,7 @@ export default function ListingPage() {
               <div className="min-w-0">
                 <h1 className="listing-title">{listing.title}</h1>
               </div>
-              <div className="listing-price-block"><Price cents={listing.priceCents} size="lg" /></div>
+              <div className="listing-price-block text-right">{listing.originalPriceCents != null && listing.originalPriceCents > listing.priceCents && <><span className="block text-sm font-bold text-rose-600 line-through">{formatPrice(listing.originalPriceCents)}</span><span className="mb-1 inline-block rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-black uppercase text-emerald-700">PROMO</span></>}<Price cents={listing.priceCents} size="lg" /></div>
             </div>
 
             {listing.deliveryEnabled && listing.deliveryFeeCents !== null && <div className="listing-delivery-note">Livraison disponible · {formatPrice(listing.deliveryFeeCents)} / commande</div>}
