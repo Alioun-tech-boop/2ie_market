@@ -24,7 +24,7 @@ interface AuthContextValue {
   activeSpace: ActiveSpace
   switchSpace: (space: ActiveSpace) => void
   login: (payload: LoginPayload) => Promise<SelfUser>
-  register: (payload: RegisterPayload) => Promise<{ email: string }>
+  register: (payload: RegisterPayload) => Promise<{ email: string; verificationEmailPending?: boolean }>
   verifyEmail: (payload: { email: string; code: string }) => Promise<SelfUser>
   logout: () => Promise<void>
   refresh: () => Promise<void>
@@ -93,7 +93,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const register = useCallback(
     async (payload: RegisterPayload) => {
       const result = await authApi.register(payload)
-      return { email: result.email }
+      return { email: result.email, verificationEmailPending: result.verificationEmailPending }
     },
     [apply],
   )
