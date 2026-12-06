@@ -448,7 +448,36 @@ await check('Note de panier par boutique', async () => {
   assert.equal(response.data.cart.groups.find((group) => group.store.id === merchant1User.store.id)?.note, 'Merci de préparer le produit avant 18h.')
 })
 
-await check('Commande et répartition multi-commerçants', async () => {
+await check('Livraison par livreur : boutique incompatible refusée', async () => {
+  const disabled = await merchant2.patch('/v1/me/store', {
+    name: merchant2User.store.name,
+    description: 'Boutique temporairement configurée sans remise en main propre pour le test.',
+    deliveryModes: ['MEETUP_POINT'],
+  })
+  expectStatus(disabled, 200, 'désactivation de la remise en main propre')
+  const rejected = await client.post('/v1/orders', {
+    clientName: 'ClientModifié Audit',
+    clientPhone: '+22670000001',
+    site: 'OUAGA',
+    buildingNumber: 'D4',
+    roomNumber: '404',
+    floor: 3,
+    deliveryMode: 'COURIER_DELIVERY',
+    deliveryCity: 'Ouagadougou',
+    deliveryLocationType: 'ADDRESS',
+    deliveryLocationDetail: 'Secteur 15, porte 42',
+  })
+  expectStatus(rejected, 400, 'boutique sans HAND_DELIVERY')
+  assert.equal(rejected.data.error, 'DELIVERY_MODE_UNAVAILABLE')
+  const restored = await merchant2.patch('/v1/me/store', {
+    name: merchant2User.store.name,
+    description: 'Seconde boutique de test pour vérifier la répartition multi-commerçants.',
+    deliveryModes: ['HAND_DELIVERY', 'MEETUP_POINT'],
+  })
+  expectStatus(restored, 200, 'restauration des modes de remise')
+})
+
+await check('Livraison par livreur : ville obligatoire', async () => {
   const response = await client.post('/v1/orders', {
     clientName: 'ClientModifié Audit',
     clientPhone: '+22670000001',
@@ -456,13 +485,33 @@ await check('Commande et répartition multi-commerçants', async () => {
     buildingNumber: 'D4',
     roomNumber: '404',
     floor: 3,
-    deliveryMode: 'HAND_DELIVERY',
+    deliveryMode: 'COURIER_DELIVERY',
   })
-  expectStatus(response, 200, 'commande')
+  expectStatus(response, 400, 'ville obligatoire pour le livreur')
+})
+
+await check('Commande multi-boutiques avec livreur', async () => {
+  const response = await client.post('/v1/orders', {
+    clientName: 'ClientModifié Audit',
+    clientPhone: '+22670000001',
+    site: 'OUAGA',
+    buildingNumber: 'D4',
+    roomNumber: '404',
+    floor: 3,
+    deliveryMode: 'COURIER_DELIVERY',
+    deliveryCity: 'Ouagadougou',
+    deliveryLocationType: 'ADDRESS',
+    deliveryLocationDetail: 'Secteur 15, porte 42',
+  })
+  expectStatus(response, 200, 'commande multi-boutiques avec livreur')
   orderGroup = response.data.group
   assert.equal(orderGroup.orders.length, 2, 'deux sous-commandes attendues')
-  assert.equal(orderGroup.totalCents, 500000)
+  assert.equal(orderGroup.status, 'PENDING', 'la livraison par livreur doit attendre la confirmation')
+  assert.equal(orderGroup.totalCents, 500000, 'le tarif du livreur ne doit pas entrer dans le total Studify')
+  assert.equal(orderGroup.deliveryFeeCents, 0, 'aucun frais de livreur ne doit être encaissé dans Studify')
   assert.equal(orderGroup.orders.reduce((sum, order) => sum + order.totalCents, 0), 500000)
+  assert.ok(orderGroup.orders.every((order) => order.status === 'PENDING'))
+  assert.ok(orderGroup.orders.every((order) => order.deliveryFeeCents === 0))
   assert.ok(orderGroup.orders.every((order) => !('whatsapp' in order.merchant) && !('whatsapp' in order.client)), 'aucun champ WhatsApp dans les commandes')
   merchant1Order = orderGroup.orders.find((order) => order.merchant.id === merchant1User.store.id)
   merchant2Order = orderGroup.orders.find((order) => order.merchant.id === merchant2User.store.id)
@@ -498,6 +547,40 @@ await check('Tableau de bord marchand et commande visible', async () => {
   expectStatus(response, 200, 'dashboard marchand')
   assert.ok(response.data.orders.some((order) => order.id === merchant1Order.id))
   assert.equal(response.data.stats.pendingOrders, 1)
+})
+
+await check('Commande mono-boutique avec livreur', async () => {
+  const listing = await createListing(merchant1, {
+    title: `Produit livraison simple ${RUN}`,
+    description: 'Produit dédié au test du checkout livreur mono-boutique.',
+    categoryId,
+    type: 'PHYSICAL',
+    priceCents: 125000,
+    quantity: 2,
+    condition: 'NEW',
+  })
+  const add = await client.post('/v1/cart/items', { listingId: listing.id, quantity: 1 })
+  expectStatus(add, 200, 'ajout panier mono-boutique')
+  const response = await client.post('/v1/orders', {
+    clientName: 'ClientModifié Audit',
+    clientPhone: '+22670000001',
+    site: 'OUAGA',
+    buildingNumber: 'D4',
+    roomNumber: '404',
+    floor: 3,
+    deliveryMode: 'COURIER_DELIVERY',
+    deliveryCity: 'Ouagadougou',
+    deliveryLocationType: 'ADDRESS',
+    deliveryLocationDetail: 'Secteur 15, porte 42',
+  })
+  expectStatus(response, 200, 'commande mono-boutique avec livreur')
+  const group = response.data.group
+  assert.equal(group.orders.length, 1)
+  assert.equal(group.status, 'PENDING')
+  assert.equal(group.totalCents, 125000)
+  assert.equal(group.deliveryFeeCents, 0)
+  assert.equal(group.orders[0].deliveryFeeCents, 0)
+  assert.equal(group.orders[0].status, 'PENDING')
 })
 
 await check('Consultation de la commande par le client', async () => {
