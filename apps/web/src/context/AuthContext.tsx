@@ -24,7 +24,8 @@ interface AuthContextValue {
   activeSpace: ActiveSpace
   switchSpace: (space: ActiveSpace) => void
   login: (payload: LoginPayload) => Promise<SelfUser>
-  register: (payload: RegisterPayload) => Promise<SelfUser>
+  register: (payload: RegisterPayload) => Promise<{ email: string }>
+  verifyEmail: (payload: { email: string; code: string }) => Promise<SelfUser>
   logout: () => Promise<void>
   refresh: () => Promise<void>
   updateProfile: (payload: Parameters<typeof authApi.updateProfile>[0]) => Promise<SelfUser>
@@ -91,7 +92,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const register = useCallback(
     async (payload: RegisterPayload) => {
-      const { user: next } = await authApi.register(payload)
+      const result = await authApi.register(payload)
+      return { email: result.email }
+    },
+    [apply],
+  )
+
+  const verifyEmail = useCallback(
+    async (payload: { email: string; code: string }) => {
+      const { user: next } = await authApi.verifyEmail(payload)
       apply(next)
       return next
     },
@@ -157,6 +166,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       switchSpace,
       login,
       register,
+      verifyEmail,
       logout,
       refresh,
       updateProfile,
@@ -165,7 +175,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       uploadPhoto,
       hasRole,
     }),
-    [user, status, activeSpace, switchSpace, login, register, logout, refresh, updateProfile, updateLocation, updateStore, uploadPhoto, hasRole],
+    [user, status, activeSpace, switchSpace, login, register, verifyEmail, logout, refresh, updateProfile, updateLocation, updateStore, uploadPhoto, hasRole],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
