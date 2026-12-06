@@ -1,4 +1,4 @@
-import { Link, useLocation } from '@tanstack/react-router'
+import { Link, useLocation, useNavigate } from '@tanstack/react-router'
 import { Boxes, Grid2X2, Heart, Home, LayoutDashboard, Package, Plus, ShoppingCart, Store, UserRound } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useCart } from '../../context/CartContext'
@@ -34,6 +34,7 @@ function currentClientTab(pathname: string) {
 
 export function MobileBottomNav() {
   const pathname = useLocation({ select: (location) => location.pathname })
+  const navigate = useNavigate()
   const { user, activeSpace } = useAuth()
   const { itemCount } = useCart()
   const isMerchantSpace = user?.role === 'MERCHANT' && activeSpace === 'MERCHANT'
@@ -53,10 +54,14 @@ export function MobileBottomNav() {
           const Icon = item.icon
           const selected = active === item.id
           return (
-            <Link
+            <button
               key={item.id}
-              to={item.id === 'add' ? '/publier' : item.id === 'profile' ? '/profil' : '/tableau-de-bord'}
-              search={item.id === 'add' ? { kind: 'product' } : item.id === 'profile' ? undefined : { section: item.section }}
+              type="button"
+              onClick={() => {
+                if (item.id === 'add') void navigate({ to: '/publier', search: { kind: 'product' } })
+                else if (item.id === 'profile') void navigate({ to: '/profil' })
+                else void navigate({ to: '/tableau-de-bord', search: { section: item.section } })
+              }}
               aria-current={selected ? 'page' : undefined}
               className={cn(
                 'relative flex min-w-0 touch-manipulation flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-1.5 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black',
@@ -67,7 +72,7 @@ export function MobileBottomNav() {
                 <Icon className="h-[18px] w-[18px]" strokeWidth={selected ? 2.4 : 1.9} aria-hidden="true" />
               </span>
               <span className="max-w-full truncate text-[9px] font-bold leading-tight">{item.label}</span>
-            </Link>
+            </button>
           )
         }) : clientItems.map((item) => {
           const Icon = item.icon
