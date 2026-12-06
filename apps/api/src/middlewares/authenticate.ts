@@ -20,6 +20,7 @@ export async function authenticate(request: FastifyRequest) {
     include: { location: true, establishment: true, store: { include: { location: true, establishment: true } } },
   })
   if (!user) throw new HttpError(401, 'UNAUTHENTICATED', 'Compte introuvable.')
+  if (!user.emailVerifiedAt) throw new HttpError(403, 'EMAIL_NOT_VERIFIED', 'Confirmez votre adresse e-mail avant d’accéder à Studify.')
   if (user.status !== 'ACTIVE') {
     throw new HttpError(403, 'ACCOUNT_SUSPENDED', 'Ce compte est suspendu.')
   }
