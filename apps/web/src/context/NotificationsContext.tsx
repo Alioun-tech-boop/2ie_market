@@ -177,7 +177,6 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
           icon: '/studify-icon.svg',
           badge: '/studify-icon.svg',
           tag,
-          renotify: false,
           data: { href: incoming.href },
         })
       }).catch(() => {
