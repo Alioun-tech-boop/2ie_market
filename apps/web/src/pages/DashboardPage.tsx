@@ -285,7 +285,7 @@ export default function DashboardPage() {
   const publicStoreUrl = store && typeof window !== 'undefined'
     ? `${window.location.origin}/boutique/${encodeURIComponent(store.slug)}`
     : ''
-  const shareText = store ? `Découvrez la boutique ${store.name} sur 2iE Market` : ''
+  const shareText = store ? `Découvrez la boutique ${store.name} sur Studify` : ''
   const encodedStoreUrl = encodeURIComponent(publicStoreUrl)
   const encodedShareText = encodeURIComponent(shareText)
 
