@@ -84,9 +84,20 @@ export async function saspayWebhookRoutes(app: FastifyInstance) {
   app.post('/webhooks/saspay', {
     bodyLimit: 256 * 1024,
     preParsing: async (request, _reply, payload) => {
+      const maxBytes = 256 * 1024
       const chunks: Buffer[] = []
-      for await (const chunk of payload) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk))
-      const rawBody = Buffer.concat(chunks)
+      let receivedBytes = 0
+      for await (const chunk of payload) {
+        const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)
+        receivedBytes += buffer.length
+        // Le bodyLimit du framework n'est pas une protection suffisante quand
+        // le flux est remplacé par un hook preParsing personnalisé.
+        if (receivedBytes > maxBytes) {
+          throw new Error('SASPAY_WEBHOOK_BODY_TOO_LARGE')
+        }
+        chunks.push(buffer)
+      }
+      const rawBody = Buffer.concat(chunks, receivedBytes)
       ;(request as typeof request & { rawBody?: Buffer }).rawBody = rawBody
       return Readable.from([rawBody])
     },
