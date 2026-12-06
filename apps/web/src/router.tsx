@@ -16,6 +16,7 @@ import OrdersPage from './pages/OrdersPage'
 import { EditListingPage, NewListingPage } from './pages/PublishPage'
 import ProfilePage from './pages/ProfilePage'
 import RegisterPage from './pages/RegisterPage'
+import VerifyEmailPage from './pages/VerifyEmailPage'
 import SearchPage from './pages/SearchPage'
 import StorePage from './pages/StorePage'
 import StoresPage from './pages/StoresPage'
@@ -48,6 +49,7 @@ const ticketScannerRoute = createRoute({ getParentRoute: () => rootRoute, path: 
 const sharedTicketScannerRoute = createRoute({ getParentRoute: () => rootRoute, path: '/evenements/scanner/$accessToken', component: () => { const { accessToken } = useParams({ from: '/evenements/scanner/$accessToken' }); return <TicketScannerPage accessToken={accessToken} /> } })
 const loginRoute = createRoute({ getParentRoute: () => rootRoute, path: '/connexion', component: () => <GuestOnly><LoginPage /></GuestOnly> })
 const registerRoute = createRoute({ getParentRoute: () => rootRoute, path: '/inscription', component: () => <GuestOnly><RegisterPage /></GuestOnly> })
+const verifyEmailRoute = createRoute({ getParentRoute: () => rootRoute, path: '/verification-email/$email', component: VerifyEmailPage })
 const forgotPasswordRoute = createRoute({ getParentRoute: () => rootRoute, path: '/mot-de-passe-oublie', component: () => <GuestOnly><ForgotPasswordPage /></GuestOnly> })
 const legalRoute = createRoute({ getParentRoute: () => rootRoute, path: '/legal/$document', component: LegalPage })
 const profileRoute = createRoute({
@@ -219,6 +221,7 @@ export const routeTree = rootRoute.addChildren([
   sharedTicketScannerRoute,
   loginRoute,
   registerRoute,
+  verifyEmailRoute,
   forgotPasswordRoute,
   legalRoute,
   profileRoute,
