@@ -28,7 +28,7 @@ export const config = {
   nodeEnv: process.env.NODE_ENV ?? (secureCookies ? 'production' : 'development'),
   secureCookies,
   uploadsDir: join(here, '..', 'uploads'),
-  supabaseUrl: process.env.SUPABASE_URL?.replace(/\\/+$/, '') ?? '',
+  supabaseUrl: process.env.SUPABASE_URL?.replace(/\/+$/, '') ?? '',
   supabaseServiceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY ?? '',
   supabaseStorageBucket: process.env.SUPABASE_STORAGE_BUCKET ?? '2ie-market-media',
   supabasePrivateBucket: process.env.SUPABASE_PRIVATE_BUCKET ?? '2ie-market-private',
@@ -41,7 +41,7 @@ export const config = {
   internalCronSecret: process.env.INTERNAL_CRON_SECRET ?? '',
   saspayApiKey: process.env.SASPAY_API_KEY ?? '',
   saspayWebhookSecret: process.env.SASPAY_WEBHOOK_SECRET ?? '',
-  saspayBaseUrl: (process.env.SASPAY_BASE_URL ?? 'https://sandbox-api.saspay.me').replace(/\\/+$/, ''),
+  saspayBaseUrl: (process.env.SASPAY_BASE_URL ?? 'https://sandbox-api.saspay.me').replace(/\/+$/, ''),
   // Brevo is preferred when configured; Resend remains available during migration.
   brevoApiKey: process.env.BREVO_API_KEY ?? '',
   resendApiKey: process.env.RESEND_API_KEY ?? '',
