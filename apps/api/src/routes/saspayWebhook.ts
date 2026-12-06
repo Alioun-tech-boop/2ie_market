@@ -5,6 +5,7 @@ import { Prisma } from '@prisma/client'
 import { z } from 'zod'
 import { config } from '../config'
 import { prisma } from '../lib/prisma'
+import { sendSubscriptionRenewalEmail, sendTicketPaymentEmail } from '../lib/transactionalEmails'
 
 const webhookSchema = z.object({
   event: z.string().min(1).max(80),
@@ -322,6 +323,45 @@ export async function saspayWebhookRoutes(app: FastifyInstance) {
       }
       request.log.error({ err: error, providerTransactionId: data.id }, 'SasPay webhook processing failed')
       return reply.code(500).send({ ok: false })
+    }
+    if (succeeded && purpose === 'MERCHANT_SUBSCRIPTION') {
+      const payment = await prisma.merchantSubscriptionPayment.findUnique({
+        where: { id: recordId },
+        include: { store: { include: { owner: { select: { email: true, firstName: true } } } } },
+      })
+      if (payment?.status === 'APPROVED' && payment.store.subscriptionExpiresAt) {
+        void sendSubscriptionRenewalEmail({
+          to: payment.store.owner.email,
+          firstName: payment.store.owner.firstName,
+          storeName: payment.store.name,
+          amount: payment.amount,
+          durationMonths: payment.durationMonths,
+          expiresAt: payment.store.subscriptionExpiresAt,
+        }).catch((error) => request.log.error({ err: error, paymentId: recordId }, 'Unable to send subscription renewal email'))
+      }
+    }
+    if (succeeded && purpose === 'EVENT_TICKET_SALE') {
+      const booking = await prisma.eventBooking.findUnique({
+        where: { id: recordId },
+        include: {
+          event: { select: { title: true, startsAt: true, location: true } },
+          ticketType: { select: { name: true } },
+          user: { select: { email: true, firstName: true } },
+        },
+      })
+      if (booking?.paymentStatus === 'PAID') {
+        void sendTicketPaymentEmail({
+          to: booking.user.email,
+          firstName: booking.user.firstName,
+          eventTitle: booking.event.title,
+          eventStartsAt: booking.event.startsAt,
+          location: booking.event.location,
+          ticketType: booking.ticketType.name,
+          quantity: booking.quantity,
+          totalCents: booking.totalCents,
+          bookingReference: booking.reference,
+        }).catch((error) => request.log.error({ err: error, bookingId: recordId }, 'Unable to send ticket payment email'))
+      }
     }
     return reply.code(200).send({ ok: true })
   })
