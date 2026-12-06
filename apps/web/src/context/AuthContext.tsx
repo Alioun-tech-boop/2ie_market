@@ -14,6 +14,7 @@ import {
   type Role,
   type SelfUser,
 } from '../lib/auth'
+import { notificationsApi } from '../lib/notifications'
 
 type AuthStatus = 'loading' | 'authenticated' | 'guest'
 export type ActiveSpace = 'CLIENT' | 'MERCHANT'
@@ -99,6 +100,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 
   const logout = useCallback(async () => {
+    // Retire l'association serveur de cet appareil avant de fermer la session,
+    // sans supprimer l'abonnement local ni la permission mémorisée par le navigateur.
+    try {
+      const registration = await navigator.serviceWorker?.getRegistration('/')
+      const subscription = await registration?.pushManager.getSubscription()
+      if (subscription) await notificationsApi.unsubscribePush(subscription.endpoint)
+    } catch {
+      // Une indisponibilité réseau ne doit pas empêcher la déconnexion.
+    }
     try {
       await authApi.logout()
     } catch {
