@@ -44,6 +44,8 @@ export const eventsApi = {
     title: string; description: string; location: string; startsAt: string; endsAt?: string | null
     visibility: 'PUBLIC' | 'ESTABLISHMENT'; status: 'DRAFT' | 'PUBLISHED'
     coverUrl: string
+    payoutProvider: 'ORANGE_MONEY' | 'MOOV_MONEY'
+    payoutPhone: string
     ticketTypes: { name: string; description?: string | null; priceCents: number; quota: number }[]
     standOffers?: { name: string; description?: string | null; priceCents: number; quota: number }[]
   }) => api<{ event: StudifyEvent; checkoutUrl: string; creationFee: number }>('/events', { method: 'POST', body: JSON.stringify(payload) }),

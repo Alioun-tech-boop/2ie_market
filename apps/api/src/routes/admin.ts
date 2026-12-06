@@ -1270,7 +1270,7 @@ export async function adminRoutes(app: FastifyInstance) {
       prisma.event.findMany({
         take: 200,
         orderBy: { createdAt: 'desc' },
-        select: { id: true, title: true, status: true },
+        select: { id: true, title: true, status: true, payoutAccount: { select: { provider: true, phone: true } } },
       }),
       prisma.paymentLedgerEntry.groupBy({
         by: ['eventId'],
@@ -1297,7 +1297,7 @@ export async function adminRoutes(app: FastifyInstance) {
 
   app.get('/payments/events/:id/wallet', adminGuard, async (request) => {
     const { id } = idParamSchema.parse(request.params)
-    const event = await prisma.event.findUnique({ where: { id }, select: { id: true, title: true } })
+    const event = await prisma.event.findUnique({ where: { id }, select: { id: true, title: true, payoutAccount: { select: { provider: true, phone: true } } } })
     if (!event) throw new HttpError(404, 'EVENT_NOT_FOUND', 'Événement introuvable.')
 
     const where = { eventId: id }

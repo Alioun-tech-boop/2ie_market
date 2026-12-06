@@ -213,7 +213,7 @@ export interface AdminPaymentWalletSummary {
 
 export interface AdminEventWallet {
   destinationKey: string
-  event: { id: string; title: string; status: string }
+  event: { id: string; title: string; status: string; payoutAccount: { provider: string; phone: string } | null }
   transactions: number
   amountXof: number
   chargedXof: number | null
@@ -222,7 +222,7 @@ export interface AdminEventWallet {
 
 export interface AdminEventWalletDetail {
   destinationKey: string
-  event: { id: string; title: string }
+  event: { id: string; title: string; payoutAccount: { provider: string; phone: string } | null }
   successfulTransactions: number
   amountXof: number
   chargedXof: number
