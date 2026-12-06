@@ -2,6 +2,8 @@ import {
   CheckCircle2,
   Info,
   Sparkles,
+  BellRing,
+  ArrowUpRight,
   X,
   type LucideIcon,
 } from 'lucide-react'
@@ -15,13 +17,15 @@ import {
   type ReactNode,
 } from 'react'
 
-type ToastTone = 'success' | 'info' | 'accent'
+type ToastTone = 'success' | 'info' | 'accent' | 'urgent'
 
 interface ToastMessage {
   id: number
   title: string
   description?: string
   tone: ToastTone
+  href?: string
+  urgent?: boolean
 }
 
 type ToastInput = Omit<ToastMessage, 'id'> & { duration?: number }
@@ -44,6 +48,7 @@ const tones: Record<ToastTone, { icon: LucideIcon; wrap: string; iconWrap: strin
     wrap: 'text-accent-700',
     iconWrap: 'bg-accent-50 text-accent-600',
   },
+  urgent: { icon: BellRing, wrap: 'text-white', iconWrap: 'bg-white/15 text-white' },
 }
 
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -72,8 +77,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={{ showToast }}>
       {children}
       <div
-        className="pointer-events-none fixed inset-x-4 bottom-24 z-[60] flex flex-col gap-2 sm:inset-x-auto sm:bottom-auto sm:right-6 sm:top-6 sm:w-[380px]"
-        aria-live="polite"
+        className="pointer-events-none fixed inset-x-3 top-3 z-[90] flex flex-col gap-3 sm:inset-x-auto sm:right-6 sm:top-6 sm:w-[420px]"
+        aria-live="assertive"
         aria-atomic="false"
       >
         {toasts.map((toast) => {
@@ -82,21 +87,23 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           return (
             <div
               key={toast.id}
-              className="pointer-events-auto flex animate-toast-in items-start gap-3 rounded-2xl border border-line bg-white p-4 shadow-lift"
+              role={toast.urgent ? "alert" : "status"}
+              className={toast.urgent ? "pointer-events-auto flex animate-toast-in items-start gap-3 rounded-2xl border-2 border-amber-300 bg-gradient-to-r from-slate-950 to-slate-800 p-4 text-white shadow-2xl ring-4 ring-amber-400/25 sm:p-5" : "pointer-events-auto flex animate-toast-in items-start gap-3 rounded-2xl border border-line bg-white p-4 shadow-lift"}
             >
-              <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${tone.iconWrap}`}>
+              <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${tone.iconWrap} ${toast.urgent ? "animate-pulse" : ""}`}>
                 <Icon className="h-4 w-4" aria-hidden="true" />
               </span>
               <div className="min-w-0 flex-1">
-                <p className={`text-sm font-bold ${tone.wrap}`}>{toast.title}</p>
+                <p className={`text-base font-extrabold tracking-wide ${tone.wrap}`}>{toast.title}</p>
                 {toast.description && (
-                  <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">{toast.description}</p>
+                  <p className={`mt-1 text-base leading-relaxed ${toast.urgent ? "text-white/90" : "text-ink-muted"}`}>{toast.description}</p>
                 )}
               </div>
+              {toast.href && <a href={toast.href} onClick={() => dismiss(toast.id)} className={`inline-flex shrink-0 items-center gap-1 self-end rounded-xl px-3 py-2 text-sm font-extrabold ${toast.urgent ? "bg-white text-slate-950 hover:bg-amber-100" : "bg-brand-50 text-brand-800"}`}>Ouvrir <ArrowUpRight className="h-3.5 w-3.5" /></a>}
               <button
                 type="button"
                 onClick={() => dismiss(toast.id)}
-                className="rounded-lg p-1 text-ink-soft transition-colors hover:bg-brand-50 hover:text-brand-700"
+                className={`rounded-lg p-1 transition-colors ${toast.urgent ? "text-white/70 hover:bg-white/10 hover:text-white" : "text-ink-soft hover:bg-brand-50 hover:text-brand-700"}`}
                 aria-label="Fermer la notification"
               >
                 <X className="h-4 w-4" />
