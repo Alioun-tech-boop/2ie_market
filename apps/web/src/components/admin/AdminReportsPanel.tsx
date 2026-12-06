@@ -6,7 +6,7 @@ import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
 import { Skeleton } from '../ui/Skeleton'
 import { useToast } from '../ui/Toast'
-import { ApiError } from '../../lib/auth'
+import { userErrorMessage } from '../../lib/auth'
 import { adminApi, type AdminPagination, type AdminReport, type ReportReason, type ReportStatus } from '../../lib/admin'
 
 const fieldClasses =
@@ -33,7 +33,7 @@ const STATUS_TONES: Record<ReportStatus, 'accent' | 'success' | 'muted'> = {
 }
 
 function errorMessage(cause: unknown) {
-  return cause instanceof ApiError ? cause.message : 'Une erreur est survenue.'
+  return userErrorMessage(cause, 'Les informations demandées n’ont pas pu être chargées. Actualisez la page puis réessayez.')
 }
 
 export function AdminReportsPanel() {
