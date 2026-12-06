@@ -152,7 +152,7 @@ export async function eventRoutes(app: FastifyInstance) {
         customerEmail: buyer.email,
         customerPhone: buyer.phoneE164,
         returnUrl: `${config.frontendUrl}/evenements/${event.id}?payment=event-creation`,
-        metadata: { purpose: 'EVENT_CREATION_FEE', record_id: event.id },
+        metadata: { purpose: 'EVENT_CREATION_FEE', record_id: event.id, event_id: event.id },
       })
       // Le webhook peut arriver avant la fin de cette requête HTTP. Ne jamais
       // écraser un paiement déjà confirmé par un retour tardif de création de session.
@@ -309,7 +309,7 @@ export async function eventRoutes(app: FastifyInstance) {
         customerEmail: buyer.email,
         customerPhone: buyer.phoneE164,
         returnUrl: `${config.frontendUrl}/evenements/${eventId}?payment=ticket-lots`,
-        metadata: { purpose: 'EVENT_TICKET_LOT', record_id: lot.lot.id },
+        metadata: { purpose: 'EVENT_TICKET_LOT', record_id: lot.lot.id, event_id: eventId },
       })
     } catch (error) {
       if (!(error instanceof HttpError && error.code === 'SASPAY_CHECKOUT_UNCERTAIN')) {
@@ -359,7 +359,7 @@ export async function eventRoutes(app: FastifyInstance) {
         amount: booking.totalCents, description: `Studify — ${payload.quantity} stand(s) pour ${offer.event.title}`,
         customerName: `${buyer.firstName} ${buyer.lastName}`, customerEmail: buyer.email, customerPhone: buyer.phoneE164,
         returnUrl: `${config.frontendUrl}/evenements/${params.eventId}?payment=stand`,
-        metadata: { purpose: 'EVENT_STAND_SALE', record_id: booking.id },
+        metadata: { purpose: 'EVENT_STAND_SALE', record_id: booking.id, event_id: params.eventId },
       })
       const saved = await prisma.eventStandBooking.update({ where: { id: booking.id }, data: { saspaySessionId: checkout.sessionId, checkoutUrl: checkout.checkoutUrl } })
       return reply.code(201).send({ booking: { id: saved.id, reference: saved.reference, quantity: saved.quantity, totalCents: saved.totalCents }, checkoutUrl: checkout.checkoutUrl })
@@ -498,7 +498,7 @@ export async function eventRoutes(app: FastifyInstance) {
         customerEmail: buyer.email,
         customerPhone: buyer.phoneE164,
         returnUrl: `${config.frontendUrl}/evenements/${eventId}?payment=tickets`,
-        metadata: { purpose: 'EVENT_TICKET_SALE', record_id: booking.id },
+        metadata: { purpose: 'EVENT_TICKET_SALE', record_id: booking.id, event_id: eventId },
       })
       await prisma.eventBooking.update({
         where: { id: booking.id },
