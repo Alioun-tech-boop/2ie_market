@@ -83,7 +83,12 @@ export async function buildApp() {
     },
   })
   await app.register(multipart, {
-    limits: { fileSize: config.maxPhotoBytes, files: config.maxPhotosPerListing },
+    limits: {
+      fileSize: config.maxPhotoBytes,
+      files: config.maxPhotosPerListing,
+      fields: 30,
+      parts: config.maxPhotosPerListing + 30,
+    },
   })
   // En-têtes défensifs pour toutes les réponses de l'API.
   app.addHook('onSend', async (request, reply, payload) => {
