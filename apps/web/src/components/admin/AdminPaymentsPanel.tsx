@@ -78,6 +78,11 @@ export function AdminPaymentsPanel() {
             </button>
             <h2 className="text-xl font-extrabold text-slate-950">{selected.event.title}</h2>
             <p className="mt-1 text-xs font-semibold text-slate-500">Portefeuille comptable de cet événement</p>
+            <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+              <span className="font-bold text-slate-700">Compte de versement : </span>
+              {selected.event.payoutAccount ? <span className="font-semibold text-slate-900">{selected.event.payoutAccount.provider === 'ORANGE_MONEY' ? 'Orange Money' : selected.event.payoutAccount.provider === 'MOOV_MONEY' ? 'Moov Money' : selected.event.payoutAccount.provider} · {selected.event.payoutAccount.phone}</span> : <span className="text-slate-500">Non renseigné pour cet événement.</span>}
+              <span className="mt-1 block text-slate-500">Délai annoncé : 72 heures après réception des fonds par Studify.</span>
+            </div>
           </div>
           <Button size="sm" variant="outline" loading={detailLoading} onClick={() => void openEventWallet(selected.event.id)} iconLeft={<RefreshCw className="h-4 w-4" />}>Actualiser</Button>
         </div>
