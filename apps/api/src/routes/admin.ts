@@ -1250,32 +1250,31 @@ export async function adminRoutes(app: FastifyInstance) {
   })
 
   app.get('/payments/events/wallets', adminGuard, async () => {
-    const groups = await prisma.paymentLedgerEntry.groupBy({
-      by: ['eventId'],
-      where: { eventId: { not: null }, status: 'SUCCEEDED' },
-      _count: { _all: true },
-      _sum: { amount: true, chargedAmount: true, netAmount: true },
-      orderBy: { eventId: 'asc' },
-    })
-    const eventIds = groups.flatMap((group) => group.eventId ? [group.eventId] : [])
-    const events = await prisma.event.findMany({
-      where: { id: { in: eventIds } },
-      select: { id: true, title: true, status: true },
-    })
-    const eventById = new Map(events.map((event) => [event.id, event]))
+    const [events, groups] = await Promise.all([
+      prisma.event.findMany({
+        take: 200,
+        orderBy: { createdAt: 'desc' },
+        select: { id: true, title: true, status: true },
+      }),
+      prisma.paymentLedgerEntry.groupBy({
+        by: ['eventId'],
+        where: { eventId: { not: null }, status: 'SUCCEEDED' },
+        _count: { _all: true },
+        _sum: { amount: true, chargedAmount: true, netAmount: true },
+      }),
+    ])
+    const totalsByEvent = new Map(groups.flatMap((group) => group.eventId ? [[group.eventId, group] as const] : []))
     return {
-      wallets: groups.flatMap((group) => {
-        if (!group.eventId) return []
-        const event = eventById.get(group.eventId)
-        if (!event) return []
-        return [{
-          destinationKey: `EVENT:${group.eventId}`,
+      wallets: events.map((event) => {
+        const group = totalsByEvent.get(event.id)
+        return {
+          destinationKey: `EVENT:${event.id}`,
           event,
-          transactions: group._count._all,
-          amountXof: group._sum.amount ?? 0,
-          chargedXof: group._sum.chargedAmount,
-          netXof: group._sum.netAmount,
-        }]
+          transactions: group?._count._all ?? 0,
+          amountXof: group?._sum.amount ?? 0,
+          chargedXof: group?._sum.chargedAmount ?? null,
+          netXof: group?._sum.netAmount ?? null,
+        }
       }),
     }
   })
