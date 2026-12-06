@@ -4,7 +4,7 @@ import { ArrowLeft, CheckCircle2, KeyRound, Mail } from 'lucide-react'
 import { AuthShell } from '../components/layout/AuthShell'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
-import { ApiError, authApi } from '../lib/auth'
+import { authApi, userErrorMessage } from '../lib/auth'
 
 export default function ForgotPasswordPage() {
   const navigate = useNavigate()
