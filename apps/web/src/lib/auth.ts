@@ -236,6 +236,29 @@ export function userErrorMessage(error: unknown, fallback = 'Une erreur est surv
   return fallback
 }
 
+function sanitizeFieldIssues(value: unknown): FieldIssues | undefined {
+  if (!value || typeof value !== 'object') return undefined
+  const source = value as { fieldErrors?: Record<string, unknown>; formErrors?: unknown }
+  const explain = (message: string) => {
+    const normalized = message.toLowerCase()
+    if (/required|expected .* received undefined|expected string/.test(normalized)) return 'Ce champ est obligatoire.'
+    if (/email/.test(normalized)) return 'Saisissez une adresse e-mail valide.'
+    if (/too small|at least|minimum/.test(normalized)) return 'Cette valeur est trop courte ou trop petite.'
+    if (/too big|at most|maximum/.test(normalized)) return 'Cette valeur dépasse la limite autorisée.'
+    if (/invalid enum|invalid option|expected .* received/.test(normalized)) return 'Choisissez une option parmi celles proposées.'
+    if (/url/.test(normalized)) return 'Saisissez une adresse web valide.'
+    return 'Vérifiez cette information puis réessayez.'
+  }
+  const fieldErrors: Record<string, string[]> = {}
+  for (const [field, messages] of Object.entries(source.fieldErrors ?? {})) {
+    if (Array.isArray(messages)) fieldErrors[field] = messages.map((message) => explain(String(message)))
+  }
+  const formErrors = Array.isArray(source.formErrors)
+    ? source.formErrors.map((message) => explain(String(message)))
+    : []
+  return { fieldErrors, formErrors }
+}
+
 export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
   const isFormData = options.body instanceof FormData
   // Ne pas annoncer application/json pour les POST/DELETE sans corps :
@@ -263,7 +286,7 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
   const data: Record<string, unknown> = await response.json().catch(() => ({}))
   if (!response.ok) {
     const code = typeof data.error === 'string' ? data.error : 'UNKNOWN_ERROR'
-    throw new ApiError(response.status, code, publicErrorMessage(code, response.status), data.issues as FieldIssues | undefined)
+    throw new ApiError(response.status, code, publicErrorMessage(code, response.status), sanitizeFieldIssues(data.issues))
   }
   return data as T
 }
