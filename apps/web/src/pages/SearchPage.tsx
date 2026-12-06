@@ -17,7 +17,7 @@ import { EmptyState } from '../components/ui/EmptyState'
 import { Skeleton } from '../components/ui/Skeleton'
 import { useToast } from '../components/ui/Toast'
 import { useAuth } from '../context/AuthContext'
-import { ApiError, userErrorMessage } from '../lib/auth'
+import { userErrorMessage } from '../lib/auth'
 import { siteLabel } from '../lib/format'
 import { availabilityLabels, shortTypeLabels } from '../lib/listingLabels'
 import {
