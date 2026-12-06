@@ -680,6 +680,7 @@ export default function DashboardPage() {
                         {order.clientNote && <p className="mt-3 rounded-xl bg-amber-100 px-3 py-2.5 text-sm leading-relaxed text-amber-900"><span className="font-bold">Instructions :</span> {order.clientNote}</p>}
                       </div>
                     </div>
+                    </div>
 
                     {order.deliveryMode === 'COURIER_DELIVERY' && ['CONFIRMED', 'PREPARING', 'READY'].includes(order.status) && (
                       <div className="mt-4 rounded-xl border border-brand-100 bg-brand-50/60 p-3">
