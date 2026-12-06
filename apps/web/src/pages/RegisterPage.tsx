@@ -80,7 +80,7 @@ export default function RegisterPage() {
     setLoading(true)
 
     try {
-      const user = await register({
+      const result = await register({
         role,
         firstName,
         lastName,
@@ -97,10 +97,10 @@ export default function RegisterPage() {
       })
       showToast({
         tone: 'success',
-        title: role === 'MERCHANT' ? 'Demande envoyée' : `Bienvenue, ${user.firstName} !`,
-        description: role === 'MERCHANT' ? 'Votre dossier est en attente de validation par l’administration.' : 'Votre compte est créé.',
+        title: 'Vérifiez votre adresse e-mail',
+        description: 'Un code de confirmation vous a été envoyé.',
       })
-      await navigate({ to: '/', replace: true })
+      await navigate({ to: '/verification-email/$email', params: { email: encodeURIComponent(result.email) }, replace: true })
     } catch (cause) {
       if (cause instanceof ApiError) {
         setFieldErrors(cause.issues?.fieldErrors ?? {})
