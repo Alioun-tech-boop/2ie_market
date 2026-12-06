@@ -42,6 +42,7 @@ function normalizeClientNetwork(ip: string): string {
 
 export async function buildApp() {
   const app = Fastify({
+    trustProxy: false,
     logger: { level: config.nodeEnv === 'production' ? 'info' : 'warn' },
   })
 
