@@ -95,6 +95,10 @@ async function refreshSessionOnce(): Promise<boolean> {
 function publicErrorMessage(code: string, status: number): string {
   const messages: Record<string, string> = {
     INVALID_CREDENTIALS: 'Adresse e-mail ou mot de passe incorrect.',
+    EMAIL_NOT_VERIFIED: 'Confirmez votre adresse e-mail avec le code reçu avant de vous connecter.',
+    INVALID_VERIFICATION_CODE: 'Le code doit contenir 6 chiffres.',
+    VERIFICATION_CODE_INVALID: 'Code invalide ou expiré. Vérifiez le code ou demandez-en un nouveau.',
+    EMAIL_ALREADY_VERIFIED: 'Cette adresse e-mail est déjà vérifiée.',
     INVALID_RESET_CODE: 'Le code doit contenir 6 chiffres.',
     RESET_CODE_INVALID: 'Code invalide ou expiré. Vérifiez le code ou demandez-en un nouveau.',
     WEAK_PASSWORD: 'Le mot de passe doit contenir 8 caractères, une majuscule, une minuscule et un chiffre.',
@@ -193,7 +197,9 @@ export const authApi = {
   login: (payload: LoginPayload) =>
     api<UserResponse>('/auth/login', { method: 'POST', body: JSON.stringify(payload) }),
   register: (payload: RegisterPayload) =>
-    api<UserResponse>('/auth/register', { method: 'POST', body: JSON.stringify(payload) }),
+    api<{ ok: boolean; email: string; verificationEmailPending?: boolean }>('/auth/register', { method: 'POST', body: JSON.stringify(payload) }),
+  verifyEmail: (payload: { email: string; code: string }) => api<UserResponse>('/auth/email/verify', { method: 'POST', body: JSON.stringify(payload) }),
+  resendEmailVerification: (email: string) => api<{ ok: boolean; message: string }>('/auth/email/resend', { method: 'POST', body: JSON.stringify({ email }) }),
   logout: () => api<{ ok: boolean }>('/auth/logout', { method: 'POST' }),
   requestPasswordReset: (email: string) => api<{ ok: boolean; message: string }>('/auth/password/forgot', { method: 'POST', body: JSON.stringify({ email }) }),
   resetPassword: (payload: { email: string; code: string; newPassword: string }) => api<{ ok: boolean; message: string }>('/auth/password/reset', { method: 'POST', body: JSON.stringify(payload) }),
