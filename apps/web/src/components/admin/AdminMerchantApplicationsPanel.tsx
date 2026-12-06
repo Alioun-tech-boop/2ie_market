@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { CheckCircle2, RefreshCw, XCircle } from 'lucide-react'
 import { useToast } from '../ui/Toast'
-import { ApiError } from '../../lib/auth'
+import { ApiError, userErrorMessage } from '../../lib/auth'
 import { adminApi, type MerchantApplication } from '../../lib/admin'
 
 export function AdminMerchantApplicationsPanel() {
@@ -20,7 +20,7 @@ export function AdminMerchantApplicationsPanel() {
       showToast({
         tone: 'accent',
         title: 'Demandes indisponibles',
-        description: cause instanceof ApiError ? cause.message : 'Impossible de charger les demandes vendeurs.',
+        description: userErrorMessage(cause, 'Les demandes de compte vendeur n’ont pas pu être chargées. Actualisez la page puis réessayez.'),
       })
     } finally {
       setLoading(false)
@@ -50,7 +50,7 @@ export function AdminMerchantApplicationsPanel() {
       showToast({
         tone: 'accent',
         title: 'Décision non enregistrée',
-        description: cause instanceof ApiError ? cause.message : 'Réessayez dans un instant.',
+        description: userErrorMessage(cause, 'La décision concernant cette demande n’a pas pu être enregistrée. Actualisez la page puis réessayez.'),
       })
     } finally {
       setBusyId(null)
