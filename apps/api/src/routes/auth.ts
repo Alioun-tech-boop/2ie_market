@@ -98,7 +98,7 @@ async function userFromAccess(reply: FastifyReply, token: string): Promise<SelfU
     where: { id: userId },
     include: { location: true, establishment: true, store: { include: { location: true, establishment: true } } },
   })
-  if (!user || user.status !== 'ACTIVE') {
+  if (!user || user.status !== 'ACTIVE' || !user.emailVerifiedAt) {
     clearAuthCookies(reply)
     return null
   }
@@ -112,7 +112,7 @@ async function rotateRefresh(reply: FastifyReply, token: string): Promise<SelfUs
   })
 
   const now = new Date()
-  if (!record || record.revokedAt || record.expiresAt <= now || record.user.status !== 'ACTIVE') {
+  if (!record || record.revokedAt || record.expiresAt <= now || record.user.status !== 'ACTIVE' || !record.user.emailVerifiedAt) {
     clearAuthCookies(reply)
     return null
   }
