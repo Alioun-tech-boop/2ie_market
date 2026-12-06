@@ -9,6 +9,7 @@ import { prisma } from '../lib/prisma'
 import { verifyAccessToken } from '../lib/tokens'
 import { createSasPayCheckout } from '../lib/saspay'
 import { config } from '../config'
+import { storeOptimizedImage } from '../lib/images'
 
 const idSchema = z.object({ id: z.string().uuid() })
 const eventIdSchema = z.object({ eventId: z.string().uuid() })
@@ -16,11 +17,12 @@ const eventInput = z.object({
   title: z.string().trim().min(3).max(180),
   description: z.string().trim().min(10).max(10000),
   location: z.string().trim().min(2).max(240),
-  coverUrl: z.string().url().max(500).optional().nullable(),
+  coverUrl: z.string().url().max(500),
   startsAt: z.string().datetime(),
   endsAt: z.string().datetime().optional().nullable(),
   visibility: z.enum(['PUBLIC', 'ESTABLISHMENT']).default('ESTABLISHMENT'),
   status: z.enum(['DRAFT', 'PUBLISHED']).default('DRAFT'),
+  standOffers: z.array(z.object({ name: z.string().trim().min(2).max(100), description: z.string().trim().max(500).optional().nullable(), priceCents: z.number().int().min(1).max(100000000), quota: z.number().int().min(1).max(10000) }).strict()).max(20).default([]),
   ticketTypes: z.array(z.object({
     name: z.string().trim().min(2).max(100),
     description: z.string().trim().max(500).optional().nullable(),
@@ -32,12 +34,13 @@ const bookingInput = z.object({
   ticketTypeId: z.string().uuid(),
   quantity: z.number().int().min(1).max(10),
 }).strict()
-const scanInput = z.object({ token: z.string().min(32).max(256) }).strict()
+const scanInput = z.object({ token: z.string().min(4).max(256) }).strict()
 const digest = (token: string) => createHash('sha256').update(token).digest('hex')
 const shortRef = (prefix: string) => `${prefix}-${randomBytes(8).toString('hex').toUpperCase()}`
 const eventInclude = {
   establishment: { select: { id: true, name: true, acronym: true } },
   ticketTypes: { where: { isActive: true }, orderBy: { priceCents: 'asc' as const } },
+  standOffers: { where: { isActive: true }, orderBy: { priceCents: 'asc' as const } },
   _count: { select: { bookings: true } },
 }
 
@@ -74,6 +77,7 @@ export async function eventRoutes(app: FastifyInstance) {
     const events = await prisma.event.findMany({
       where: {
         status: 'PUBLISHED',
+        coverUrl: { not: null },
         OR: [
           { visibility: 'PUBLIC' },
           ...(user?.status === 'ACTIVE' && user.establishmentId ? [{ visibility: 'ESTABLISHMENT' as const, establishmentId: user.establishmentId }] : []),
@@ -100,6 +104,15 @@ export async function eventRoutes(app: FastifyInstance) {
     return { event }
   })
 
+  app.post('/events/poster', { preHandler: authenticate }, async (request, reply) => {
+    const establishment = await representativeFor(request.user!.id)
+    if (!establishment) throw new HttpError(403, 'EVENT_REPRESENTATIVE_REQUIRED', 'Seul le représentant désigné de votre établissement peut gérer les événements.')
+    const file = await request.file()
+    if (!file || file.fieldname !== 'poster') throw new HttpError(400, 'EVENT_POSTER_REQUIRED', 'Sélectionnez une affiche.')
+    const image = await storeOptimizedImage(await file.toBuffer(), file.mimetype)
+    return reply.code(201).send({ coverUrl: image.url, width: image.width, height: image.height })
+  })
+
   app.post('/events', { preHandler: authenticate }, async (request, reply) => {
     const payload = eventInput.parse(request.body)
     const establishment = await representativeFor(request.user!.id)
@@ -116,21 +129,85 @@ export async function eventRoutes(app: FastifyInstance) {
         slug,
         description: payload.description,
         location: payload.location,
-        coverUrl: payload.coverUrl ?? null,
+        coverUrl: payload.coverUrl,
         startsAt: new Date(payload.startsAt),
         endsAt: payload.endsAt ? new Date(payload.endsAt) : null,
         visibility: payload.visibility,
-        status: payload.status,
+        status: 'DRAFT',
+        creationFeeStatus: 'INITIATING',
         ticketTypes: { create: payload.ticketTypes },
+        standOffers: { create: payload.standOffers },
       },
       include: eventInclude,
     })
-    return reply.code(201).send({ event })
+    const buyer = await prisma.user.findUniqueOrThrow({
+      where: { id: request.user!.id },
+      select: { firstName: true, lastName: true, email: true, phoneE164: true },
+    })
+    try {
+      const checkout = await createSasPayCheckout({
+        amount: 1000,
+        description: `Studify — Frais de création de l’événement ${event.title}`,
+        customerName: `${buyer.firstName} ${buyer.lastName}`,
+        customerEmail: buyer.email,
+        customerPhone: buyer.phoneE164,
+        returnUrl: `${config.frontendUrl}/evenements/${event.id}?payment=event-creation`,
+        metadata: { purpose: 'EVENT_CREATION_FEE', record_id: event.id },
+      })
+      // Le webhook peut arriver avant la fin de cette requête HTTP. Ne jamais
+      // écraser un paiement déjà confirmé par un retour tardif de création de session.
+      await prisma.event.updateMany({
+        where: { id: event.id, creationFeeStatus: 'INITIATING' },
+        data: { creationFeeStatus: 'PENDING', creationFeeSasPaySessionId: checkout.sessionId },
+      })
+      const updated = await prisma.event.findUniqueOrThrow({ where: { id: event.id }, include: eventInclude })
+      return reply.code(201).send({ event: updated, checkoutUrl: checkout.checkoutUrl, creationFee: 1000 })
+    } catch (error) {
+      if (!(error instanceof HttpError && error.code === 'SASPAY_CHECKOUT_UNCERTAIN')) {
+        await prisma.event.update({ where: { id: event.id }, data: { creationFeeStatus: 'FAILED' } })
+      }
+      throw error
+    }
+  })
+
+  app.post('/events/:id/creation-fee/checkout', { preHandler: authenticate }, async (request, reply) => {
+    const { id } = idSchema.parse(request.params)
+    const rep = await representativeFor(request.user!.id)
+    const event = await prisma.event.findUnique({ where: { id }, select: { id: true, title: true, establishmentId: true, status: true, creationFeeStatus: true } })
+    if (!event || !rep || rep.id !== event.establishmentId) throw new HttpError(404, 'EVENT_NOT_FOUND', 'Événement introuvable.')
+    if (event.status !== 'DRAFT' || event.creationFeeStatus === 'PAID') throw new HttpError(409, 'EVENT_CREATION_FEE_NOT_REQUIRED', 'Les frais de création sont déjà réglés ou l’événement est publié.')
+    const started = await prisma.event.updateMany({
+      where: { id, creationFeeStatus: { in: ['FAILED', 'UNPAID'] } },
+      data: { creationFeeStatus: 'INITIATING', creationFeeSasPaySessionId: null, creationFeeProviderTransactionId: null },
+    })
+    if (started.count !== 1) throw new HttpError(409, 'EVENT_CREATION_PAYMENT_PENDING', 'Un paiement est déjà en cours ou doit être réconcilié. Ne relancez pas le paiement.')
+    const buyer = await prisma.user.findUniqueOrThrow({ where: { id: request.user!.id }, select: { firstName: true, lastName: true, email: true, phoneE164: true } })
+    try {
+      const checkout = await createSasPayCheckout({
+        amount: 1000,
+        description: `Studify — Frais de création de l’événement ${event.title}`,
+        customerName: `${buyer.firstName} ${buyer.lastName}`,
+        customerEmail: buyer.email,
+        customerPhone: buyer.phoneE164,
+        returnUrl: `${config.frontendUrl}/evenements/${event.id}?payment=event-creation`,
+        metadata: { purpose: 'EVENT_CREATION_FEE', record_id: event.id },
+      })
+      await prisma.event.updateMany({
+        where: { id, creationFeeStatus: 'INITIATING' },
+        data: { creationFeeStatus: 'PENDING', creationFeeSasPaySessionId: checkout.sessionId },
+      })
+      return reply.code(201).send({ checkoutUrl: checkout.checkoutUrl, creationFee: 1000 })
+    } catch (error) {
+      if (!(error instanceof HttpError && error.code === 'SASPAY_CHECKOUT_UNCERTAIN')) {
+        await prisma.event.updateMany({ where: { id, creationFeeStatus: 'INITIATING' }, data: { creationFeeStatus: 'FAILED' } })
+      }
+      throw error
+    }
   })
 
   app.patch('/events/:id', { preHandler: authenticate }, async (request) => {
     const { id } = idSchema.parse(request.params)
-    const payload = eventInput.partial().omit({ ticketTypes: true }).strict().parse(request.body)
+    const payload = eventInput.partial().omit({ ticketTypes: true, status: true }).strict().parse(request.body)
     const event = await prisma.event.findUnique({ where: { id }, select: { establishmentId: true } })
     const rep = await representativeFor(request.user!.id)
     if (!event || (!rep || rep.id !== event.establishmentId)) throw new HttpError(404, 'EVENT_NOT_FOUND', 'Événement introuvable.')
@@ -248,6 +325,48 @@ export async function eventRoutes(app: FastifyInstance) {
     })
   })
 
+
+  app.post('/events/:eventId/stands/:offerId/checkout', { preHandler: authenticate }, async (request, reply) => {
+    const params = z.object({ eventId: z.string().uuid(), offerId: z.string().uuid() }).parse(request.params)
+    const payload = z.object({ quantity: z.number().int().min(1).max(10) }).strict().parse(request.body)
+    const offer = await prisma.eventStandOffer.findUnique({
+      where: { id: params.offerId },
+      include: { event: { select: { id: true, title: true, status: true, startsAt: true, visibility: true, establishmentId: true } } },
+    })
+    if (!offer || offer.eventId !== params.eventId || !offer.isActive || offer.event.status !== 'PUBLISHED') throw new HttpError(404, 'EVENT_STAND_NOT_FOUND', 'Offre de stand introuvable.')
+    if (!(await canViewEvent(offer.event, request.user!.id))) throw new HttpError(404, 'EVENT_NOT_FOUND', 'Événement introuvable.')
+    if (offer.event.startsAt <= new Date()) throw new HttpError(409, 'EVENT_ALREADY_STARTED', 'La réservation des stands est fermée.')
+    const buyer = await prisma.user.findUniqueOrThrow({ where: { id: request.user!.id }, select: { firstName: true, lastName: true, email: true, phoneE164: true } })
+    const booking = await prisma.$transaction(async (tx) => {
+      const capacity = await tx.eventStandOffer.updateMany({
+        where: { id: offer.id, isActive: true, soldCount: { lte: offer.quota - payload.quantity } },
+        data: { soldCount: { increment: payload.quantity } },
+      })
+      if (capacity.count !== 1) throw new HttpError(409, 'EVENT_STAND_QUOTA_EXCEEDED', 'Il ne reste pas assez de stands.')
+      return tx.eventStandBooking.create({
+        data: { reference: shortRef('STD'), eventId: offer.eventId, standOfferId: offer.id, userId: request.user!.id, quantity: payload.quantity, totalCents: offer.priceCents * payload.quantity },
+      })
+    })
+    try {
+      const checkout = await createSasPayCheckout({
+        amount: booking.totalCents, description: `Studify — ${payload.quantity} stand(s) pour ${offer.event.title}`,
+        customerName: `${buyer.firstName} ${buyer.lastName}`, customerEmail: buyer.email, customerPhone: buyer.phoneE164,
+        returnUrl: `${config.frontendUrl}/evenements/${params.eventId}?payment=stand`,
+        metadata: { purpose: 'EVENT_STAND_SALE', record_id: booking.id },
+      })
+      const saved = await prisma.eventStandBooking.update({ where: { id: booking.id }, data: { saspaySessionId: checkout.sessionId, checkoutUrl: checkout.checkoutUrl } })
+      return reply.code(201).send({ booking: { id: saved.id, reference: saved.reference, quantity: saved.quantity, totalCents: saved.totalCents }, checkoutUrl: checkout.checkoutUrl })
+    } catch (error) {
+      if (!(error instanceof HttpError && error.code === 'SASPAY_CHECKOUT_UNCERTAIN')) {
+        await prisma.$transaction(async (tx) => {
+          await tx.eventStandBooking.update({ where: { id: booking.id }, data: { paymentStatus: 'FAILED' } })
+          await tx.eventStandOffer.update({ where: { id: offer.id }, data: { soldCount: { decrement: payload.quantity } } })
+        })
+      }
+      throw error
+    }
+  })
+
   app.post('/events/:eventId/bookings', { preHandler: authenticate }, async (request, reply) => {
     const { eventId } = eventIdSchema.parse(request.params)
     const payload = bookingInput.parse(request.body)
@@ -289,6 +408,8 @@ export async function eventRoutes(app: FastifyInstance) {
           id: booking.id,
           reference: booking.reference,
           paymentStatus: booking.paymentStatus,
+          quantity: booking.quantity,
+          qrPayload: `studify-booking:${booking.reference}`,
           tickets: booking.tickets.map((ticket, index) => ({
             id: ticket.id, reference: ticket.reference, status: ticket.status,
             qrToken: tokens[index], qrPayload: `studify-ticket:${tokens[index]}`,
@@ -395,11 +516,23 @@ export async function eventRoutes(app: FastifyInstance) {
     }
   })
 
+  app.get('/me/event-stands', { preHandler: authenticate }, async (request) => {
+    const bookings = await prisma.eventStandBooking.findMany({
+      where: { userId: request.user!.id },
+      include: {
+        event: { select: { id: true, title: true, coverUrl: true, startsAt: true, location: true, establishment: { select: { name: true, acronym: true } } } },
+        standOffer: { select: { name: true, description: true, priceCents: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+    })
+    return { bookings }
+  })
+
   app.get('/me/event-tickets', { preHandler: authenticate }, async (request) => {
     const bookings = await prisma.eventBooking.findMany({
       where: { userId: request.user!.id },
       include: {
-        event: { select: { id: true, title: true, startsAt: true, location: true, status: true } },
+        event: { select: { id: true, title: true, description: true, coverUrl: true, startsAt: true, endsAt: true, location: true, status: true, establishment: { select: { name: true, acronym: true } } } },
         ticketType: { select: { name: true, priceCents: true } },
         tickets: { select: { id: true, reference: true, status: true, issuedAt: true } },
       },
@@ -454,7 +587,7 @@ export async function eventRoutes(app: FastifyInstance) {
   app.post('/events/scanner/:accessToken/scan', { config: { rateLimit: { max: 12, timeWindow: '1 minute' } } }, async (request) => {
     const params = z.object({ accessToken: z.string().length(64) }).parse(request.params)
     const payload = z.object({
-      token: z.string().min(16).max(256),
+      token: z.string().min(4).max(256),
       password: z.string().min(8).max(64),
       scannerLabel: z.string().trim().min(2).max(80).optional(),
     }).strict().parse(request.body)
@@ -465,86 +598,99 @@ export async function eventRoutes(app: FastifyInstance) {
     if (!access || access.revokedAt || access.expiresAt <= new Date() || !(await verifyPassword(access.passwordHash, payload.password))) {
       throw new HttpError(401, 'SCANNER_ACCESS_INVALID', 'Lien ou mot de passe incorrect, expiré ou révoqué.')
     }
-    const token = payload.token.replace(/^studify-ticket:/i, '')
-    const tokenHash = digest(token)
-    const ticket = await prisma.eventTicket.findUnique({
-      where: { qrTokenHash: tokenHash },
+    const token = payload.token.replace(/^studify-booking:/i, '')
+    const booking = await prisma.eventBooking.findUnique({
+      where: { reference: token },
       include: {
-        booking: { include: {
-          event: { select: { id: true, title: true, establishmentId: true, startsAt: true, location: true } },
-          ticketType: { select: { name: true } },
-          user: { select: { firstName: true, lastName: true } },
-        } },
-        scanLogs: { select: { id: true }, take: 1 },
+        event: { select: { id: true, title: true, establishmentId: true, startsAt: true, location: true } },
+        ticketType: { select: { name: true } },
+        user: { select: { firstName: true, lastName: true } },
+        tickets: { select: { id: true, reference: true, status: true, qrTokenHash: true } },
       },
     })
-    if (!ticket || ticket.booking.event.id !== access.eventId) {
+    if (!booking || booking.event.id !== access.eventId || booking.paymentStatus !== 'PAID' && booking.paymentStatus !== 'FREE_CONFIRMED') {
       await prisma.eventTicketScanLog.create({
-        data: { eventId: access.eventId, scannerAccessId: access.id, scannerLabel: payload.scannerLabel ?? null, result: 'INVALID', tokenHash },
+        data: { eventId: access.eventId, scannerAccessId: access.id, scannerLabel: payload.scannerLabel ?? null, result: 'INVALID', tokenHash: digest(token) },
       })
-      return { valid: false, result: 'INVALID', message: 'Billet introuvable pour cet événement.' }
+      return { valid: false, result: 'INVALID', message: 'Réservation introuvable, non payée ou liée à un autre événement.' }
     }
-    const result = ticket.status === 'VALID' ? (ticket.scanLogs.length ? 'REPEATED' : 'VALID') : 'REVOKED'
-    await prisma.eventTicketScanLog.create({
-      data: { ticketId: ticket.id, eventId: access.eventId, scannerAccessId: access.id, scannerLabel: payload.scannerLabel ?? null, result, tokenHash },
+    const invalidTickets = booking.tickets.filter((ticket) => ticket.status !== 'VALID')
+    if (invalidTickets.length || booking.tickets.length !== booking.quantity) {
+      return { valid: false, result: 'REVOKED', message: 'Certains billets de cette réservation sont annulés ou indisponibles.' }
+    }
+    // Verrou transactionnel par réservation : évite deux validations simultanées.
+    const scanResult = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${booking.id}, 0))`
+      const alreadyScanned = await tx.eventTicketScanLog.count({
+        where: { eventId: access.eventId, ticketId: { in: booking.tickets.map((ticket) => ticket.id) }, result: { in: ['VALID', 'REPEATED'] } },
+      })
+      if (alreadyScanned) {
+        await tx.eventTicketScanLog.create({
+          data: { eventId: access.eventId, scannerAccessId: access.id, scannerLabel: payload.scannerLabel ?? null, result: 'REPEATED', tokenHash: digest(token) },
+        })
+        return 'REPEATED' as const
+      }
+      for (const ticket of booking.tickets) {
+        await tx.eventTicketScanLog.create({
+          data: { ticketId: ticket.id, eventId: access.eventId, scannerAccessId: access.id, scannerLabel: payload.scannerLabel ?? null, result: 'VALID', tokenHash: ticket.qrTokenHash },
+        })
+      }
+      return 'VALID' as const
     })
+    if (scanResult === 'REPEATED') {
+      return {
+        valid: true, result: 'REPEATED', message: 'Réservation déjà contrôlée. Aucun billet supplémentaire ne doit être accepté.',
+        ticket: { reference: booking.reference, status: 'VALID', quantity: booking.quantity, event: booking.event, category: booking.ticketType.name, attendee: `${booking.user.firstName} ${booking.user.lastName}` },
+      }
+    }
     return {
-      valid: ticket.status === 'VALID',
-      result,
-      message: result === 'REPEATED' ? 'Billet valide. Ce QR code a déjà été contrôlé auparavant.' : result === 'VALID' ? 'Billet valide.' : 'Billet annulé ou remboursé.',
-      ticket: {
-        reference: ticket.reference,
-        status: ticket.status,
-        event: ticket.booking.event,
-        category: ticket.booking.ticketType.name,
-        attendee: `${ticket.booking.user.firstName} ${ticket.booking.user.lastName}`,
-      },
+      valid: true, result: 'VALID', message: `Réservation validée : ${booking.quantity} billet(s) acceptés en une seule fois.`,
+      ticket: { reference: booking.reference, status: 'VALID', quantity: booking.quantity, event: booking.event, category: booking.ticketType.name, attendee: `${booking.user.firstName} ${booking.user.lastName}` },
     }
   })
 
   app.post('/events/tickets/scan', { preHandler: [authenticate] }, async (request) => {
     const { token: suppliedToken } = scanInput.parse(request.body)
-    const token = suppliedToken.replace(/^studify-ticket:/i, '')
-    const tokenHash = digest(token)
-    const ticket = await prisma.eventTicket.findUnique({
-      where: { qrTokenHash: tokenHash },
+    const token = suppliedToken.replace(/^studify-booking:/i, '')
+    const booking = await prisma.eventBooking.findUnique({
+      where: { reference: token },
       include: {
-        booking: {
-          include: {
-            event: { select: { id: true, title: true, establishmentId: true, startsAt: true, location: true } },
-            ticketType: { select: { name: true } },
-            user: { select: { firstName: true, lastName: true } },
-          },
-        },
-        scanLogs: { select: { id: true }, take: 1 },
+        event: { select: { id: true, title: true, establishmentId: true, startsAt: true, location: true } },
+        ticketType: { select: { name: true } },
+        user: { select: { firstName: true, lastName: true } },
+        tickets: { select: { id: true, reference: true, status: true, qrTokenHash: true } },
       },
     })
-    if (!ticket) {
-      await prisma.eventTicketScanLog.create({
-        data: { scannerId: request.user!.id, result: 'INVALID', tokenHash },
-      })
-      return { valid: false, result: 'INVALID', message: 'Billet introuvable.' }
+    if (!booking || booking.paymentStatus !== 'PAID' && booking.paymentStatus !== 'FREE_CONFIRMED') {
+      await prisma.eventTicketScanLog.create({ data: { scannerId: request.user!.id, result: 'INVALID', tokenHash: digest(token) } })
+      return { valid: false, result: 'INVALID', message: 'Réservation introuvable ou non payée.' }
     }
     const rep = await representativeFor(request.user!.id)
-    if (request.user!.role !== 'ADMIN' && (!rep || rep.id !== ticket.booking.event.establishmentId)) {
+    if (request.user!.role !== 'ADMIN' && (!rep || rep.id !== booking.event.establishmentId)) {
       throw new HttpError(403, 'TICKET_SCAN_FORBIDDEN', 'Vous ne pouvez pas contrôler les billets de cet établissement.')
     }
-    const result = ticket.status === 'VALID' ? (ticket.scanLogs.length ? 'REPEATED' : 'VALID') : 'REVOKED'
-    await prisma.eventTicketScanLog.create({
-      data: { ticketId: ticket.id, eventId: ticket.booking.event.id, scannerId: request.user!.id, result, tokenHash },
-    })
-    return {
-      valid: ticket.status === 'VALID',
-      result,
-      message: result === 'REPEATED' ? 'Billet valide. Ce QR code a déjà été contrôlé.' : result === 'VALID' ? 'Billet valide.' : 'Billet annulé ou remboursé.',
-      ticket: {
-        reference: ticket.reference,
-        status: ticket.status,
-        event: ticket.booking.event,
-        category: ticket.booking.ticketType.name,
-        attendee: `${ticket.booking.user.firstName} ${ticket.booking.user.lastName}`,
-      },
+    if (booking.tickets.length !== booking.quantity || booking.tickets.some((ticket) => ticket.status !== 'VALID')) {
+      return { valid: false, result: 'REVOKED', message: 'Certains billets de cette réservation sont annulés ou indisponibles.' }
     }
+    // Verrou transactionnel par réservation : évite les doubles validations.
+    const scanResult = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${booking.id}, 0))`
+      const alreadyScanned = await tx.eventTicketScanLog.count({
+        where: { eventId: booking.event.id, ticketId: { in: booking.tickets.map((ticket) => ticket.id) }, result: { in: ['VALID', 'REPEATED'] } },
+      })
+      if (alreadyScanned) {
+        await tx.eventTicketScanLog.create({ data: { eventId: booking.event.id, scannerId: request.user!.id, result: 'REPEATED', tokenHash: digest(token) } })
+        return 'REPEATED' as const
+      }
+      for (const ticket of booking.tickets) {
+        await tx.eventTicketScanLog.create({ data: { ticketId: ticket.id, eventId: booking.event.id, scannerId: request.user!.id, result: 'VALID', tokenHash: ticket.qrTokenHash } })
+      }
+      return 'VALID' as const
+    })
+    if (scanResult === 'REPEATED') {
+      return { valid: true, result: 'REPEATED', message: 'Réservation déjà contrôlée. Aucun billet supplémentaire ne doit être accepté.', ticket: { reference: booking.reference, status: 'VALID', quantity: booking.quantity, event: booking.event, category: booking.ticketType.name, attendee: `${booking.user.firstName} ${booking.user.lastName}` } }
+    }
+    return { valid: true, result: 'VALID', message: `Réservation validée : ${booking.quantity} billet(s) acceptés en une seule fois.`, ticket: { reference: booking.reference, status: 'VALID', quantity: booking.quantity, event: booking.event, category: booking.ticketType.name, attendee: `${booking.user.firstName} ${booking.user.lastName}` } }
   })
 
   app.get('/admin/establishments/:id/representative-candidates', { preHandler: [authenticate, authorize('ADMIN')] }, async (request) => {
