@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from 'react'
 import { useToast } from '../components/ui/Toast'
-import { ApiError } from '../lib/auth'
+import { userErrorMessage } from '../lib/auth'
 import { favoritesApi, type FavoriteDto } from '../lib/favorites'
 import type { Listing } from '../lib/market'
 import { useAuth } from './AuthContext'
@@ -44,7 +44,7 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
         showToast({
           tone: 'info',
           title: 'Favoris indisponibles',
-          description: cause instanceof ApiError ? cause.message : 'Impossible de récupérer vos favoris. Réessayez.',
+          description: userErrorMessage(cause, 'Vos favoris n’ont pas pu être chargés. Vérifiez votre connexion puis réessayez.'),
         })
       }
     } finally {
@@ -101,7 +101,7 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
         if (version === sessionVersion.current && status === 'authenticated') showToast({
           tone: 'info',
           title: 'Enregistrement impossible',
-          description: cause instanceof ApiError ? cause.message : 'Vérifiez votre connexion puis réessayez.',
+          description: userErrorMessage(cause, 'La modification de vos favoris n’a pas pu être enregistrée. Vérifiez votre connexion puis réessayez.'),
         })
         return wasSaved
       } finally {
