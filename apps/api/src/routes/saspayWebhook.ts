@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual, randomBytes, createHash } from 'node:crypt
 import { Readable } from 'node:stream'
 import type { FastifyInstance } from 'fastify'
 import { Prisma } from '@prisma/client'
-import { z } from 'zod'
+import { z } from 'zod/v3'
 import { config } from '../config'
 import { HttpError } from '../lib/errors'
 import { prisma } from '../lib/prisma'
