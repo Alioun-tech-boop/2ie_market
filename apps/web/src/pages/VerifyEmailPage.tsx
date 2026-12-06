@@ -6,7 +6,7 @@ import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
 import { useToast } from '../components/ui/Toast'
 import { useAuth } from '../context/AuthContext'
-import { ApiError, authApi } from '../lib/auth'
+import { authApi, userErrorMessage } from '../lib/auth'
 
 export default function VerifyEmailPage() {
   const { email: encodedEmail } = useParams({ from: '/verification-email/$email' })
