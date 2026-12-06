@@ -6,6 +6,21 @@ import { Header } from './Header'
 export function RootLayout() {
   const { platform } = usePlatform()
   const location = useLocation()
+  const isAuthenticationPage =
+    location.pathname === '/connexion' ||
+    location.pathname === '/inscription' ||
+    location.pathname === '/mot-de-passe-oublie' ||
+    location.pathname.startsWith('/verification-email/')
+
+  // Les écrans d'authentification sont volontairement isolés de la navigation
+  // publique : seul le bouton Retour de leur propre interface reste visible.
+  if (isAuthenticationPage) {
+    return (
+      <div className="min-h-screen overflow-x-clip bg-black">
+        <Outlet />
+      </div>
+    )
+  }
 
   // L'administration utilise sa propre navigation et ne doit jamais afficher
   // la barre publique par-dessus la console.
