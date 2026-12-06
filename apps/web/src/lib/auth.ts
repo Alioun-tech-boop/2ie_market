@@ -210,7 +210,6 @@ function publicErrorMessage(code: string, status: number): string {
     BAD_REQUEST: 'La demande contient des informations manquantes ou incorrectes. Vérifiez les champs puis réessayez.',
     INTERNAL_ERROR: 'Studify rencontre un problème technique. Vos informations n’ont pas pu être traitées. Réessayez dans quelques instants.',
     ORDER_READ_FAILED: 'Votre commande a peut-être été enregistrée, mais son récapitulatif n’a pas pu être chargé. Consultez « Mes commandes » avant de recommencer afin d’éviter une commande en double.',
-    STORAGE_SIGN_FAILED: 'Le fichier demandé ne peut pas être ouvert pour le moment. Réessayez dans quelques instants.',
   }
   if (messages[code]) return messages[code]
   if (status === 401) return 'Votre session a expiré. Connectez-vous à nouveau.'
