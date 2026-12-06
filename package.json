@@ -14,5 +14,8 @@
     "prisma:deploy": "npm run prisma:deploy -w @2ie/api",
     "prisma:migrate": "npm run prisma:migrate -w @2ie/api",
     "prisma:seed": "npm run prisma:seed -w @2ie/api"
+  },
+  "engines": {
+    "node": ">=20.9.0"
   }
 }
