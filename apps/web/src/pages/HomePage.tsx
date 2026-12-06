@@ -20,7 +20,7 @@ import {
 export default function HomePage() {
   const navigate = useNavigate()
   const { showToast } = useToast()
-  const { status, user } = useAuth()
+  const { status, user, activeSpace } = useAuth()
   const [query, setQuery] = useState('')
   const [site, setSite] = useState<SiteFilter>('ALL')
   const [manualEstablishmentId, setManualEstablishmentId] = useState<string | null>(null)
@@ -47,12 +47,12 @@ export default function HomePage() {
     if (status !== 'authenticated' || !user) return
     if (user.role === 'ADMIN') {
       void navigate({ to: '/admin', replace: true })
-    } else if (user.role === 'MERCHANT' && user.store?.approvalStatus === 'APPROVED') {
+    } else if (user.role === 'MERCHANT' && activeSpace === 'MERCHANT' && user.store?.approvalStatus === 'APPROVED') {
       void navigate({ to: '/tableau-de-bord', search: { section: 'orders' }, replace: true })
-    } else if (user.role === 'MERCHANT') {
+    } else if (user.role === 'MERCHANT' && activeSpace === 'MERCHANT') {
       void navigate({ to: '/profil', replace: true })
     }
-  }, [status, user, navigate])
+  }, [status, user, activeSpace, navigate])
 
   useEffect(() => {
     if (status === 'loading') return
@@ -76,7 +76,7 @@ export default function HomePage() {
         if (cachedSnapshot.categories || cachedSnapshot.popular || cachedSnapshot.recent || cachedSnapshot.services) setLoading(false)
       }
     } catch {
-      try { window.localStorage.removeItem('2ie-market-home-v1') } catch { /* Stockage indisponible. */ }
+      try { window.localStorage.removeItem('studify-home-v1') } catch { /* Stockage indisponible. */ }
     }
     ;(async () => {
       try {
