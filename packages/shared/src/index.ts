@@ -178,7 +178,7 @@ const listingBaseSchema = z.object({
     .int('Le prix doit être un nombre entier.')
     .min(0, 'Le prix ne peut pas être négatif.')
     .max(100_000_000, 'Montant trop élevé.'),
-  originalPriceCents: z.coerce.number().int().min(0).max(100_000_000).optional().nullable(),
+  originalPriceCents: z.preprocess((value) => value === 'null' || value === '' ? null : value, z.coerce.number().int().min(0).max(100_000_000).nullable()).optional(),
   quantity: z.coerce.number().int().min(0).max(9999).optional().nullable(),
   condition: z.enum(CONDITIONS).optional().nullable(),
   availability: z.enum(AVAILABILITIES).default('AVAILABLE'),
