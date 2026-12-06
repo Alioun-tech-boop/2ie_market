@@ -1,7 +1,7 @@
 import { searchListingsQuerySchema } from '@2ie/shared'
 import type { Prisma } from '@prisma/client'
 import type { FastifyInstance } from 'fastify'
-import { z } from 'zod'
+import { z } from 'zod/v3'
 import { authenticate } from '../middlewares/authenticate'
 import { HttpError } from '../lib/errors'
 import { listingCardInclude, toListingCard, toPublicListing, toPublicStore, toReviewDto } from '../lib/marketDto'
