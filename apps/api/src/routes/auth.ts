@@ -483,6 +483,7 @@ export async function authRoutes(app: FastifyInstance) {
       name?: string
       description?: string
       logoUrl?: string | null
+      coverUrl?: string | null
       deliveryModes?: DeliveryMode[]
     } = {}
 
@@ -501,18 +502,21 @@ export async function authRoutes(app: FastifyInstance) {
 
     const fields = part.fields as Record<string, { value: string }> | undefined
     const kind = fields?.kind?.value ?? 'profile'
-    if (kind === 'logo' && request.user!.role !== 'MERCHANT') {
-      throw new HttpError(403, 'FORBIDDEN', 'Seul un commerçant peut modifier le logo de sa boutique.')
+    if (!['profile', 'logo', 'cover'].includes(kind)) {
+      throw new HttpError(400, 'INVALID_PHOTO_KIND', 'Type de photo invalide.')
+    }
+    if ((kind === 'logo' || kind === 'cover') && request.user!.role !== 'MERCHANT') {
+      throw new HttpError(403, 'FORBIDDEN', 'Seul un commerçant peut modifier les visuels de sa boutique.')
     }
 
     const stored = await storeOptimizedImage(await part.toBuffer(), part.mimetype)
 
-    if (kind === 'logo') {
+    if (kind === 'logo' || kind === 'cover') {
       const store = await prisma.store.findUnique({ where: { ownerId: request.user!.id }, select: { approvalStatus: true } })
       if (!store || store.approvalStatus !== 'APPROVED') {
-        throw new HttpError(403, 'MERCHANT_NOT_APPROVED', 'Le logo de la boutique sera modifiable après validation administrative.')
+        throw new HttpError(403, 'MERCHANT_NOT_APPROVED', 'Les visuels de la boutique seront modifiables après validation administrative.')
       }
-      await prisma.store.update({ where: { ownerId: request.user!.id }, data: { logoUrl: stored.url } })
+      await prisma.store.update({ where: { ownerId: request.user!.id }, data: kind === 'logo' ? { logoUrl: stored.url } : { coverUrl: stored.url } })
     } else {
       await prisma.user.update({ where: { id: request.user!.id }, data: { profilePhotoUrl: stored.url } })
     }
