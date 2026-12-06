@@ -29,9 +29,13 @@ async function deliver(to: string, subject: string, text: string, html: string):
 
 export async function sendWelcomeEmail(input: { to: string; firstName: string; role: string }): Promise<void> {
   const name = escapeHtml(input.firstName)
-  const roleLabel = input.role === 'MERCHANT' ? 'vendeur' : 'client'
-  const text = 'Bonjour ' + input.firstName + ', votre adresse e-mail est confirmée et votre compte Studify est actif. Bienvenue !'
-  const html = layout('Bienvenue sur Studify !', '<p>Bonjour ' + name + ',</p><p>Votre adresse e-mail est confirmée et votre compte est maintenant actif.</p><p>Votre espace ' + roleLabel + ' est prêt. Nous sommes ravis de vous compter parmi nous.</p>', { label: 'Accéder à Studify', url: config.frontendUrl })
+  const merchant = input.role === 'MERCHANT'
+  const text = merchant
+    ? 'Bonjour ' + input.firstName + ', votre adresse e-mail est confirmée et votre compte Studify est créé. Votre boutique sera accessible après validation administrative.'
+    : 'Bonjour ' + input.firstName + ', votre adresse e-mail est confirmée et votre compte Studify est créé. Bienvenue !'
+  const html = layout('Bienvenue sur Studify !', '<p>Bonjour ' + name + ',</p><p>Votre adresse e-mail est confirmée et votre compte Studify est créé.</p>' + (merchant
+    ? '<p>Votre demande de création de boutique sera examinée par notre équipe. Vous recevrez une notification dès qu’elle sera traitée.</p>'
+    : '<p>Vous pouvez dès maintenant découvrir les annonces et les événements disponibles sur Studify.</p>'), { label: 'Accéder à Studify', url: config.frontendUrl })
   await deliver(input.to, 'Bienvenue sur Studify — votre compte est confirmé', text, html)
 }
 
