@@ -31,8 +31,10 @@ function normalizeClientNetwork(ip: string): string {
       return `ipv4:${address.toIPv4Address().toString()}`
     }
     // Une adresse IPv6 peut tourner à l'intérieur d'un /64.
-    // Regrouper le préfixe empêche de contourner les quotas en changeant l'IP.
-    return `ipv6:${address.mask(64).toNormalizedString()}/64`
+    // Regrouper les quatre premiers groupes (64 bits) empêche de contourner
+    // les quotas en changeant uniquement la partie hôte de l'adresse.
+    const prefix64 = address.parts.slice(0, 4).map((part) => part.toString(16)).join(':')
+    return `ipv6:${prefix64}::/64`
   }
   if (ipaddr.IPv4.isValid(ip)) {
     return `ipv4:${ipaddr.IPv4.parse(ip).toString()}`
