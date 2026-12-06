@@ -57,16 +57,21 @@ export async function buildApp() {
     max: 1000,
     timeWindow: '1 minute',
     hook: 'preHandler',
-    // Ne jamais utiliser un en-tête d'adresse IP fourni par le client.
-    // L'API Render est publiquement accessible : CF-Connecting-IP peut donc
-    // être falsifié lors d'un appel direct à l'origine Render. request.ip
-    // reste la seule adresse issue de la connexion TCP observée par Fastify.
+    // Render achemine le trafic entrant via Cloudflare. CF-Connecting-IP
+    // est ajouté par l'edge Cloudflare avec l'adresse du visiteur.
+    // trustProxy reste désactivé : X-Forwarded-For et les autres en-têtes
+    // de proxy ne sont jamais interprétés par Fastify.
     keyGenerator: (request) => {
       const path = request.url.split('?')[0] ?? request.url
 
-      // request.ip vient de la connexion TCP observée par Fastify.
-      // trustProxy n'est pas activé : aucun en-tête X-Forwarded-* ou CF-* n'est accepté.
-      const ip = normalizeClientNetwork(request.ip)
+      // N'accepter CF-Connecting-IP qu'après validation stricte IPv4/IPv6.
+      const cfConnectingIp = request.headers['cf-connecting-ip']
+      const clientIp =
+        typeof cfConnectingIp === 'string' &&
+        (ipaddr.IPv4.isValid(cfConnectingIp) || ipaddr.IPv6.isValid(cfConnectingIp))
+          ? cfConnectingIp
+          : request.ip
+      const ip = normalizeClientNetwork(clientIp)
 
       // La combinaison IP + e-mail empêche un tiers de bloquer le quota
       // d'une victime à distance en ne connaissant que son adresse e-mail.
