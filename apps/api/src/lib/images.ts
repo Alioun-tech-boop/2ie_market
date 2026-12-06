@@ -19,6 +19,21 @@ const ALLOWED_MIME = new Map([
   ['image/webp', 'webp'],
 ])
 
+function hasAllowedImageSignature(input: Buffer, mimetype: string): boolean {
+  if (mimetype === 'image/jpeg') {
+    return input.length >= 3 && input[0] === 0xff && input[1] === 0xd8 && input[2] === 0xff
+  }
+  if (mimetype === 'image/png') {
+    return input.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))
+  }
+  if (mimetype === 'image/webp') {
+    return input.length >= 12 &&
+      input.subarray(0, 4).toString('ascii') === 'RIFF' &&
+      input.subarray(8, 12).toString('ascii') === 'WEBP'
+  }
+  return false
+}
+
 function storageIsConfigured() {
   return Boolean(config.supabaseUrl && config.supabaseServiceRoleKey && config.supabaseStorageBucket)
 }
@@ -60,8 +75,8 @@ async function uploadToSupabase(filename: string, data: Buffer): Promise<string>
  * pas à la conservation des photos de profils, logos et annonces.
  */
 export async function storeOptimizedImage(input: Buffer, mimetype: string): Promise<StoredImage> {
-  if (!ALLOWED_MIME.has(mimetype)) {
-    throw new HttpError(415, 'INVALID_IMAGE', 'Formats acceptés : JPEG, PNG ou WebP.')
+  if (!ALLOWED_MIME.has(mimetype) || !hasAllowedImageSignature(input, mimetype)) {
+    throw new HttpError(415, 'INVALID_IMAGE', 'Formats acceptés : JPEG, PNG ou WebP valides.')
   }
   if (input.byteLength > config.maxPhotoBytes) {
     throw new HttpError(413, 'FILE_TOO_LARGE', 'L’image ne doit pas dépasser 2 Mo.')
@@ -126,14 +141,12 @@ export async function storeOptimizedImage(input: Buffer, mimetype: string): Prom
 /** Stocke un justificatif dans un bucket privé et renvoie uniquement sa clé interne. */
 export async function storePrivateImage(input: Buffer, mimetype: string): Promise<string> {
   const isPdf = mimetype === 'application/pdf'
-  if (!ALLOWED_MIME.has(mimetype) && !isPdf) {
-    throw new HttpError(415, 'INVALID_IMAGE', 'Formats acceptés : JPEG, PNG, WebP ou PDF.')
+  if ((!isPdf && (!ALLOWED_MIME.has(mimetype) || !hasAllowedImageSignature(input, mimetype))) ||
+      (isPdf && input.subarray(0, 5).toString('ascii') !== '%PDF-')) {
+    throw new HttpError(415, 'INVALID_IMAGE', 'Formats acceptés : JPEG, PNG, WebP ou PDF valides.')
   }
   if (input.byteLength > config.maxPhotoBytes) {
     throw new HttpError(413, 'FILE_TOO_LARGE', 'Le justificatif ne doit pas dépasser 2 Mo.')
-  }
-  if (isPdf && input.subarray(0, 5).toString('ascii') !== '%PDF-') {
-    throw new HttpError(415, 'INVALID_IMAGE', 'Le fichier PDF est invalide ou illisible.')
   }
   try {
     const storedData = isPdf

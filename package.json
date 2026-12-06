@@ -13,6 +13,16 @@
     "prisma:generate": "npm run prisma:generate -w @2ie/api",
     "prisma:deploy": "npm run prisma:deploy -w @2ie/api",
     "prisma:migrate": "npm run prisma:migrate -w @2ie/api",
-    "prisma:seed": "npm run prisma:seed -w @2ie/api"
+    "prisma:seed": "npm run prisma:seed -w @2ie/api",
+    "prisma:validate": "npm run prisma:validate -w @2ie/api"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "overrides": {
+    "@prisma/config": {
+      "deepmerge-ts": "8.0.0",
+      "effect": "3.22.1"
+    }
   }
 }

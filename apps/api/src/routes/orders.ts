@@ -9,7 +9,7 @@ import {
 } from '@2ie/shared'
 import { randomUUID } from 'node:crypto'
 import type { FastifyInstance, FastifyRequest } from 'fastify'
-import { z } from 'zod'
+import { z } from 'zod/v3'
 import { authenticate } from '../middlewares/authenticate'
 import { authorize } from '../middlewares/authorize'
 import { HttpError } from '../lib/errors'

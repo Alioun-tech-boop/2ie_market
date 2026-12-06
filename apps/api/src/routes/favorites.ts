@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify'
-import { z } from 'zod'
+import { z } from 'zod/v3'
 import { HttpError } from '../lib/errors'
 import { listingCardInclude, toListingCard } from '../lib/marketDto'
 import { prisma } from '../lib/prisma'

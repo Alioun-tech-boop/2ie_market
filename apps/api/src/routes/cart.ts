@@ -1,6 +1,6 @@
 import { cartItemSchema, cartNoteSchema } from '@2ie/shared'
 import type { FastifyInstance, FastifyRequest } from 'fastify'
-import { z } from 'zod'
+import { z } from 'zod/v3'
 import { authenticate } from '../middlewares/authenticate'
 import { HttpError } from '../lib/errors'
 import { buildCartDto, cartItemInclude, type CartDto } from '../lib/orderDto'
