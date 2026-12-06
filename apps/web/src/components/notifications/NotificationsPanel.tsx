@@ -6,7 +6,6 @@ import {
   CreditCard,
   CheckCheck,
   CheckCircle2,
-  BellRing,
   Clock3,
   ShoppingBag,
   Volume2,
@@ -73,7 +72,7 @@ function NotificationRow({ item }: { item: NotificationDto }) {
 }
 
 export function NotificationsPanel({ limit = 8 }: { limit?: number }) {
-  const { notifications, unreadCount, loading, markAllRead, notificationPermission, requestNotificationPermission, pushSupported, pushEnabled, enablePushNotifications, disablePushNotifications } = useNotifications()
+  const { notifications, unreadCount, loading, markAllRead, notificationPermission, pushSupported, pushEnabled, enablePushNotifications, disablePushNotifications } = useNotifications()
   const { status } = useAuth()
   const [permissionBusy, setPermissionBusy] = useState(false)
   const visible = notifications.slice(0, limit)
@@ -87,19 +86,16 @@ export function NotificationsPanel({ limit = 8 }: { limit?: number }) {
             {unreadCount > 0 ? `${unreadCount} non lue${unreadCount > 1 ? 's' : ''}` : 'Tout est à jour'}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {notificationPermission !== 'granted' && notificationPermission !== 'unsupported' && (
-            <button type="button" onClick={() => void requestNotificationPermission()} className="inline-flex items-center gap-1.5 rounded-xl border border-accent-200 bg-accent-50 px-3 py-2 text-xs font-extrabold text-accent-800 hover:bg-accent-100">
-              <BellRing className="h-4 w-4" /> Activer les alertes
-            </button>
-          )}
-          {notificationPermission === 'granted' && <span className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-700"><CheckCircle2 className="h-4 w-4" /> Alertes système actives</span>}
-          {unreadCount > 0 && (
-            <button type="button" onClick={() => void markAllRead()} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold text-brand-700 hover:bg-brand-50">
-              <CheckCheck className="h-4 w-4" aria-hidden="true" /> Tout marquer
-            </button>
-          )}
-        </div>
+        {unreadCount > 0 && (
+          <button
+            type="button"
+            onClick={() => void markAllRead()}
+            className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold text-brand-700 hover:bg-brand-50"
+          >
+            <CheckCheck className="h-4 w-4" aria-hidden="true" />
+            Tout marquer
+          </button>
+        )}
       </header>
 
       {status === 'authenticated' && pushSupported && !pushEnabled && (
