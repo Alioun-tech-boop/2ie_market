@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { LayoutGrid, Pencil, Plus, Power, Trash2 } from 'lucide-react'
 import { useToast } from '../ui/Toast'
-import { ApiError } from '../../lib/auth'
+import { userErrorMessage } from '../../lib/auth'
 import { marketApi, type AdminCategory, type CategoryPayload } from '../../lib/market'
 import { Badge } from '../ui/Badge'
 import { Button } from '../ui/Button'
@@ -51,7 +51,7 @@ export function AdminCategoriesPanel() {
         setPosition(Math.min(999, result.categories.reduce((max, item) => Math.max(max, item.position), -1) + 1))
       })
       .catch((cause) => {
-        if (active) setError(cause instanceof ApiError ? cause.message : 'Chargement des catégories impossible.')
+        if (active) setError(userErrorMessage(cause, 'Les catégories n’ont pas pu être chargées. Actualisez la page puis réessayez.'))
       })
       .finally(() => {
         if (active) setLoading(false)
@@ -62,7 +62,7 @@ export function AdminCategoriesPanel() {
   }, [])
 
   function message(cause: unknown): string | undefined {
-    return cause instanceof ApiError ? cause.message : 'Une erreur est survenue.'
+    return userErrorMessage(cause, 'Cette opération sur la catégorie n’a pas pu aboutir. Vérifiez les informations puis réessayez.')
   }
 
   async function createCategory(event: FormEvent<HTMLFormElement>) {

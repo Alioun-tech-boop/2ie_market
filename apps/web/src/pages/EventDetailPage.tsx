@@ -4,6 +4,7 @@ import { CalendarDays, CheckCircle2, MapPin, Ticket, Wallet } from 'lucide-react
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { eventsApi, type StudifyEvent } from '../lib/events'
+import { userErrorMessage } from '../lib/auth'
 
 type TicketStock = Awaited<ReturnType<typeof eventsApi.ticketStock>>
 
@@ -50,7 +51,7 @@ export default function EventDetailPage() {
       const result=await eventsApi.book(id,ticketTypeId)
       if(result.checkoutUrl){window.location.assign(result.checkoutUrl);return}
       setIssued({reference:result.booking.reference,quantity:result.booking.quantity??result.booking.tickets.length,qrPayload:`studify-booking:${result.booking.reference}`})
-    }catch(e){setError(e instanceof Error?e.message:'La réservation a échoué.')}
+    }catch(e){setError(userErrorMessage(e, 'La réservation n’a pas pu être effectuée. Vérifiez la disponibilité des billets puis réessayez.'))}
     finally{setBusy('')}
   }
 
@@ -59,7 +60,7 @@ export default function EventDetailPage() {
     try{
       const result=await eventsApi.retryCreationFee(id)
       window.location.assign(result.checkoutUrl)
-    }catch(e){setError(e instanceof Error?e.message:'Impossible de relancer le paiement des frais de création.');setRetryingFee(false)}
+    }catch(e){setError(userErrorMessage(e, 'Le paiement des frais de création n’a pas pu être relancé. Vérifiez son statut avant de recommencer.'));setRetryingFee(false)}
   }
 
   async function purchaseStand(offerId:string){
@@ -73,7 +74,7 @@ export default function EventDetailPage() {
     try{
       const result=await eventsApi.purchaseStand(id,offerId,quantity)
       window.location.assign(result.checkoutUrl)
-    }catch(e){setError(e instanceof Error?e.message:'Impossible de créer le paiement du stand.');setBuyingStand('')}
+    }catch(e){setError(userErrorMessage(e, 'Le paiement du stand n’a pas pu être créé. Vérifiez la disponibilité de l’offre puis réessayez.'));setBuyingStand('')}
   }
 
   async function purchaseLots(){
@@ -83,20 +84,20 @@ export default function EventDetailPage() {
     try{
       const result=await eventsApi.purchaseLots(id,count)
       window.location.assign(result.checkoutUrl)
-    }catch(e){setError(e instanceof Error?e.message:'Impossible de créer le paiement des lots.');setBuyingLots(false)}
+    }catch(e){setError(userErrorMessage(e, 'L’achat des lots de billets n’a pas pu être lancé. Vérifiez la quantité et réessayez.'));setBuyingLots(false)}
   }
 
 
   async function createScannerAccess(){
     setScannerBusy(true);setError('')
     try{const credentials=await eventsApi.createScannerAccess(id);setScannerCredentials(credentials);setScannerAccess({eligible:true,active:true,expiresAt:credentials.expiresAt})}
-    catch(e){setError(e instanceof Error?e.message:'Impossible de créer l’accès scanner.')}
+    catch(e){setError(userErrorMessage(e, 'L’accès au scanner n’a pas pu être créé. Vérifiez votre autorisation puis réessayez.'))}
     finally{setScannerBusy(false)}
   }
   async function revokeScannerAccess(){
     setScannerBusy(true)
     try{await eventsApi.revokeScannerAccess(id);setScannerAccess(current=>current?{...current,active:false}:current);setScannerCredentials(null)}
-    catch(e){setError(e instanceof Error?e.message:'Impossible de révoquer le lien.')}
+    catch(e){setError(userErrorMessage(e, 'Le lien du scanner n’a pas pu être désactivé. Réessayez dans quelques instants.'))}
     finally{setScannerBusy(false)}
   }
 

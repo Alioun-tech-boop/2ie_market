@@ -6,7 +6,7 @@ import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
 import { useToast } from '../components/ui/Toast'
 import { useAuth } from '../context/AuthContext'
-import { ApiError, authApi } from '../lib/auth'
+import { authApi, userErrorMessage } from '../lib/auth'
 
 export default function VerifyEmailPage() {
   const { email: encodedEmail } = useParams({ from: '/verification-email/$email' })
@@ -30,7 +30,7 @@ export default function VerifyEmailPage() {
       else if (user.role === 'MERCHANT') await navigate({ to: '/profil', replace: true })
       else await navigate({ to: '/', replace: true })
     } catch (cause) {
-      setError(cause instanceof ApiError ? cause.message : 'Vérification impossible. Réessayez.')
+      setError(userErrorMessage(cause, 'Votre adresse e-mail n’a pas pu être vérifiée. Vérifiez le code reçu puis réessayez.'))
     } finally { setLoading(false) }
   }
 
@@ -41,7 +41,7 @@ export default function VerifyEmailPage() {
       const result = await authApi.resendEmailVerification(email)
       showToast({ tone: 'success', title: 'Demande traitée', description: result.message })
     } catch (cause) {
-      setError(cause instanceof ApiError ? cause.message : 'Impossible de renvoyer le code pour le moment.')
+      setError(userErrorMessage(cause, 'Un nouveau code n’a pas pu être envoyé. Vérifiez votre connexion puis réessayez.'))
     } finally { setResending(false) }
   }
 

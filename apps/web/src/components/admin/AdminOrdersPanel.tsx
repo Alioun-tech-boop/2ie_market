@@ -5,7 +5,7 @@ import { Badge } from '../ui/Badge'
 import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
 import { Skeleton } from '../ui/Skeleton'
-import { ApiError } from '../../lib/auth'
+import { userErrorMessage } from '../../lib/auth'
 import { adminApi, type AdminOrderGroup, type AdminPagination } from '../../lib/admin'
 import { formatPrice, siteLabel } from '../../lib/format'
 import { ORDER_STATUSES, orderStatusLabels, orderStatusTones, type OrderStatus } from '../../lib/orderLabels'
@@ -15,7 +15,7 @@ const fieldClasses =
   'h-10 w-full rounded-xl border border-line bg-white px-3 text-sm font-medium text-ink outline-none focus:border-brand-300'
 
 function errorMessage(cause: unknown) {
-  return cause instanceof ApiError ? cause.message : 'Une erreur est survenue.'
+  return userErrorMessage(cause, 'Cette opération n’a pas pu aboutir. Vérifiez vos droits et les informations puis réessayez.')
 }
 
 function OrderGroupCard({ group }: { group: AdminOrderGroup }) {

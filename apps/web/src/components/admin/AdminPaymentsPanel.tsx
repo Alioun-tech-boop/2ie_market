@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ArrowLeft, RefreshCw, Wallet } from 'lucide-react'
 import { adminApi, type AdminEventWallet, type AdminEventWalletDetail, type AdminPaymentWalletSummary } from '../../lib/admin'
-import { ApiError } from '../../lib/auth'
+import { userErrorMessage } from '../../lib/auth'
 import { Button } from '../ui/Button'
 
 function formatXof(value: number | null | undefined) {
@@ -43,7 +43,7 @@ export function AdminPaymentsPanel() {
       setPlatform(platformResult.wallets)
       setEvents(eventResult.wallets)
     } catch (cause) {
-      setError(cause instanceof ApiError ? cause.message : 'Impossible de charger les portefeuilles.')
+      setError(userErrorMessage(cause, 'Les portefeuilles de paiement n’ont pas pu être chargés. Actualisez la page puis réessayez.'))
     } finally {
       setLoading(false)
     }
@@ -58,7 +58,7 @@ export function AdminPaymentsPanel() {
       const result = await adminApi.eventPaymentWallet(eventId)
       setSelected(result.wallet)
     } catch (cause) {
-      setError(cause instanceof ApiError ? cause.message : 'Impossible de charger ce portefeuille.')
+      setError(userErrorMessage(cause, 'Les détails de ce portefeuille n’ont pas pu être chargés. Vérifiez votre accès puis réessayez.'))
     } finally {
       setDetailLoading(false)
     }

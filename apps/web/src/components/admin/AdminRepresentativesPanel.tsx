@@ -3,6 +3,7 @@ import { BadgeCheck, Building2, UserRound } from 'lucide-react'
 import { Card } from '../ui/Card'
 import { Button } from '../ui/Button'
 import { marketApi, type Establishment } from '../../lib/market'
+import { userErrorMessage } from '../../lib/auth'
 import { adminApi } from '../../lib/admin'
 
 type Candidate = { id: string; firstName: string; lastName: string; email: string; role: string }
@@ -15,11 +16,11 @@ export function AdminRepresentativesPanel() {
   const [loading,setLoading]=useState(true)
   const [saving,setSaving]=useState(false)
   const [error,setError]=useState('')
-  async function loadSchools(){try{const r=await marketApi.establishments();setSchools(r.establishments);if(!schoolId&&r.establishments[0])setSchoolId(r.establishments[0].id)}catch{setError('Impossible de charger les établissements.')}finally{setLoading(false)}}
-  async function loadCandidates(id:string){if(!id)return;setError('');try{const r=await adminApi.representativeCandidates(id);setCandidates(r.users);setCurrent(r.establishment.representativeUser);setSelected(r.establishment.representativeUser?.id??'')}catch{setError('Impossible de charger les utilisateurs de cet établissement.')}}
+  async function loadSchools(){try{const r=await marketApi.establishments();setSchools(r.establishments);if(!schoolId&&r.establishments[0])setSchoolId(r.establishments[0].id)}catch(e){setError(userErrorMessage(e, 'La liste des établissements n’a pas pu être chargée. Actualisez la page puis réessayez.'))}finally{setLoading(false)}}
+  async function loadCandidates(id:string){if(!id)return;setError('');try{const r=await adminApi.representativeCandidates(id);setCandidates(r.users);setCurrent(r.establishment.representativeUser);setSelected(r.establishment.representativeUser?.id??'')}catch(e){setError(userErrorMessage(e, 'Les utilisateurs de cet établissement n’ont pas pu être chargés. Vérifiez votre connexion puis réessayez.'))}}
   useEffect(()=>{void loadSchools()},[])
   useEffect(()=>{if(schoolId)void loadCandidates(schoolId)},[schoolId])
-  async function save(){setSaving(true);setError('');try{const r=await adminApi.setRepresentative(schoolId,selected||null);setCurrent(r.establishment.representativeUser);setSelected(r.establishment.representativeUser?.id??'')}catch(e){setError(e instanceof Error?e.message:'La désignation a échoué.')}finally{setSaving(false)}}
+  async function save(){setSaving(true);setError('');try{const r=await adminApi.setRepresentative(schoolId,selected||null);setCurrent(r.establishment.representativeUser);setSelected(r.establishment.representativeUser?.id??'')}catch(e){setError(userErrorMessage(e, 'La désignation du représentant n’a pas pu être enregistrée. Vérifiez l’établissement et l’utilisateur sélectionnés puis réessayez.'))}finally{setSaving(false)}}
   return <div className="space-y-5">
     <Card className="space-y-4 p-5 sm:p-6"><div className="flex items-start gap-3"><Building2 className="mt-1 h-5 w-5 text-brand-600"/><div><h2 className="font-black text-ink">Désignation du représentant</h2><p className="mt-1 text-sm text-ink-muted">Un représentant actif par établissement. Son rôle de compte (client ou commerçant) reste inchangé.</p></div></div>
     {loading?<p className="text-sm text-ink-muted">Chargement…</p>:<><label className="grid gap-1 text-sm font-bold text-ink">Établissement<select value={schoolId} onChange={e=>setSchoolId(e.target.value)} className="h-11 rounded-xl border border-line px-3">{schools.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>

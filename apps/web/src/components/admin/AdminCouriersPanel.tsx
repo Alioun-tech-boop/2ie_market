@@ -3,7 +3,7 @@ import { Bike, Clock3, MapPin, Pencil, Plus, ShieldCheck, Trash2 } from 'lucide-
 import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
 import { useToast } from '../ui/Toast'
-import { ApiError } from '../../lib/auth'
+import { userErrorMessage } from '../../lib/auth'
 import { adminApi, type AdminCourier } from '../../lib/admin'
 
 const DAYS = [
@@ -29,7 +29,7 @@ export function AdminCouriersPanel() {
   const load = useCallback(async () => {
     setLoading(true)
     try { setCouriers((await adminApi.couriers()).couriers) }
-    catch (error) { showToast({ tone: 'accent', title: 'Livreurs indisponibles', description: error instanceof ApiError ? error.message : 'Réessayez.' }) }
+    catch (error) { showToast({ tone: 'accent', title: 'Livreurs indisponibles', description: userErrorMessage(error, 'La liste des livreurs n’a pas pu être chargée. Actualisez la page puis réessayez.') }) }
     finally { setLoading(false) }
   }, [showToast])
   useEffect(() => { void load() }, [load])
@@ -58,13 +58,13 @@ export function AdminCouriersPanel() {
       reset()
       await load()
     } catch (error) {
-      showToast({ tone: 'accent', title: 'Enregistrement impossible', description: error instanceof ApiError ? error.message : 'Vérifiez les informations.' })
+      showToast({ tone: 'accent', title: 'Enregistrement impossible', description: userErrorMessage(error, 'Le livreur n’a pas pu être enregistré. Vérifiez les coordonnées et les horaires puis réessayez.') })
     } finally { setSaving(false) }
   }
   async function deactivate(courier: AdminCourier) {
     if (!window.confirm('Désactiver ' + courier.fullName + ' ?')) return
     try { await adminApi.deactivateCourier(courier.id); await load(); showToast({ tone: 'success', title: 'Livreur désactivé' }) }
-    catch (error) { showToast({ tone: 'accent', title: 'Action impossible', description: error instanceof ApiError ? error.message : 'Réessayez.' }) }
+    catch (error) { showToast({ tone: 'accent', title: 'Action impossible', description: userErrorMessage(error, 'La modification du livreur n’a pas pu être effectuée. Actualisez la page puis réessayez.') }) }
   }
 
   return <div className="space-y-5">

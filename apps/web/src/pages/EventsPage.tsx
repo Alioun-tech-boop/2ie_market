@@ -4,6 +4,7 @@ import { CalendarDays, MapPin, Plus, Ticket, Users } from 'lucide-react'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { eventsApi, type StudifyEvent } from '../lib/events'
+import { userErrorMessage } from '../lib/auth'
 
 const dateLabel = (value: string) => new Date(value).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })
 
@@ -46,7 +47,7 @@ export default function EventsPage() {
         standOffers: standOffers.map(s => ({ name: s.name, description: s.description || null, priceCents: Number(s.price), quota: Number(s.quota) })),
       })
       window.location.assign(created.checkoutUrl)
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Impossible de créer cet événement.') }
+    } catch (cause) { setError(userErrorMessage(cause, 'Votre événement n’a pas pu être créé. Vérifiez les champs obligatoires et l’affiche puis réessayez.')) }
     finally { setSaving(false) }
   }
 

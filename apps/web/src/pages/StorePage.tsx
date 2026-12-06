@@ -6,7 +6,7 @@ import { EmptyState } from '../components/ui/EmptyState'
 import { Skeleton } from '../components/ui/Skeleton'
 import { useToast } from '../components/ui/Toast'
 import { useAuth } from '../context/AuthContext'
-import { ApiError, assetUrl } from '../lib/auth'
+import { ApiError, assetUrl, userErrorMessage } from '../lib/auth'
 import { siteLabel } from '../lib/format'
 import { marketApi, type Listing, type PublicStore, type StoreReview } from '../lib/market'
 
@@ -157,7 +157,7 @@ export default function StorePage() {
                     setReviewComment('')
                     showToast({ tone: 'success', title: 'Avis enregistré', description: 'Merci pour votre retour.' })
                   } catch (error) {
-                    showToast({ tone: 'info', title: 'Avis non envoyé', description: error instanceof ApiError ? error.message : 'Une commande terminée est nécessaire pour publier un avis.' })
+                    showToast({ tone: 'info', title: 'Avis non envoyé', description: userErrorMessage(error, 'Pour publier un avis, vous devez avoir effectué une commande terminée auprès de cette boutique.') })
                   } finally {
                     setReviewSubmitting(false)
                   }

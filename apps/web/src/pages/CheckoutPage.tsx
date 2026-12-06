@@ -24,7 +24,7 @@ import { Skeleton } from '../components/ui/Skeleton'
 import { useToast } from '../components/ui/Toast'
 import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
-import { ApiError } from '../lib/auth'
+import { ApiError, userErrorMessage } from '../lib/auth'
 import { formatPrice, siteLabel } from '../lib/format'
 import { shortTypeLabels } from '../lib/listingLabels'
 import { defaultSearchState } from '../lib/market'
@@ -194,7 +194,7 @@ export default function CheckoutPage() {
       submittedRef.current = false
       if (cause instanceof ApiError) {
         setFieldErrors(cause.issues?.fieldErrors ?? {})
-        setFormError(cause.issues?.formErrors?.[0] ?? cause.message)
+        setFormError(userErrorMessage(cause, 'La commande n’a pas pu être enregistrée. Vérifiez les informations de livraison puis réessayez.'))
       } else {
         setFormError('La commande n’a pas pu être enregistrée. Réessayez.')
       }

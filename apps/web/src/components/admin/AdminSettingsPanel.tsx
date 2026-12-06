@@ -5,7 +5,7 @@ import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
 import { Skeleton } from '../ui/Skeleton'
 import { useToast } from '../ui/Toast'
-import { ApiError, assetUrl } from '../../lib/auth'
+import { assetUrl, userErrorMessage } from '../../lib/auth'
 import { usePlatform } from '../../context/PlatformContext'
 import { adminApi, type PlatformSettings } from '../../lib/admin'
 
@@ -13,7 +13,7 @@ const fieldClasses =
   'h-11 w-full rounded-xl border border-line bg-white px-3 text-sm font-medium text-ink outline-none focus:border-brand-300'
 
 function errorMessage(cause: unknown) {
-  return cause instanceof ApiError ? cause.message : 'Une erreur est survenue.'
+  return userErrorMessage(cause, 'Cette opération sur les paramètres n’a pas pu aboutir. Vérifiez les informations puis réessayez.')
 }
 
 export function AdminSettingsPanel() {

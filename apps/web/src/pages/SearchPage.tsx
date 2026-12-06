@@ -17,7 +17,7 @@ import { EmptyState } from '../components/ui/EmptyState'
 import { Skeleton } from '../components/ui/Skeleton'
 import { useToast } from '../components/ui/Toast'
 import { useAuth } from '../context/AuthContext'
-import { ApiError } from '../lib/auth'
+import { userErrorMessage } from '../lib/auth'
 import { siteLabel } from '../lib/format'
 import { availabilityLabels, shortTypeLabels } from '../lib/listingLabels'
 import {
@@ -131,7 +131,7 @@ export default function SearchPage() {
       })
       .catch((cause) => {
         if (id !== requestId.current) return
-        setError(cause instanceof ApiError ? cause.message : 'Impossible de charger les annonces.')
+        setError(userErrorMessage(cause, 'Les annonces n’ont pas pu être chargées. Vérifiez votre connexion puis réessayez.'))
         showToast({ tone: 'info', title: 'Recherche impossible', description: 'Veuillez réessayer dans un instant.' })
       })
       .finally(() => {

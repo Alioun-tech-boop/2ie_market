@@ -23,7 +23,7 @@ import { Card } from '../components/ui/Card'
 import { Input } from '../components/ui/Input'
 import { useToast } from '../components/ui/Toast'
 import { useAuth } from '../context/AuthContext'
-import { ApiError, assetUrl, type DeliveryMode, type SelfUser } from '../lib/auth'
+import { ApiError, assetUrl, type DeliveryMode, type SelfUser, userErrorMessage } from '../lib/auth'
 import { cn } from '../lib/cn'
 
 type Tab = 'infos' | 'localisation' | 'notifications' | 'boutique'
@@ -36,7 +36,7 @@ const tabs: { id: Tab; label: string; icon: typeof UserRound; merchantOnly?: boo
 ]
 
 function messageOf(cause: unknown): string {
-  return cause instanceof ApiError ? cause.message : 'Une erreur est survenue.'
+  return userErrorMessage(cause, 'Cette modification n’a pas pu être enregistrée. Vérifiez les informations puis réessayez.')
 }
 
 function fieldOf(cause: unknown, field: string): string | undefined {

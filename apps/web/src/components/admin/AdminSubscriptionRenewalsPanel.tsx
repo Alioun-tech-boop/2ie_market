@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { AlertTriangle, CheckCircle2, ExternalLink, RefreshCw, XCircle } from 'lucide-react'
 import { useToast } from '../ui/Toast'
-import { ApiError } from '../../lib/auth'
+import { userErrorMessage } from '../../lib/auth'
 import { adminApi, type OverdueSubscription, type SubscriptionRenewal } from '../../lib/admin'
 
 export function AdminSubscriptionRenewalsPanel() {
@@ -19,7 +19,7 @@ export function AdminSubscriptionRenewalsPanel() {
       setRenewals(result.renewals)
       setOverdue(result.overdue)
     } catch (error) {
-      showToast({ tone: 'accent', title: 'Renouvellements indisponibles', description: error instanceof ApiError ? error.message : 'Impossible de charger les renouvellements.' })
+      showToast({ tone: 'accent', title: 'Renouvellements indisponibles', description: userErrorMessage(error, 'La liste des renouvellements n’a pas pu être chargée. Actualisez la page puis réessayez.') })
     } finally {
       setLoading(false)
     }
@@ -45,7 +45,7 @@ export function AdminSubscriptionRenewalsPanel() {
       })
       await load()
     } catch (error) {
-      showToast({ tone: 'accent', title: 'Décision non enregistrée', description: error instanceof ApiError ? error.message : 'Réessayez.' })
+      showToast({ tone: 'accent', title: 'Décision non enregistrée', description: userErrorMessage(error, 'La décision sur ce renouvellement n’a pas pu être enregistrée. Actualisez la page puis réessayez.') })
     } finally {
       setBusyId(null)
     }

@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react'
 import { useToast } from '../components/ui/Toast'
+import { userErrorMessage } from '../lib/auth'
 import { notificationStreamUrl, notificationsApi, type NotificationDto } from '../lib/notifications'
 import { useAuth } from './AuthContext'
 
@@ -91,7 +92,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       showToast({
         title: 'Activation des notifications impossible',
-        description: error instanceof Error ? error.message : 'Vérifiez la configuration Push et réessayez.',
+        description: userErrorMessage(error, 'Les notifications ne peuvent pas être activées pour le moment. Vérifiez les autorisations de votre navigateur puis réessayez.'),
         tone: 'accent',
       })
       return window.Notification.permission

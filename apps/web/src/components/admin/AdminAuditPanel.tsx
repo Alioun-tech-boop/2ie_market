@@ -4,7 +4,7 @@ import { Badge } from '../ui/Badge'
 import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
 import { Skeleton } from '../ui/Skeleton'
-import { ApiError } from '../../lib/auth'
+import { userErrorMessage } from '../../lib/auth'
 import { adminApi, type AdminAuditEntry, type AdminPagination } from '../../lib/admin'
 
 const ACTION_LABELS: Record<string, string> = {
@@ -27,7 +27,7 @@ const ACTION_LABELS: Record<string, string> = {
 }
 
 function errorMessage(cause: unknown) {
-  return cause instanceof ApiError ? cause.message : 'Une erreur est survenue.'
+  return userErrorMessage(cause, 'Les informations demandées n’ont pas pu être chargées. Actualisez la page puis réessayez.')
 }
 
 export function AdminAuditPanel() {
