@@ -90,6 +90,51 @@ export async function notificationRoutes(app: FastifyInstance) {
     return { ok: true }
   })
 
+  app.get('/notifications/push/public-key', guard, async () => {
+    if (!config.webPushPublicKey || !config.webPushPrivateKey || !config.webPushSubject) {
+      throw new HttpError(503, 'PUSH_NOT_CONFIGURED', 'Les notifications Push ne sont pas encore configurées sur le serveur.')
+    }
+    return { publicKey: config.webPushPublicKey }
+  })
+
+  const pushSubscriptionSchema = z.object({
+    endpoint: z.string().url().max(2048).refine((value) => new URL(value).protocol === 'https:', 'Endpoint Push HTTPS requis.'),
+    keys: z.object({
+      p256dh: z.string().min(32).max(256),
+      auth: z.string().min(16).max(256),
+    }),
+  })
+
+  app.post('/notifications/push/subscribe', guard, async (request) => {
+    if (!config.webPushPublicKey || !config.webPushPrivateKey || !config.webPushSubject) {
+      throw new HttpError(503, 'PUSH_NOT_CONFIGURED', 'Les notifications Push ne sont pas encore configurées sur le serveur.')
+    }
+    const input = pushSubscriptionSchema.parse(request.body)
+    await prisma.pushSubscription.upsert({
+      where: { endpoint: input.endpoint },
+      create: {
+        userId: request.user!.id,
+        endpoint: input.endpoint,
+        p256dh: input.keys.p256dh,
+        auth: input.keys.auth,
+      },
+      update: {
+        userId: request.user!.id,
+        p256dh: input.keys.p256dh,
+        auth: input.keys.auth,
+      },
+    })
+    return { ok: true }
+  })
+
+  app.delete('/notifications/push/subscribe', guard, async (request) => {
+    const input = z.object({ endpoint: z.string().url().max(2048) }).parse(request.body)
+    await prisma.pushSubscription.deleteMany({
+      where: { userId: request.user!.id, endpoint: input.endpoint },
+    })
+    return { ok: true }
+  })
+
   app.get('/notifications', guard, async (request) => {
     await runSubscriptionReminders()
     const userId = request.user!.id
