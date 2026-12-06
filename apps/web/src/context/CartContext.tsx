@@ -10,7 +10,7 @@ import {
 } from 'react'
 import { useToast } from '../components/ui/Toast'
 import { useAuth } from './AuthContext'
-import { ApiError } from '../lib/auth'
+import { userErrorMessage } from '../lib/auth'
 import type { CartDto } from '../lib/orders'
 import { ordersApi } from '../lib/orders'
 
@@ -31,7 +31,7 @@ const emptyCart: CartDto = { currency: 'XOF', itemCount: 0, totalCents: 0, group
 const CartContext = createContext<CartContextValue | null>(null)
 
 function errorMessage(cause: unknown): string {
-  return cause instanceof ApiError ? cause.message : 'Le service est momentanément indisponible.'
+  return userErrorMessage(cause, 'Votre panier n’a pas pu être mis à jour. Vérifiez votre connexion puis réessayez.')
 }
 
 export function CartProvider({ children }: { children: ReactNode }) {
