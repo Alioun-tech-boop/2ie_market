@@ -190,7 +190,7 @@ export async function eventRoutes(app: FastifyInstance) {
         customerEmail: buyer.email,
         customerPhone: buyer.phoneE164,
         returnUrl: `${config.frontendUrl}/evenements/${event.id}?payment=event-creation`,
-        metadata: { purpose: 'EVENT_CREATION_FEE', record_id: event.id },
+        metadata: { purpose: 'EVENT_CREATION_FEE', record_id: event.id, event_id: event.id },
       })
       await prisma.event.updateMany({
         where: { id, creationFeeStatus: 'INITIATING' },
