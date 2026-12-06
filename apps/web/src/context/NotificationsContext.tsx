@@ -156,6 +156,61 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     } catch { /* Son facultatif. */ }
   }, [])
 
+  const announceNotification = useCallback((incoming: NotificationDto) => {
+    const urgent = incoming.type === 'NEW_ORDER' || incoming.type === 'ORDER_PLACED' || incoming.type === 'ORDER_STATUS'
+    playNotificationAlert()
+    try {
+      if ('vibrate' in navigator) navigator.vibrate(urgent ? [180, 90, 180, 90, 320] : [120, 70, 120])
+    } catch { /* Vibration facultative selon l'appareil. */ }
+
+    showToast({
+      title: urgent ? `🔔 ${incoming.title.toUpperCase()}` : incoming.title,
+      description: incoming.message,
+      tone: urgent ? 'urgent' : 'info',
+      duration: urgent ? 20000 : 9000,
+      href: incoming.href,
+      urgent,
+    })
+
+    if (notificationPermission === 'granted' && 'serviceWorker' in navigator) {
+      void navigator.serviceWorker.ready.then(async (registration) => {
+        const tag = `studify-${incoming.id}`
+        const existing = await registration.getNotifications({ tag })
+        if (existing.length > 0) return
+        await registration.showNotification(incoming.title, {
+          body: incoming.message,
+          icon: '/studify-icon.svg',
+          badge: '/studify-icon.svg',
+          tag,
+          renotify: false,
+          data: { href: incoming.href },
+        })
+      }).catch(() => {
+        // Le toast dans l'application reste disponible si le navigateur bloque l'alerte système.
+      })
+    }
+  }, [playNotificationAlert, showToast, notificationPermission])
+
+  useEffect(() => {
+    if (!pushSupported) return
+    void navigator.serviceWorker.register('/service-worker.js', { updateViaCache: 'none' }).catch(() => {
+      // L'application reste utilisable sans Push ; l'état est signalé dans le centre de notifications.
+    })
+  }, [pushSupported])
+
+  useEffect(() => {
+    if (!pushSupported) return
+    const refreshPermission = () => {
+      setNotificationPermission(window.Notification.permission)
+    }
+    window.addEventListener('focus', refreshPermission)
+    document.addEventListener('visibilitychange', refreshPermission)
+    return () => {
+      window.removeEventListener('focus', refreshPermission)
+      document.removeEventListener('visibilitychange', refreshPermission)
+    }
+  }, [pushSupported])
+
   const refresh = useCallback(async () => {
     const version = ++requestVersion.current
     if (status !== 'authenticated') {
@@ -202,13 +257,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         seenIds.current.add(incoming.id)
         setNotifications((current) => [incoming, ...current].slice(0, 50))
         if (!incoming.read) setUnreadCount((count) => count + 1)
-        playNotificationAlert()
-
-        if (incoming.type === 'NEW_ORDER') {
-          showToast({ title: `🔔 NOUVELLE COMMANDE · ${incoming.title}`, description: incoming.message, tone: 'success', duration: 12000 })
-        } else if (incoming.type !== 'ORDER_PLACED') {
-          showToast({ title: incoming.title, description: incoming.message, tone: 'info' })
-        }
+        announceNotification(incoming)
       } catch {
         // Message SSE ignoré s'il est mal formé.
       }
@@ -233,7 +282,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       source.close()
       window.clearInterval(fallback)
     }
-  }, [status, refresh, showToast, playNotificationAlert])
+  }, [status, refresh, announceNotification])
 
   const markRead = useCallback(async (id: string) => {
     try {
