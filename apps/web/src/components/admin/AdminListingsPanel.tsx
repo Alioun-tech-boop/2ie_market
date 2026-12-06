@@ -6,7 +6,7 @@ import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
 import { Skeleton } from '../ui/Skeleton'
 import { useToast } from '../ui/Toast'
-import { ApiError, assetUrl } from '../../lib/auth'
+import { assetUrl, userErrorMessage } from '../../lib/auth'
 import { adminApi, type AdminListing, type AdminPagination, type ModerationAction } from '../../lib/admin'
 import { formatPrice, siteLabel } from '../../lib/format'
 import { typeLabels } from '../../lib/listingLabels'
@@ -31,7 +31,7 @@ const STATUS_TONES: Record<ListingStatus, 'success' | 'accent' | 'muted' | 'neut
 }
 
 function errorMessage(cause: unknown) {
-  return cause instanceof ApiError ? cause.message : 'Une erreur est survenue.'
+  return userErrorMessage(cause, 'Cette opération n’a pas pu aboutir. Vérifiez vos droits et les informations puis réessayez.')
 }
 
 export function AdminListingsPanel() {
