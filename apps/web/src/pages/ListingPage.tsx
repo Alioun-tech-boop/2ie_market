@@ -13,7 +13,7 @@ import { Skeleton } from '../components/ui/Skeleton'
 import { useToast } from '../components/ui/Toast'
 import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
-import { ApiError, assetUrl } from '../lib/auth'
+import { ApiError, assetUrl, userErrorMessage } from '../lib/auth'
 import { formatPrice, siteLabel } from '../lib/format'
 import { conditionLabels, durationLabel } from '../lib/listingLabels'
 import { marketApi, type Listing, type ListingReview } from '../lib/market'
@@ -87,7 +87,7 @@ export default function ListingPage() {
       setReviewComment('')
       showToast({ tone: 'success', title: 'Avis publié', description: 'Merci pour votre retour.' })
     } catch (error) {
-      showToast({ tone: 'info', title: 'Publication impossible', description: error instanceof ApiError ? error.message : 'Réessayez dans un instant.' })
+      showToast({ tone: 'info', title: 'Publication impossible', description: userErrorMessage(error, 'Cette annonce n’a pas pu être publiée. Vérifiez votre connexion et réessayez.') })
     } finally { setReviewSubmitting(false) }
   }
 
