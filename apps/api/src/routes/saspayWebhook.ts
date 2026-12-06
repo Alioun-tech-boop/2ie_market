@@ -72,6 +72,8 @@ async function recordPaymentLedger(
       payload: input.payload,
     },
     update: {
+      destinationKey,
+      eventId: input.eventId,
       status: input.status,
       amount: input.amount,
       chargedAmount: input.chargedAmount,
