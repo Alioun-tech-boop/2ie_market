@@ -19,7 +19,7 @@ const eventInput = z.object({
   location: z.string().trim().min(2).max(240),
   coverUrl: z.string().url().max(500),
   payoutProvider: z.enum(['ORANGE_MONEY', 'MOOV_MONEY']),
-  payoutPhone: z.string().trim().transform((value) => value.replace(/[\\s.-]/g, '')).refine((value) => /^(?:\\+?226)?[0-9]{8}$/.test(value), 'Saisissez un numéro burkinabè valide de 8 chiffres, avec ou sans indicatif +226.').transform((value) => `+226${value.replace(/^\\+?226/, '')}`),
+  payoutPhone: z.string().trim().transform((value) => value.replace(/[ ().-]/g, '')).refine((value) => /^(?:[+]226)?[0-9]{8}$/.test(value), 'Saisissez un numéro burkinabè valide de 8 chiffres, avec ou sans indicatif +226.').transform((value) => `+226${value.replace(/^[+]226/, '')}`),
   startsAt: z.string().datetime(),
   endsAt: z.string().datetime().optional().nullable(),
   visibility: z.enum(['PUBLIC', 'ESTABLISHMENT']).default('ESTABLISHMENT'),
