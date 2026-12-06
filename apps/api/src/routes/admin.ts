@@ -1229,4 +1229,117 @@ export async function adminRoutes(app: FastifyInstance) {
     return { courier }
   })
 
+
+  app.get('/payments/wallets/summary', adminGuard, async () => {
+    const groups = await prisma.paymentLedgerEntry.groupBy({
+      by: ['destinationKey', 'status'],
+      _count: { _all: true },
+      _sum: { amount: true, chargedAmount: true, netAmount: true },
+      orderBy: [{ destinationKey: 'asc' }, { status: 'asc' }],
+    })
+    return {
+      wallets: groups.map((group) => ({
+        destinationKey: group.destinationKey,
+        status: group.status,
+        transactions: group._count._all,
+        amountXof: group._sum.amount ?? 0,
+        chargedXof: group._sum.chargedAmount ?? 0,
+        netXof: group._sum.netAmount ?? 0,
+      })),
+    }
+  })
+
+  app.get('/payments/events/wallets', adminGuard, async () => {
+    const [events, groups] = await Promise.all([
+      prisma.event.findMany({
+        take: 200,
+        orderBy: { createdAt: 'desc' },
+        select: { id: true, title: true, status: true },
+      }),
+      prisma.paymentLedgerEntry.groupBy({
+        by: ['eventId'],
+        where: { eventId: { not: null }, status: 'SUCCEEDED' },
+        _count: { _all: true },
+        _sum: { amount: true, chargedAmount: true, netAmount: true },
+      }),
+    ])
+    const totalsByEvent = new Map(groups.flatMap((group) => group.eventId ? [[group.eventId, group] as const] : []))
+    return {
+      wallets: events.map((event) => {
+        const group = totalsByEvent.get(event.id)
+        return {
+          destinationKey: `EVENT:${event.id}`,
+          event,
+          transactions: group?._count._all ?? 0,
+          amountXof: group?._sum.amount ?? 0,
+          chargedXof: group?._sum.chargedAmount ?? null,
+          netXof: group?._sum.netAmount ?? null,
+        }
+      }),
+    }
+  })
+
+  app.get('/payments/events/:id/wallet', adminGuard, async (request) => {
+    const { id } = idParamSchema.parse(request.params)
+    const event = await prisma.event.findUnique({ where: { id }, select: { id: true, title: true } })
+    if (!event) throw new HttpError(404, 'EVENT_NOT_FOUND', 'Événement introuvable.')
+
+    const where = { eventId: id }
+    const [summary, byPurpose, entries] = await Promise.all([
+      prisma.paymentLedgerEntry.aggregate({
+        where: { ...where, status: 'SUCCEEDED' },
+        _count: { _all: true },
+        _sum: { amount: true, chargedAmount: true, netAmount: true },
+      }),
+      prisma.paymentLedgerEntry.groupBy({
+        by: ['purpose', 'status'],
+        where,
+        _count: { _all: true },
+        _sum: { amount: true, chargedAmount: true, netAmount: true },
+        orderBy: [{ purpose: 'asc' }, { status: 'asc' }],
+      }),
+      prisma.paymentLedgerEntry.findMany({
+        where,
+        take: 50,
+        orderBy: { receivedAt: 'desc' },
+        select: {
+          id: true,
+          providerTransactionId: true,
+          purpose: true,
+          recordId: true,
+          amount: true,
+          chargedAmount: true,
+          netAmount: true,
+          currency: true,
+          status: true,
+          receivedAt: true,
+        },
+      }),
+    ])
+
+    return {
+      wallet: {
+        destinationKey: `EVENT:${id}`,
+        event,
+        successfulTransactions: summary._count._all,
+        amountXof: summary._sum.amount ?? 0,
+        chargedXof: summary._sum.chargedAmount ?? 0,
+        netXof: summary._sum.netAmount ?? 0,
+        byPurpose: byPurpose.map((group) => ({
+          purpose: group.purpose,
+          status: group.status,
+          transactions: group._count._all,
+          amountXof: group._sum.amount ?? 0,
+          chargedXof: group._sum.chargedAmount ?? 0,
+          netXof: group._sum.netAmount ?? 0,
+        })),
+        recentTransactions: entries.map((entry) => ({
+          ...entry,
+          receivedAt: entry.receivedAt.toISOString(),
+        })),
+      },
+    }
+  })
+
+
 }

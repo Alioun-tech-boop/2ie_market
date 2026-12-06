@@ -201,6 +201,54 @@ export interface AdminOverview {
   recentAudit: AdminAuditEntry[]
 }
 
+
+export interface AdminPaymentWalletSummary {
+  destinationKey: string
+  status: string
+  transactions: number
+  amountXof: number
+  chargedXof: number | null
+  netXof: number | null
+}
+
+export interface AdminEventWallet {
+  destinationKey: string
+  event: { id: string; title: string; status: string }
+  transactions: number
+  amountXof: number
+  chargedXof: number | null
+  netXof: number | null
+}
+
+export interface AdminEventWalletDetail {
+  destinationKey: string
+  event: { id: string; title: string }
+  successfulTransactions: number
+  amountXof: number
+  chargedXof: number
+  netXof: number
+  byPurpose: Array<{
+    purpose: string
+    status: string
+    transactions: number
+    amountXof: number
+    chargedXof: number | null
+    netXof: number | null
+  }>
+  recentTransactions: Array<{
+    id: string
+    providerTransactionId: string
+    purpose: string
+    recordId: string
+    amount: number
+    chargedAmount: number | null
+    netAmount: number | null
+    currency: string
+    status: string
+    receivedAt: string
+  }>
+}
+
 function withQuery(path: string, params: Record<string, string | number | undefined>): string {
   const search = new URLSearchParams()
   Object.entries(params).forEach(([key, value]) => {
@@ -211,6 +259,10 @@ function withQuery(path: string, params: Record<string, string | number | undefi
 }
 
 export const adminApi = {
+  paymentWallets: () => api<{ wallets: AdminPaymentWalletSummary[] }>('/admin/payments/wallets/summary'),
+  eventPaymentWallets: () => api<{ wallets: AdminEventWallet[] }>('/admin/payments/events/wallets'),
+  eventPaymentWallet: (id: string) => api<{ wallet: AdminEventWalletDetail }>(`/admin/payments/events/${encodeURIComponent(id)}/wallet`),
+
   overview: () => api<AdminOverview>('/admin/overview'),
 
   couriers: () => api<{ couriers: AdminCourier[] }>('/admin/couriers'),
