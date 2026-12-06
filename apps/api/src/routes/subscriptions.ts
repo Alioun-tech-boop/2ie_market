@@ -8,6 +8,7 @@ import { authorize } from '../middlewares/authorize'
 import { publishNotification, toNotificationDto } from '../lib/notifications'
 import { createSasPayCheckout } from '../lib/saspay'
 import { config } from '../config'
+import { sendSubscriptionRenewalEmail } from '../lib/transactionalEmails'
 
 const idParam = z.object({ id: z.string().uuid() })
 const MONTHLY_PRICE = 500
@@ -211,6 +212,19 @@ export async function subscriptionRoutes(app: FastifyInstance) {
       return notification
     })
     publishNotification(createdNotification.userId, toNotificationDto(createdNotification))
+    if (approved) {
+      const renewedStore = await prisma.store.findUnique({ where: { id: payment.storeId }, select: { subscriptionExpiresAt: true } })
+      if (renewedStore?.subscriptionExpiresAt) {
+        void sendSubscriptionRenewalEmail({
+          to: payment.store.owner.email,
+          firstName: payment.store.owner.firstName,
+          storeName: payment.store.name,
+          amount: payment.amount,
+          durationMonths: payment.durationMonths,
+          expiresAt: renewedStore.subscriptionExpiresAt,
+        }).catch((error) => request.log.error({ err: error, paymentId: id }, 'Unable to send subscription renewal email'))
+      }
+    }
     return { ok: true, status: approved ? 'APPROVED' : 'REJECTED' }
   })
 }
