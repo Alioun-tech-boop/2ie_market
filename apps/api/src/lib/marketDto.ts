@@ -89,6 +89,7 @@ export function toPublicListing(listing: ListingWithRelations) {
       name: listing.store.name,
       slug: listing.store.slug,
       logoUrl: listing.store.logoUrl,
+      coverUrl: listing.store.coverUrl,
       site: listing.store.location?.site ?? null,
       establishment: listing.store.establishment ?? null,
     },
