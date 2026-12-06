@@ -3,6 +3,7 @@ import { Camera, CameraOff, CheckCircle2, ScanLine, XCircle } from 'lucide-react
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { eventsApi } from '../lib/events'
+import { userErrorMessage } from '../lib/auth'
 
 type Detector = { detect: (source: HTMLVideoElement) => Promise<Array<{ rawValue: string }>> }
 type DetectorWindow = Window & { BarcodeDetector?: new (options?: { formats: string[] }) => Detector }
@@ -19,7 +20,7 @@ export default function TicketScannerPage({ accessToken }: { accessToken?: strin
   const [result,setResult]=useState<Awaited<ReturnType<typeof eventsApi.scan>>|null>(null)
   const [error,setError]=useState('')
   async function stop(){stream.current?.getTracks().forEach(t=>t.stop());stream.current=null;setActive(false)}
-  async function verify(value:string){if(!value.trim()||busy)return;setBusy(true);setError('');try{setResult(shared && accessToken ? await eventsApi.scanShared(accessToken,value.trim(),password,scannerLabel) : await eventsApi.scan(value.trim()));await stop()}catch(e){setError(e instanceof Error?e.message:'Contrôle impossible.')}finally{setBusy(false)}}
+  async function verify(value:string){if(!value.trim()||busy)return;setBusy(true);setError('');try{setResult(shared && accessToken ? await eventsApi.scanShared(accessToken,value.trim(),password,scannerLabel) : await eventsApi.scan(value.trim()));await stop()}catch(e){setError(userErrorMessage(e, 'Le billet n’a pas pu être contrôlé. Vérifiez le code du billet et votre connexion puis réessayez.'))}finally{setBusy(false)}}
   async function start(){
     setError('');setResult(null)
     if(shared&&password.length<8){setError('Saisissez le mot de passe transmis par le représentant.');return}
