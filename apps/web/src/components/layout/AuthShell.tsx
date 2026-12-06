@@ -4,6 +4,7 @@ import { ArrowLeft } from 'lucide-react'
 import { Card } from '../ui/Card'
 import { Logo } from '../ui/Logo'
 import '../../auth-experience.css'
+import '../../auth-video.css'
 
 export function AuthShell({
   title,
