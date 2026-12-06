@@ -209,8 +209,8 @@ export async function authRoutes(app: FastifyInstance) {
     const body = request.body as { email?: unknown; code?: unknown }
     const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : ''
     const code = typeof body?.code === 'string' ? body.code.trim() : ''
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 160) throw new HttpError(400, 'INVALID_EMAIL', 'Adresse e-mail invalide.')
-    if (!/^\\d{6}$/.test(code)) throw new HttpError(400, 'INVALID_VERIFICATION_CODE', 'Le code doit contenir 6 chiffres.')
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 160) throw new HttpError(400, 'INVALID_EMAIL', 'Adresse e-mail invalide.')
+    if (!/^\d{6}$/.test(code)) throw new HttpError(400, 'INVALID_VERIFICATION_CODE', 'Le code doit contenir 6 chiffres.')
     const user = await prisma.user.findUnique({ where: { email }, select: { id: true, emailVerifiedAt: true } })
     if (!user) throw new HttpError(400, 'VERIFICATION_CODE_INVALID', 'Code invalide ou expiré. Demandez un nouveau code.')
     if (user.emailVerifiedAt) throw new HttpError(409, 'EMAIL_ALREADY_VERIFIED', 'Cette adresse e-mail est déjà vérifiée.')
@@ -246,7 +246,7 @@ export async function authRoutes(app: FastifyInstance) {
   app.post('/auth/email/resend', { config: { rateLimit: { max: 3, timeWindow: '15 minutes' } } }, async (request, reply) => {
     const body = request.body as { email?: unknown }
     const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : ''
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 160) throw new HttpError(400, 'INVALID_EMAIL', 'Adresse e-mail invalide.')
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 160) throw new HttpError(400, 'INVALID_EMAIL', 'Adresse e-mail invalide.')
     const user = await prisma.user.findUnique({ where: { email }, select: { id: true, email: true, firstName: true, emailVerifiedAt: true } })
     if (user && !user.emailVerifiedAt) {
       try { await sendEmailVerificationCode(user) }
