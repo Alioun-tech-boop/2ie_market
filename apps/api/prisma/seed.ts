@@ -132,7 +132,7 @@ async function seedDemoMarketplace() {
 
   for (let index = 0; index < DEMO_STORES.length; index += 1) {
     const demo = DEMO_STORES[index]
-    const email = `demo-vendor-${String(index + 1).padStart(2, '0')}@2ie-market.local`
+    const email = `demo-vendor-${String(index + 1).padStart(2, '0')}@studify.local`
     let user = await prisma.user.findUnique({ where: { email } })
     if (!user) {
       const location = await prisma.location.create({
@@ -200,7 +200,7 @@ async function seedDemoMarketplace() {
         type: demo.type,
         title: demo.title,
         slug: demo.slug,
-        description: `${demo.description} Catalogue de démonstration 2IE Market.`,
+        description: `${demo.description} Catalogue de démonstration Studify.`,
         priceCents: demo.price * 100,
         currency: 'XOF',
         condition: demo.condition ?? null,
@@ -248,7 +248,7 @@ async function seedAdminIfConfigured() {
   }
 
   const firstName = process.env.ADMIN_FIRST_NAME ?? 'Admin'
-  const lastName = process.env.ADMIN_LAST_NAME ?? '2IE Market'
+  const lastName = process.env.ADMIN_LAST_NAME ?? 'Studify'
   const existing = await prisma.user.findUnique({ where: { email: configuredEmail } })
 
   if (existing) {

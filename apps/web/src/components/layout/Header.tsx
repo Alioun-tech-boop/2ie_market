@@ -56,14 +56,25 @@ export function Header() {
 
 
         <nav aria-label="Navigation principale" className="hidden min-w-0 flex-1 items-center justify-center gap-1 md:flex">
-          <Link to="/" aria-current={pathname === '/' ? 'page' : undefined} className={`rounded-xl px-2.5 py-2 text-xs font-bold transition-colors lg:px-3 lg:text-sm ${pathname === '/' ? 'bg-brand-50 text-brand-800' : 'text-ink-muted hover:bg-brand-50 hover:text-brand-800'}`}>Accueil</Link>
-          <Link to="/recherche" search={{ q: '', category: '', type: 'ALL', site: 'ALL', establishmentId: user?.establishment?.id ?? '', availability: 'ALL', sort: 'recent', page: 1, limit: 12 }} aria-current={pathname.startsWith('/recherche') ? 'page' : undefined} className={`rounded-xl px-2.5 py-2 text-xs font-bold transition-colors lg:px-3 lg:text-sm ${pathname.startsWith('/recherche') ? 'bg-brand-50 text-brand-800' : 'text-ink-muted hover:bg-brand-50 hover:text-brand-800'}`}>Explorer</Link>
-          <Link to="/favoris" aria-current={pathname.startsWith('/favoris') ? 'page' : undefined} className={`rounded-xl px-2.5 py-2 text-xs font-bold transition-colors lg:px-3 lg:text-sm ${pathname.startsWith('/favoris') ? 'bg-brand-50 text-brand-800' : 'text-ink-muted hover:bg-brand-50 hover:text-brand-800'}`}>Favoris</Link>
-          <Link to={user?.store && activeSpace === 'MERCHANT' ? '/tableau-de-bord' : '/espace-client'} aria-current={pathname.startsWith('/commandes') || pathname.startsWith('/tableau-de-bord') || pathname.startsWith('/espace-client') ? 'page' : undefined} className={`rounded-xl px-2.5 py-2 text-xs font-bold transition-colors lg:px-3 lg:text-sm ${pathname.startsWith('/commandes') || pathname.startsWith('/tableau-de-bord') || pathname.startsWith('/espace-client') ? 'bg-brand-50 text-brand-800' : 'text-ink-muted hover:bg-brand-50 hover:text-brand-800'}`}>{user?.store && activeSpace === 'MERCHANT' ? 'Espace vendeur' : 'Espace client'}</Link>
+          {activeSpace === 'MERCHANT' && user?.role === 'MERCHANT' ? (
+            <>
+              <Link to="/tableau-de-bord" search={{ section: 'overview' }} className={`rounded-xl px-2.5 py-2 text-xs font-bold transition-colors lg:px-3 lg:text-sm ${pathname.startsWith('/tableau-de-bord') ? 'bg-brand-50 text-brand-800' : 'text-ink-muted hover:bg-brand-50 hover:text-brand-800'}`}>Tableau de bord</Link>
+              <Link to="/tableau-de-bord" search={{ section: 'catalogue' }} className="rounded-xl px-2.5 py-2 text-xs font-bold text-ink-muted transition-colors hover:bg-brand-50 hover:text-brand-800 lg:px-3 lg:text-sm">Mes annonces</Link>
+              <Link to="/tableau-de-bord" search={{ section: 'orders' }} className="rounded-xl px-2.5 py-2 text-xs font-bold text-ink-muted transition-colors hover:bg-brand-50 hover:text-brand-800 lg:px-3 lg:text-sm">Commandes reçues</Link>
+              <Link to="/tableau-de-bord" search={{ section: 'store' }} className="rounded-xl px-2.5 py-2 text-xs font-bold text-ink-muted transition-colors hover:bg-brand-50 hover:text-brand-800 lg:px-3 lg:text-sm">Ma boutique</Link>
+            </>
+          ) : (
+            <>
+              <Link to="/" aria-current={pathname === '/' ? 'page' : undefined} className={`rounded-xl px-2.5 py-2 text-xs font-bold transition-colors lg:px-3 lg:text-sm ${pathname === '/' ? 'bg-brand-50 text-brand-800' : 'text-ink-muted hover:bg-brand-50 hover:text-brand-800'}`}>Accueil</Link>
+              <Link to="/recherche" search={{ q: '', category: '', type: 'ALL', site: 'ALL', establishmentId: user?.establishment?.id ?? '', availability: 'ALL', sort: 'recent', page: 1, limit: 12 }} aria-current={pathname.startsWith('/recherche') ? 'page' : undefined} className={`rounded-xl px-2.5 py-2 text-xs font-bold transition-colors lg:px-3 lg:text-sm ${pathname.startsWith('/recherche') ? 'bg-brand-50 text-brand-800' : 'text-ink-muted hover:bg-brand-50 hover:text-brand-800'}`}>Explorer</Link>
+              <Link to="/favoris" aria-current={pathname.startsWith('/favoris') ? 'page' : undefined} className={`rounded-xl px-2.5 py-2 text-xs font-bold transition-colors lg:px-3 lg:text-sm ${pathname.startsWith('/favoris') ? 'bg-brand-50 text-brand-800' : 'text-ink-muted hover:bg-brand-50 hover:text-brand-800'}`}>Favoris</Link>
+              <Link to="/espace-client" aria-current={pathname.startsWith('/commandes') || pathname.startsWith('/tableau-de-bord') || pathname.startsWith('/espace-client') ? 'page' : undefined} className={`rounded-xl px-2.5 py-2 text-xs font-bold transition-colors lg:px-3 lg:text-sm ${pathname.startsWith('/commandes') || pathname.startsWith('/espace-client') ? 'bg-brand-50 text-brand-800' : 'text-ink-muted hover:bg-brand-50 hover:text-brand-800'}`}>Espace client</Link>
+            </>
+          )}
         </nav>
 
         <div className="flex min-w-0 shrink-0 items-center gap-1.5 sm:gap-2">
-          <div className="relative">
+          {activeSpace === 'CLIENT' && <div className="relative">
             <button type="button" onClick={() => setOpenPanel((open) => open === 'establishments' ? null : 'establishments')} aria-label="Choisir un établissement" aria-expanded={openPanel === 'establishments'} className="flex h-10 max-w-[9.5rem] items-center gap-1.5 rounded-xl border border-line bg-white px-2.5 text-xs font-bold text-ink transition hover:border-brand-300 hover:text-brand-800 sm:max-w-[12rem] sm:px-3">
               <Building2 className="h-4 w-4 shrink-0 text-brand-700" />
               <span className="truncate">{selectedEstablishmentId === 'ALL' ? 'Tout' : establishments.find((item) => item.id === selectedEstablishmentId)?.acronym ?? establishments.find((item) => item.id === selectedEstablishmentId)?.name ?? 'Établissement'}</span>
@@ -80,7 +91,7 @@ export function Header() {
                 </div>
               </div>
             </>}
-          </div>
+          </div>}
 
           <NotificationBell />
 
@@ -145,7 +156,7 @@ export function Header() {
                         const next = activeSpace === 'MERCHANT' ? 'CLIENT' : 'MERCHANT'
                         switchSpace(next)
                         setOpenPanel(null)
-                        void navigate({ to: next === 'CLIENT' ? '/espace-client' : '/tableau-de-bord' })
+                        void navigate(next === 'CLIENT' ? { to: '/espace-client' } : { to: '/tableau-de-bord', search: { section: 'orders' } })
                       }}
                       className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-bold text-brand-800 hover:bg-brand-50 disabled:opacity-40"
                     >
@@ -154,7 +165,7 @@ export function Header() {
                   )}
                   <button
                     type="button"
-                    onClick={() => { setOpenPanel(null); void navigate(user.store ? { to: '/tableau-de-bord', search: { section: 'orders' } } : { to: '/commandes' }) }}
+                    onClick={() => { setOpenPanel(null); void navigate(user.store && activeSpace === 'MERCHANT' ? { to: '/tableau-de-bord', search: { section: 'orders' } } : { to: '/espace-client' }) }}
                     className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-muted hover:bg-brand-50 hover:text-brand-800"
                   >
                     <Package className="h-4 w-4" /> {user.store && activeSpace === 'MERCHANT' ? 'Commandes reçues' : 'Mes commandes'}
@@ -162,19 +173,21 @@ export function Header() {
 
                   <button
                     type="button"
-                    onClick={() => { setOpenPanel(null); void navigate(user.store ? { to: '/tableau-de-bord' } : { to: '/espace-client' }) }}
+                    onClick={() => { setOpenPanel(null); void navigate(user.store && activeSpace === 'MERCHANT' ? { to: '/tableau-de-bord', search: { section: 'overview' } } : { to: '/espace-client' }) }}
                     className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-muted hover:bg-brand-50 hover:text-brand-800"
                   >
                     <LayoutDashboard className="h-4 w-4" /> {user.store && activeSpace === 'MERCHANT' ? 'Mon espace vendeur' : 'Mon espace client'}
                   </button>
-                  <a
-                    href="/favoris"
-                    onClick={() => setOpenPanel(null)}
-                    className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-muted hover:bg-brand-50 hover:text-brand-800"
-                  >
-                    <Heart className="h-4 w-4" /> Mes favoris
-                  </a>
-                  {user.store && (
+                  {activeSpace === 'CLIENT' && (
+                    <a
+                      href="/favoris"
+                      onClick={() => setOpenPanel(null)}
+                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-muted hover:bg-brand-50 hover:text-brand-800"
+                    >
+                      <Heart className="h-4 w-4" /> Mes favoris
+                    </a>
+                  )}
+                  {user.store && activeSpace === 'MERCHANT' && (
                     <>
                       <button
                         type="button"

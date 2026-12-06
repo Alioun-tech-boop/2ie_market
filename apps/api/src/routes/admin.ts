@@ -583,7 +583,7 @@ export async function adminRoutes(app: FastifyInstance) {
     const now = new Date()
     await prisma.$transaction(async (tx) => {
       await tx.user.update({ where: { id }, data: {
-        firstName: 'Compte', lastName: 'supprimé', email: `deleted+${id}@deleted.2ie-market.invalid`,
+        firstName: 'Compte', lastName: 'supprimé', email: `deleted+${id}@deleted.studify.invalid`,
         phoneE164: '+226000000000', passwordHash: 'ACCOUNT_DELETED_NO_LOGIN', status: 'SUSPENDED', profilePhotoUrl: null,
       } })
       await tx.refreshToken.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: now } })
