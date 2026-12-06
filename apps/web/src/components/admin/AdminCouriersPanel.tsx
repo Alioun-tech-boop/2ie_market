@@ -3,7 +3,7 @@ import { Bike, Clock3, MapPin, Pencil, Plus, ShieldCheck, Trash2 } from 'lucide-
 import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
 import { useToast } from '../ui/Toast'
-import { ApiError, userErrorMessage } from '../../lib/auth'
+import { userErrorMessage } from '../../lib/auth'
 import { adminApi, type AdminCourier } from '../../lib/admin'
 
 const DAYS = [
@@ -64,7 +64,7 @@ export function AdminCouriersPanel() {
   async function deactivate(courier: AdminCourier) {
     if (!window.confirm('Désactiver ' + courier.fullName + ' ?')) return
     try { await adminApi.deactivateCourier(courier.id); await load(); showToast({ tone: 'success', title: 'Livreur désactivé' }) }
-    catch (error) { showToast({ tone: 'accent', title: 'Action impossible', description: error instanceof ApiError ? error.message : 'Réessayez.' }) }
+    catch (error) { showToast({ tone: 'accent', title: 'Action impossible', description: userErrorMessage(error, 'La modification du livreur n’a pas pu être effectuée. Actualisez la page puis réessayez.') }) }
   }
 
   return <div className="space-y-5">
