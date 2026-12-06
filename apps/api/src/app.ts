@@ -1,5 +1,4 @@
 import { mkdirSync } from 'node:fs'
-import { createHash } from 'node:crypto'
 import { normalize, sep } from 'node:path'
 import cookie from '@fastify/cookie'
 import cors from '@fastify/cors'
