@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { AlertCircle, CalendarDays, CheckCircle2, Clock3, Crown, ExternalLink, ShieldCheck, Store, Zap } from 'lucide-react'
-import { api, ApiError } from '../../lib/auth'
+import { api, userErrorMessage } from '../../lib/auth'
 import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
 import { useToast } from '../ui/Toast'
@@ -27,7 +27,7 @@ export function MerchantSubscriptionCard() {
   const load = useCallback(async () => {
     setLoading(true)
     try { setState(await api<SubscriptionState>('/me/subscription')) }
-    catch (error) { showToast({ tone: 'accent', title: 'Abonnement indisponible', description: error instanceof ApiError ? error.message : 'Réessayez plus tard.' }) }
+    catch (error) { showToast({ tone: 'accent', title: 'Abonnement indisponible', description: userErrorMessage(error, 'Les informations de votre abonnement n’ont pas pu être chargées. Vérifiez votre connexion puis réessayez.') }) }
     finally { setLoading(false) }
   }, [showToast])
   useEffect(() => { void load() }, [load])
@@ -41,7 +41,7 @@ export function MerchantSubscriptionCard() {
       })
       window.location.assign(result.checkoutUrl)
     } catch (error) {
-      showToast({ tone: 'accent', title: 'Paiement impossible', description: error instanceof ApiError ? error.message : 'Réessayez dans un instant.' })
+      showToast({ tone: 'accent', title: 'Paiement impossible', description: userErrorMessage(error, 'Le paiement de votre abonnement n’a pas pu être lancé. Vérifiez votre abonnement avant de recommencer.') })
       await load()
     } finally { setSending(null) }
   }
