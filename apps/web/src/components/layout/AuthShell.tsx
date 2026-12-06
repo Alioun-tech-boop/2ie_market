@@ -1,7 +1,10 @@
 import type { ReactNode } from 'react'
+import { Link } from '@tanstack/react-router'
+import { ArrowLeft } from 'lucide-react'
 import { Card } from '../ui/Card'
 import { Logo } from '../ui/Logo'
 import '../../auth-experience.css'
+import '../../auth-video.css'
 
 export function AuthShell({
   title,
@@ -18,9 +21,28 @@ export function AuthShell({
 
   return (
     <main className="auth-experience">
+      <video
+        className="auth-background-video"
+        autoPlay
+        muted
+        loop
+        playsInline
+        preload="metadata"
+        aria-hidden="true"
+        tabIndex={-1}
+      >
+        <source
+          src="https://videos.pexels.com/video-files/6994758/6994758-hd_1920_1080_25fps.mp4"
+          type="video/mp4"
+        />
+      </video>
+      <div className="auth-video-shade" aria-hidden="true" />
+      <Link to="/" className="auth-back-button">
+        <ArrowLeft className="h-4 w-4" />
+        <span>Retour</span>
+      </Link>
       <div className="auth-ambient auth-ambient-one" aria-hidden="true" />
       <div className="auth-ambient auth-ambient-two" aria-hidden="true" />
-      <div className="auth-ambient auth-ambient-three" aria-hidden="true" />
       <div className="auth-grid" aria-hidden="true" />
       <div className="auth-center">
         <Card className={`auth-panel w-full p-6 sm:p-9 ${isRegistration ? 'max-w-2xl' : 'max-w-xl'}`}>

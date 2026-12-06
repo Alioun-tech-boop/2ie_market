@@ -3,15 +3,28 @@ import { usePlatform } from '../../context/PlatformContext'
 import { MobileBottomNav } from './MobileBottomNav'
 import { Header } from './Header'
 
+const AUTH_PATHS = ['/connexion', '/inscription', '/mot-de-passe-oublie', '/verification-email']
+
 export function RootLayout() {
   const { platform } = usePlatform()
   const location = useLocation()
+
+  // Les écrans d'authentification sont autonomes : aucune navigation globale.
+  const isAuthPage = AUTH_PATHS.some((path) => location.pathname === path || location.pathname.startsWith(`${path}/`))
 
   // L'administration utilise sa propre navigation et ne doit jamais afficher
   // la barre publique par-dessus la console.
   if (location.pathname.startsWith('/admin')) {
     return (
       <div className="min-h-screen bg-slate-950">
+        <Outlet />
+      </div>
+    )
+  }
+
+  if (isAuthPage) {
+    return (
+      <div className="min-h-screen bg-black">
         <Outlet />
       </div>
     )
