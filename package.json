@@ -16,6 +16,6 @@
     "prisma:seed": "npm run prisma:seed -w @2ie/api"
   },
   "engines": {
-    "node": ">=20.9.0"
+    "node": ">=22.12.0"
   }
 }
