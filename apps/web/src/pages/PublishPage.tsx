@@ -6,7 +6,7 @@ import { Input } from '../components/ui/Input'
 import { Skeleton } from '../components/ui/Skeleton'
 import { useToast } from '../components/ui/Toast'
 import { useAuth } from '../context/AuthContext'
-import { ApiError, assetUrl } from '../lib/auth'
+import { ApiError, assetUrl, userErrorMessage } from '../lib/auth'
 import { cn } from '../lib/cn'
 import { formatPrice } from '../lib/format'
 import { marketApi, type Availability, type Category, type Condition, type ListingPayload, type MerchantListing } from '../lib/market'
@@ -158,7 +158,7 @@ function PublishPage({ listingId, initialKind = 'product' }: { listingId?: strin
     } catch (error: unknown) {
       if (error instanceof ApiError) {
         setIssues(error.issues?.fieldErrors ?? {})
-        setErrorMessage(error.message || 'Vérifiez les informations saisies.')
+        setErrorMessage(userErrorMessage(error, 'Votre annonce n’a pas pu être publiée. Vérifiez les informations et les photos puis réessayez.'))
       } else setErrorMessage('Une erreur est survenue. Réessayez.')
     } finally {
       setSaving(false)
