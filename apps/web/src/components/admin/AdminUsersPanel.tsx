@@ -6,7 +6,7 @@ import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
 import { Skeleton } from '../ui/Skeleton'
 import { useToast } from '../ui/Toast'
-import { ApiError, type Role, type UserStatus } from '../../lib/auth'
+import { userErrorMessage, type Role, type UserStatus } from '../../lib/auth'
 import { adminApi, type AdminPagination, type AdminUserDetail, type AdminUserSummary } from '../../lib/admin'
 import { siteLabel } from '../../lib/format'
 
@@ -26,7 +26,7 @@ function dateLabel(value: string) {
 }
 
 function errorMessage(cause: unknown) {
-  return cause instanceof ApiError ? cause.message : 'Une erreur est survenue.'
+  return userErrorMessage(cause, 'Cette opération n’a pas pu aboutir. Vérifiez vos droits et les informations puis réessayez.')
 }
 
 function UserDetailCard({
