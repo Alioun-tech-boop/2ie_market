@@ -1,22 +1,20 @@
 name: Refresh security lockfile
 
 on:
-  pull_request:
-    branches: [main]
-    types: [opened, synchronize, reopened]
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
   refresh-lockfile:
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'security/harden-api-rate-limit'
+    if: github.repository == 'Alioun-tech-boop/2ie_market'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout security branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: ${{ github.head_ref }}
+          ref: security/harden-api-rate-limit
           persist-credentials: true
       - name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
@@ -35,4 +33,4 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add package-lock.json
           git commit -m "chore(security): regenerate npm lockfile [skip ci]"
-          git push origin "HEAD:refs/heads/${{ github.head_ref }}"
+          git push origin "HEAD:refs/heads/security/harden-api-rate-limit"
