@@ -5,7 +5,7 @@ import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
 import { Skeleton } from '../ui/Skeleton'
 import { useToast } from '../ui/Toast'
-import { ApiError, assetUrl } from '../../lib/auth'
+import { assetUrl, userErrorMessage } from '../../lib/auth'
 import { usePlatform } from '../../context/PlatformContext'
 import { adminApi, type PlatformSettings } from '../../lib/admin'
 
