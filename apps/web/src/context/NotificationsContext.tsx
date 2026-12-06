@@ -129,13 +129,8 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   }, [pushSupported, status, notificationPermission])
 
   useEffect(() => {
-    if (status !== 'guest' || !pushSupported) return
-    void navigator.serviceWorker.getRegistration('/')
-      .then((registration) => registration?.pushManager.getSubscription())
-      .then((subscription) => subscription?.unsubscribe())
-      .catch(() => {})
-    setPushEnabled(false)
-  }, [status, pushSupported])
+    if (status === 'guest') setPushEnabled(false)
+  }, [status])
 
   const playNotificationAlert = useCallback(() => {
     const context = audioContext.current
