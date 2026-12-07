@@ -35,7 +35,7 @@ export default function StoresPage() {
   }, [establishmentId, retryCount, status])
 
   return (
-    <main className="min-h-screen bg-canvas pb-16">
+    <main className="min-w-0 bg-canvas pb-8">
       <div className="container-premium pt-5 sm:pt-8">
         <Link to="/" className="mb-5 inline-flex items-center gap-2 text-sm font-bold text-ink-muted transition hover:text-ink">
           <ArrowLeft className="h-4 w-4" /> Retour à l’accueil
