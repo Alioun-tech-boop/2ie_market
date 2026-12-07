@@ -146,11 +146,7 @@ export default function HomePage() {
       />
       <section className="container-premium py-5 sm:py-7" aria-labelledby="home-events-title">
         <div className="mb-4 flex items-end justify-between gap-3">
-          <div>
-            <p className="text-xs font-extrabold uppercase tracking-[.16em] text-brand-700">La vie étudiante</p>
-            <h2 id="home-events-title" className="mt-1 text-xl font-black text-ink sm:text-2xl">Événements à venir</h2>
-            <p className="mt-1 text-sm text-ink-muted">Découvrez les événements publiés sur Studify.</p>
-          </div>
+          <h2 id="home-events-title" className="text-xl font-black text-ink sm:text-2xl">Événements</h2>
           <Link to="/evenements" className="shrink-0 rounded-xl px-3 py-2 text-xs font-extrabold text-brand-700 hover:bg-brand-50">Tout voir</Link>
         </div>
         {eventsError ? (
@@ -168,15 +164,13 @@ export default function HomePage() {
                   <p className="text-[11px] font-bold uppercase tracking-wide text-brand-700">{new Date(event.startsAt).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}</p>
                   <h3 className="mt-1 line-clamp-2 text-base font-black text-ink">{event.title}</h3>
                   <p className="mt-1 line-clamp-1 text-xs text-ink-muted">{event.location}</p>
-                  <p className="mt-3 text-xs font-extrabold text-brand-700">Voir les détails →</p>
                 </div>
               </Link>
             ))}
           </div>
         ) : (
           <div className="rounded-2xl border border-dashed border-line bg-white px-5 py-8 text-center">
-            <p className="text-sm font-bold text-ink">Aucun événement à venir pour le moment</p>
-            <p className="mt-1 text-xs text-ink-muted">Les prochains événements publiés apparaîtront ici.</p>
+            <p className="text-sm font-bold text-ink">Aucun événement à venir</p>
           </div>
         )}
       </section>
