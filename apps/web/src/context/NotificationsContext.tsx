@@ -166,7 +166,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       href: incoming.href,
       urgent,
     })
-  }, [playNotificationAlert, showToast, notificationPermission])
+  }, [playNotificationAlert, showToast])
 
   useEffect(() => {
     if (!pushSupported) return
