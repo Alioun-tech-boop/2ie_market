@@ -30,8 +30,6 @@ export default function HomePage() {
   const [recent, setRecent] = useState<Listing[]>([])
   const [services, setServices] = useState<Listing[]>([])
   const [featuredEvents, setFeaturedEvents] = useState<StudifyEvent[]>([])
-  const [featuredEventIndex, setFeaturedEventIndex] = useState(0)
-  const featuredEvent = featuredEvents[featuredEventIndex] ?? null
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -125,19 +123,12 @@ export default function HomePage() {
         .filter((event) => event.status === 'PUBLISHED' && Boolean(event.coverUrl) && new Date(event.startsAt).getTime() >= Date.now())
         .sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime())
       setFeaturedEvents(upcoming)
-      setFeaturedEventIndex(0)
       setEventsError(false)
     }).catch(() => {
       if (active) setEventsError(true)
     })
     return () => { active = false }
   }, [])
-
-  useEffect(() => {
-    if (featuredEvents.length < 2) return
-    const timer = window.setInterval(() => setFeaturedEventIndex((current) => (current + 1) % featuredEvents.length), 5000)
-    return () => window.clearInterval(timer)
-  }, [featuredEvents.length])
 
   function goSearch(patch: Partial<SearchState> = {}) {
     void navigate({ to: '/recherche', search: { ...defaultSearchState, establishmentId: establishmentId || '', ...patch, page: 1 } })
