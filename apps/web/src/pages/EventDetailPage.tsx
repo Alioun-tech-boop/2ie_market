@@ -104,7 +104,7 @@ export default function EventDetailPage() {
   if(loading)return <main className="container-premium py-16 text-center text-sm text-ink-muted">Chargement…</main>
   if(!event)return <main className="container-premium py-16"><Card className="p-8 text-center"><h1 className="text-xl font-black">Événement indisponible</h1><p className="mt-2 text-sm text-ink-muted">{error}</p><Link to="/evenements" className="mt-4 inline-block text-sm font-bold text-brand-700">Retour aux événements</Link></Card></main>
 
-  return <main className="min-h-screen bg-canvas py-8"><div className="container-premium max-w-4xl space-y-5">
+  return <main className="min-w-0 bg-canvas py-8"><div className="container-premium max-w-4xl space-y-5">
     <Link to="/evenements" className="text-sm font-bold text-brand-700">← Tous les événements</Link>
     <Card className="overflow-hidden p-0">
       <div className="aspect-[16/8] bg-brand-50">{event.coverUrl?<img src={event.coverUrl} alt="" className="h-full w-full object-cover"/>:<div className="flex h-full items-center justify-center"><CalendarDays className="h-16 w-16 text-brand-300"/></div>}</div>
