@@ -166,19 +166,6 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       href: incoming.href,
       urgent,
     })
-    if (notificationPermission === 'granted' && 'serviceWorker' in navigator) {
-      void navigator.serviceWorker.ready.then(async (registration) => {
-        const tag = `studify-${incoming.id}`
-        const existing = await registration.getNotifications({ tag })
-        if (existing.length > 0) return
-        await registration.showNotification(incoming.title, {
-          body: incoming.message, icon: '/studify-icon.svg', badge: '/studify-icon.svg',
-          tag, data: { href: incoming.href },
-        })
-      }).catch(() => {
-        // Le toast reste disponible si le navigateur bloque l'alerte système.
-      })
-    }
   }, [playNotificationAlert, showToast, notificationPermission])
 
   useEffect(() => {
