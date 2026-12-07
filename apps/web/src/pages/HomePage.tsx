@@ -116,13 +116,20 @@ export default function HomePage() {
     return () => { active = false }
   }, [showToast, establishmentId, status])
 
+  const [eventsError, setEventsError] = useState(false)
   useEffect(() => {
     let active = true
     eventsApi.list().then(({ events }) => {
       if (!active) return
-      setFeaturedEvents(events.filter((event) => event.status === 'PUBLISHED' && Boolean(event.coverUrl)))
+      const upcoming = events
+        .filter((event) => event.status === 'PUBLISHED' && Boolean(event.coverUrl) && new Date(event.startsAt).getTime() >= Date.now())
+        .sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime())
+      setFeaturedEvents(upcoming)
       setFeaturedEventIndex(0)
-    }).catch(() => { /* Section masquée si le service événementiel est indisponible. */ })
+      setEventsError(false)
+    }).catch(() => {
+      if (active) setEventsError(true)
+    })
     return () => { active = false }
   }, [])
 
@@ -146,20 +153,42 @@ export default function HomePage() {
         onSubmit={() => goSearch({ q: query, site })}
         onBrowse={() => goSearch()}
       />
-      {featuredEvent?.coverUrl && (
-        <section className="container-premium py-4 sm:py-6">
-          <div className="group relative isolate min-h-[190px] overflow-hidden rounded-[26px] bg-neutral-900 shadow-sm sm:min-h-[280px]">
-            <img src={assetUrl(featuredEvent.coverUrl) ?? featuredEvent.coverUrl} alt={featuredEvent.title} className="absolute inset-0 -z-20 h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]" />
-            <div className="absolute inset-0 -z-10 bg-gradient-to-r from-black/75 via-black/30 to-transparent" />
-            <div className="flex min-h-[190px] max-w-xl flex-col items-start justify-end p-5 text-white sm:min-h-[280px] sm:p-8">
-              
-              <h2 className="mt-3 line-clamp-2 text-xl font-black sm:text-3xl">{featuredEvent.title}</h2>
-              <Link to="/evenements/$id" params={{ id: featuredEvent.id }} className="mt-4 inline-flex items-center justify-center rounded-xl bg-white px-5 py-3 text-sm font-black text-black transition hover:bg-neutral-100">Voir l’événement</Link>
-              {featuredEvents.length > 1 && <div className="mt-4 flex gap-2">{featuredEvents.map((item,index)=><button key={item.id} type="button" aria-label={`Afficher l’événement ${index+1}`} onClick={()=>setFeaturedEventIndex(index)} className={index===featuredEventIndex?'h-2.5 w-7 rounded-full bg-white':'h-2.5 w-2.5 rounded-full bg-white/50'} />)}</div>}
-            </div>
+      <section className="container-premium py-5 sm:py-7" aria-labelledby="home-events-title">
+        <div className="mb-4 flex items-end justify-between gap-3">
+          <div>
+            <p className="text-xs font-extrabold uppercase tracking-[.16em] text-brand-700">La vie étudiante</p>
+            <h2 id="home-events-title" className="mt-1 text-xl font-black text-ink sm:text-2xl">Événements à venir</h2>
+            <p className="mt-1 text-sm text-ink-muted">Découvrez les événements publiés sur Studify.</p>
           </div>
-        </section>
-      )}
+          <Link to="/evenements" className="shrink-0 rounded-xl px-3 py-2 text-xs font-extrabold text-brand-700 hover:bg-brand-50">Tout voir</Link>
+        </div>
+        {eventsError ? (
+          <div role="status" className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+            Les événements ne peuvent pas être chargés pour le moment. Réessayez dans quelques instants.
+          </div>
+        ) : featuredEvents.length > 0 ? (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {featuredEvents.slice(0, 6).map((event) => (
+              <Link key={event.id} to="/evenements/$id" params={{ id: event.id }} className="group overflow-hidden rounded-2xl border border-line bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+                <div className="aspect-[16/9] overflow-hidden bg-canvas">
+                  <img src={assetUrl(event.coverUrl) ?? event.coverUrl ?? ''} alt={event.title} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
+                </div>
+                <div className="p-4">
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-brand-700">{new Date(event.startsAt).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}</p>
+                  <h3 className="mt-1 line-clamp-2 text-base font-black text-ink">{event.title}</h3>
+                  <p className="mt-1 line-clamp-1 text-xs text-ink-muted">{event.location}</p>
+                  <p className="mt-3 text-xs font-extrabold text-brand-700">Voir les détails →</p>
+                </div>
+              </Link>
+            ))}
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-dashed border-line bg-white px-5 py-8 text-center">
+            <p className="text-sm font-bold text-ink">Aucun événement à venir pour le moment</p>
+            <p className="mt-1 text-xs text-ink-muted">Les prochains événements publiés apparaîtront ici.</p>
+          </div>
+        )}
+      </section>
       <HomeDiscoverySection listings={[...popular, ...recent]} onSeeAll={() => void navigate({ to: '/boutiques' })} />
       <CategoriesSection
         categories={categories}
