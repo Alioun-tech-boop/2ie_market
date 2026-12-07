@@ -79,6 +79,13 @@ export async function eventRoutes(app: FastifyInstance) {
     const events = await prisma.event.findMany({
       where: {
         status: 'PUBLISHED',
+        startsAt: { gte: new Date() },
+        AND: [{
+          OR: [
+            { endsAt: null },
+            { endsAt: { gte: new Date() } },
+          ],
+        }],
         coverUrl: { not: null },
         OR: [
           { visibility: 'PUBLIC' },
@@ -119,7 +126,11 @@ export async function eventRoutes(app: FastifyInstance) {
     const payload = eventInput.parse(request.body)
     const establishment = await representativeFor(request.user!.id)
     if (!establishment) throw new HttpError(403, 'EVENT_REPRESENTATIVE_REQUIRED', 'Seul le représentant désigné de votre établissement peut gérer les événements.')
-    if (payload.endsAt && new Date(payload.endsAt) <= new Date(payload.startsAt)) {
+    const startsAt = new Date(payload.startsAt)
+    if (startsAt <= new Date()) {
+      throw new HttpError(400, 'EVENT_START_MUST_BE_FUTURE', 'La date de début doit être ultérieure à maintenant.')
+    }
+    if (payload.endsAt && new Date(payload.endsAt) <= startsAt) {
       throw new HttpError(400, 'INVALID_EVENT_DATES', 'La date de fin doit être postérieure à la date de début.')
     }
     const slug = `${payload.title.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 150)}-${randomBytes(3).toString('hex')}`
@@ -211,15 +222,23 @@ export async function eventRoutes(app: FastifyInstance) {
   app.patch('/events/:id', { preHandler: authenticate }, async (request) => {
     const { id } = idSchema.parse(request.params)
     const payload = eventInput.partial().omit({ ticketTypes: true, status: true }).strict().parse(request.body)
-    const event = await prisma.event.findUnique({ where: { id }, select: { establishmentId: true } })
+    const existing = await prisma.event.findUnique({
+      where: { id },
+      select: { establishmentId: true, startsAt: true, endsAt: true, payoutAccount: { select: { provider: true, phone: true } } },
+    })
     const rep = await representativeFor(request.user!.id)
-    if (!event || (!rep || rep.id !== event.establishmentId)) throw new HttpError(404, 'EVENT_NOT_FOUND', 'Événement introuvable.')
-    if (payload.startsAt && payload.endsAt && new Date(payload.endsAt) <= new Date(payload.startsAt)) {
+    if (!existing || (!rep || rep.id !== existing.establishmentId)) throw new HttpError(404, 'EVENT_NOT_FOUND', 'Événement introuvable.')
+    const nextStartsAt = payload.startsAt ? new Date(payload.startsAt) : existing.startsAt
+    const nextEndsAt = payload.endsAt !== undefined ? (payload.endsAt ? new Date(payload.endsAt) : null) : existing.endsAt
+    if (payload.startsAt !== undefined && nextStartsAt <= new Date()) {
+      throw new HttpError(400, 'EVENT_START_MUST_BE_FUTURE', 'La date de début doit être ultérieure à maintenant.')
+    }
+    if (nextEndsAt && nextEndsAt <= nextStartsAt) {
       throw new HttpError(400, 'INVALID_EVENT_DATES', 'La date de fin doit être postérieure à la date de début.')
     }
-    const { standOffers, ...eventFields } = payload
-    return {
-      event: await prisma.event.update({
+    const { standOffers, payoutProvider, payoutPhone, ...eventFields } = payload
+    const updatedEvent = await prisma.$transaction(async (tx) => {
+      const updated = await tx.event.update({
         where: { id },
         data: {
           ...eventFields,
@@ -233,8 +252,32 @@ export async function eventRoutes(app: FastifyInstance) {
           ...(eventFields.endsAt !== undefined ? { endsAt: eventFields.endsAt ? new Date(eventFields.endsAt) : null } : {}),
         },
         include: eventInclude,
-      }),
-    }
+      })
+      if (payoutProvider !== undefined || payoutPhone !== undefined) {
+        const current = existing.payoutAccount
+        const provider = payoutProvider ?? current?.provider
+        const phone = payoutPhone ?? current?.phone
+        if (!provider || !phone) {
+          throw new HttpError(400, 'EVENT_PAYOUT_ACCOUNT_INCOMPLETE', 'Renseignez le moyen de réception et le numéro de paiement.')
+        }
+        await tx.eventPayoutAccount.upsert({
+          where: { eventId: id },
+          create: { eventId: id, provider, phone },
+          update: { provider, phone },
+        })
+        await tx.auditLog.create({
+          data: {
+            actorId: request.user!.id,
+            action: 'EVENT_PAYOUT_ACCOUNT_UPDATED',
+            targetType: 'Event',
+            targetId: id,
+            meta: { provider, phoneLast4: phone.slice(-4) },
+          },
+        })
+      }
+      return updated
+    })
+    return { event: updatedEvent }
   })
 
   app.get('/events/:id/ticket-stock', { preHandler: authenticate }, async (request) => {

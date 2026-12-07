@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { ImageOff } from 'lucide-react'
 import { assetUrl } from '../../lib/auth'
@@ -6,6 +7,7 @@ import { FavoriteButton } from './FavoriteButton'
 
 export function ListingCard({ listing, shape = 'square' }: { listing: Listing; shape?: 'square' | 'portrait' }) {
   const photo = assetUrl(listing.photos[0]?.thumbUrl ?? listing.photos[0]?.url)
+  const [photoFailed, setPhotoFailed] = useState(false)
   const available = listing.availability === 'AVAILABLE'
 
   return (
@@ -16,12 +18,13 @@ export function ListingCard({ listing, shape = 'square' }: { listing: Listing; s
         aria-label={`${listing.title}, ${new Intl.NumberFormat('fr-FR').format(listing.priceCents / 100)} FCFA`}
         className="absolute inset-0 block focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-brand-500/40"
       >
-        {photo ? (
+        {photo && !photoFailed ? (
           <img
             src={photo}
             alt={listing.title}
             loading="lazy"
             decoding="async"
+            onError={() => setPhotoFailed(true)}
             className="h-full w-full object-cover transition-transform duration-500 ease-premium group-hover:scale-105"
           />
         ) : (

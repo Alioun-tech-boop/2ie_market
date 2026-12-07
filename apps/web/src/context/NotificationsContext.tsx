@@ -198,8 +198,8 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
           showToast({ title: item.title, description: item.message, tone: 'info', duration: 6500 })
         }
       }
-    } catch {
-      // Une perte réseau ne doit jamais casser la navigation.
+    } catch (error) {
+      showToast({ title: 'Notifications indisponibles', description: userErrorMessage(error, 'Impossible de récupérer les notifications. Vérifiez votre connexion puis réessayez.'), tone: 'accent' })
     } finally {
       if (version === requestVersion.current) setLoading(false)
     }
@@ -269,20 +269,20 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         current.map((item) => (item.id === id ? notification : item)),
       )
       if (wasUnread && notification.read) setUnreadCount((count) => Math.max(0, count - 1))
-    } catch {
-      // Le badge reste inchangé en cas d'échec.
+    } catch (error) {
+      showToast({ title: 'Lecture impossible', description: userErrorMessage(error, 'La notification n’a pas pu être marquée comme lue.'), tone: 'accent' })
     }
-  }, [notifications])
+  }, [notifications, showToast])
 
   const markAllRead = useCallback(async () => {
     try {
       await notificationsApi.markAllRead()
       setNotifications((current) => current.map((item) => ({ ...item, read: true, readAt: item.readAt ?? new Date().toISOString() })))
       setUnreadCount(0)
-    } catch {
-      // Le badge reste inchangé en cas d'échec.
+    } catch (error) {
+      showToast({ title: 'Mise à jour impossible', description: userErrorMessage(error, 'Les notifications n’ont pas pu être marquées comme lues.'), tone: 'accent' })
     }
-  }, [])
+  }, [showToast])
 
   const value = useMemo(
     () => ({ notifications, unreadCount, loading, refresh, markRead, markAllRead, notificationPermission, pushSupported, pushEnabled, enablePushNotifications, disablePushNotifications }),

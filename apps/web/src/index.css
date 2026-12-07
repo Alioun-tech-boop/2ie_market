@@ -61,6 +61,7 @@ a { text-decoration-thickness: 2px; text-underline-offset: 3px; }
     scroll-behavior: smooth;
     width: 100%;
     overflow-x: clip;
+    touch-action: pan-x pan-y;
   }
 
   body {
