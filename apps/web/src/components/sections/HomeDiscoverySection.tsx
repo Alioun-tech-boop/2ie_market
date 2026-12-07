@@ -43,21 +43,22 @@ export function HomeDiscoverySection({
             </div>
             <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-none">
               {stores.map((store) => {
-                const rawImage = store.coverUrl?.trim() || store.logoUrl?.trim() || null
-                const imageSrc = rawImage ? assetUrl(rawImage) : null
-                const showImage = Boolean(imageSrc && !failedStoreImages.includes(store.id))
+                const imageCandidates = [store.coverUrl, store.logoUrl].filter((url): url is string => Boolean(url?.trim()))
+                const activeImage = imageCandidates.find((url) => !failedStoreImages.includes(store.id + '|' + url)) ?? null
+                const imageSrc = activeImage ? (assetUrl(activeImage) ?? activeImage) : null
+                const showImage = Boolean(imageSrc)
                 return (
                   <Link key={store.id} to="/boutique/$slug" params={{ slug: store.slug }}
                     className="group flex w-[76px] shrink-0 flex-col items-center gap-2 text-center">
-                    <span className="relative h-[68px] w-[68px] overflow-hidden rounded-full bg-neutral-100 shadow-sm transition-transform group-hover:-translate-y-1">
-                      <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-neutral-200 text-neutral-500">
+                    <span className="relative h-[68px] w-[68px] overflow-hidden rounded-full bg-emerald-50 shadow-sm ring-2 ring-emerald-100 transition-transform group-hover:-translate-y-1">
+                      <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-emerald-50 text-emerald-600">
                         {showImage ? (
                           <img
                             src={imageSrc!}
                             alt={`Visuel de ${store.name}`}
                             loading="lazy"
                             decoding="async"
-                            onError={() => setFailedStoreImages((current) => current.includes(store.id) ? current : [...current, store.id])}
+                            onError={() => activeImage && setFailedStoreImages((current) => current.includes(store.id + '|' + activeImage) ? current : [...current, store.id + '|' + activeImage])}
                             className="h-full w-full object-cover"
                           />
                         ) : (
