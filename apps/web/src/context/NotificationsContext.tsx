@@ -49,8 +49,6 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   const [pushEnabled, setPushEnabled] = useState(false)
   const seenIds = useRef(new Set<string>())
   const requestVersion = useRef(0)
-  const autoPermissionRequested = useRef(false)
-  const initialUnreadAnnounced = useRef(false)
   const audioContext = useRef<AudioContext | null>(null)
 
   useEffect(() => {
@@ -117,42 +115,23 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     if (!pushSupported || status !== 'authenticated' || notificationPermission !== 'granted') return
     let active = true
     void navigator.serviceWorker.register('/service-worker.js')
-      .then(async (registration) => {
-        await navigator.serviceWorker.ready
-        let subscription = await registration.pushManager.getSubscription()
-        if (!subscription) {
-          const { publicKey } = await notificationsApi.pushPublicKey()
-          subscription = await registration.pushManager.subscribe({
-            userVisibleOnly: true,
-            applicationServerKey: decodeVapidKey(publicKey) as BufferSource,
-          })
+      .then((registration) => registration.pushManager.getSubscription())
+      .then(async (subscription) => {
+        if (!active || !subscription) return
+        try {
+          await notificationsApi.subscribePush(subscription.toJSON())
+          if (active) setPushEnabled(true)
+        } catch {
+          if (active) setPushEnabled(false)
         }
-        if (!active) return
-        await notificationsApi.subscribePush(subscription.toJSON())
-        if (active) setPushEnabled(true)
       })
       .catch(() => { if (active) setPushEnabled(false) })
     return () => { active = false }
   }, [pushSupported, status, notificationPermission])
 
-  // On conserve l'autorisation du navigateur, mais on coupe la souscription
-  // du compte précédent à la déconnexion pour éviter les notifications privées hors session.
   useEffect(() => {
-    if (status !== 'guest' || !pushSupported) return
-    void navigator.serviceWorker.getRegistration('/')
-      .then((registration) => registration?.pushManager.getSubscription())
-      .then((subscription) => subscription?.unsubscribe())
-      .catch(() => {})
-    setPushEnabled(false)
-  }, [status, pushSupported])
-
-  // Demande automatiquement l'autorisation Push à l'ouverture pour un utilisateur connecté.
-  // Certains navigateurs mobiles exigent un geste utilisateur : le bouton d'activation reste disponible.
-  useEffect(() => {
-    if (status !== 'authenticated' || notificationPermission !== 'default' || autoPermissionRequested.current) return
-    autoPermissionRequested.current = true
-    void enablePushNotifications()
-  }, [status, notificationPermission, enablePushNotifications])
+    if (status === 'guest') setPushEnabled(false)
+  }, [status])
 
   const playNotificationAlert = useCallback(() => {
     const context = audioContext.current
@@ -173,6 +152,38 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     } catch { /* Son facultatif. */ }
   }, [])
 
+  const announceNotification = useCallback((incoming: NotificationDto) => {
+    const urgent = incoming.type === 'NEW_ORDER' || incoming.type === 'ORDER_PLACED' || incoming.type === 'ORDER_STATUS'
+    playNotificationAlert()
+    try {
+      if ('vibrate' in navigator) navigator.vibrate(urgent ? [180, 90, 180, 90, 320] : [120, 70, 120])
+    } catch { /* Vibration facultative selon l'appareil. */ }
+    showToast({
+      title: urgent ? `🔔 ${incoming.title.toUpperCase()}` : incoming.title,
+      description: incoming.message,
+      tone: urgent ? 'urgent' : 'info',
+      duration: urgent ? 20000 : 9000,
+      href: incoming.href,
+      urgent,
+    })
+  }, [playNotificationAlert, showToast])
+
+  useEffect(() => {
+    if (!pushSupported) return
+    void navigator.serviceWorker.register('/service-worker.js', { updateViaCache: 'none' }).catch(() => {})
+  }, [pushSupported])
+
+  useEffect(() => {
+    if (!pushSupported) return
+    const refreshPermission = () => setNotificationPermission(window.Notification.permission)
+    window.addEventListener('focus', refreshPermission)
+    document.addEventListener('visibilitychange', refreshPermission)
+    return () => {
+      window.removeEventListener('focus', refreshPermission)
+      document.removeEventListener('visibilitychange', refreshPermission)
+    }
+  }, [pushSupported])
+
   const refresh = useCallback(async () => {
     const version = ++requestVersion.current
     if (status !== 'authenticated') {
@@ -189,15 +200,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       setNotifications(data.notifications)
       seenIds.current = new Set(data.notifications.map((item) => item.id))
       setUnreadCount(data.unreadCount)
-      if (!initialUnreadAnnounced.current) {
-        initialUnreadAnnounced.current = true
-        const recentUnread = data.notifications
-          .filter((item) => !item.read && Date.now() - new Date(item.createdAt).getTime() < 24 * 60 * 60 * 1000)
-          .slice(0, 2)
-        for (const item of recentUnread.reverse()) {
-          showToast({ title: item.title, description: item.message, tone: 'info', duration: 6500 })
-        }
-      }
+
     } catch (error) {
       showToast({ title: 'Notifications indisponibles', description: userErrorMessage(error, 'Impossible de récupérer les notifications. Vérifiez votre connexion puis réessayez.'), tone: 'accent' })
     } finally {
@@ -228,13 +231,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         seenIds.current.add(incoming.id)
         setNotifications((current) => [incoming, ...current].slice(0, 50))
         if (!incoming.read) setUnreadCount((count) => count + 1)
-        playNotificationAlert()
-
-        if (incoming.type === 'NEW_ORDER') {
-          showToast({ title: `🔔 NOUVELLE COMMANDE · ${incoming.title}`, description: incoming.message, tone: 'success', duration: 7000 })
-        } else if (incoming.type !== 'ORDER_PLACED') {
-          showToast({ title: incoming.title, description: incoming.message, tone: 'info' })
-        }
+        announceNotification(incoming)
       } catch {
         // Message SSE ignoré s'il est mal formé.
       }
@@ -259,7 +256,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       source.close()
       window.clearInterval(fallback)
     }
-  }, [status, refresh, showToast, playNotificationAlert])
+  }, [status, refresh, announceNotification])
 
   const markRead = useCallback(async (id: string) => {
     try {
