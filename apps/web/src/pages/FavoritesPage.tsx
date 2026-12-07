@@ -11,7 +11,7 @@ export default function FavoritesPage() {
   const { favorites, loading } = useFavorites()
 
   return (
-    <main className="min-h-screen bg-neutral-50 pb-28 pt-8">
+    <main className="min-w-0 bg-neutral-50 pb-8 pt-8">
       <div className="container-premium">
         <div className="mb-7">
           <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-neutral-500">Votre sélection</p>
