@@ -78,10 +78,10 @@ export function MarketplaceToolbar({ value, onChange, onSubmit }: Props) {
 
         <nav aria-label="Navigation principale" className="hidden lg:flex shrink-0 items-center gap-5 xl:gap-7">
           <a href="/" aria-current={typeof window !== 'undefined' && window.location.pathname === '/' ? 'page' : undefined} className="whitespace-nowrap text-sm font-black tracking-tight text-white transition-opacity hover:opacity-75 xl:text-base">Accueil</a>
-          <a href="/recherche" className="whitespace-nowrap text-sm font-black tracking-tight text-black transition-opacity hover:opacity-60 xl:text-base">Explorer</a>
-          <a href="/evenements" className="whitespace-nowrap text-sm font-black tracking-tight text-black transition-opacity hover:opacity-60 xl:text-base">Événements</a>
-          <a href="/favoris" className="whitespace-nowrap text-sm font-black tracking-tight text-black transition-opacity hover:opacity-60 xl:text-base">Favoris</a>
-          <a href="/commandes" className="whitespace-nowrap text-sm font-black tracking-tight text-black transition-opacity hover:opacity-60 xl:text-base">Commandes</a>
+          <a href="/recherche" className="whitespace-nowrap text-sm font-black tracking-tight text-white transition-opacity hover:opacity-75 xl:text-base">Explorer</a>
+          <a href="/evenements" className="whitespace-nowrap text-sm font-black tracking-tight text-white transition-opacity hover:opacity-75 xl:text-base">Événements</a>
+          <a href="/favoris" className="whitespace-nowrap text-sm font-black tracking-tight text-white transition-opacity hover:opacity-75 xl:text-base">Favoris</a>
+          <a href="/commandes" className="whitespace-nowrap text-sm font-black tracking-tight text-white transition-opacity hover:opacity-75 xl:text-base">Commandes</a>
         </nav>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
