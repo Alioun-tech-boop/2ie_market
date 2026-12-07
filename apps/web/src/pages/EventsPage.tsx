@@ -53,7 +53,7 @@ export default function EventsPage() {
     finally { setSaving(false) }
   }
 
-  return <main className="min-h-screen bg-canvas py-8 sm:py-12">
+  return <main className="min-w-0 bg-canvas py-8 sm:py-12">
     <div className="container-premium max-w-6xl space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div><p className="text-xs font-black uppercase tracking-[.18em] text-brand-600">La vie des campus</p><h1 className="mt-1 text-3xl font-black tracking-tight text-ink">Événements</h1><p className="mt-2 text-sm text-ink-muted">Découvrez les activités et rencontres des établissements.</p></div>
