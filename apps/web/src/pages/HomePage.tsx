@@ -135,7 +135,7 @@ export default function HomePage() {
   }
 
   return (
-    <main className="min-h-screen">
+    <main className="min-w-0">
       <HeroSection
         query={query}
         onQueryChange={setQuery}
