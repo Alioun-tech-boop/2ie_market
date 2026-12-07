@@ -80,10 +80,12 @@ export async function eventRoutes(app: FastifyInstance) {
       where: {
         status: 'PUBLISHED',
         startsAt: { gte: new Date() },
-        OR: [
-          { endsAt: null },
-          { endsAt: { gte: new Date() } },
-        ],
+        AND: [{
+          OR: [
+            { endsAt: null },
+            { endsAt: { gte: new Date() } },
+          ],
+        }],
         coverUrl: { not: null },
         OR: [
           { visibility: 'PUBLIC' },
