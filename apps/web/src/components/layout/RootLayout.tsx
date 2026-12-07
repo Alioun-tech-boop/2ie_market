@@ -31,7 +31,7 @@ export function RootLayout() {
   }
 
   return (
-    <div className="min-h-[calc(100dvh-6rem)] bg-[#fcfcfd] pb-24 md:min-h-screen md:pb-0">
+    <div className="min-h-dvh min-w-0 bg-[#fcfcfd] pb-[calc(6rem+env(safe-area-inset-bottom,0px))] md:min-h-screen md:pb-0">
       {location.pathname !== '/' && !location.pathname.startsWith('/recherche') && (
         <div className="sticky top-0 z-50 border-b border-line/80 bg-white/95 shadow-sm backdrop-blur">
           <Header />
