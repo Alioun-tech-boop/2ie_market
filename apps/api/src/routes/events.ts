@@ -79,6 +79,11 @@ export async function eventRoutes(app: FastifyInstance) {
     const events = await prisma.event.findMany({
       where: {
         status: 'PUBLISHED',
+        startsAt: { gte: new Date() },
+        OR: [
+          { endsAt: null },
+          { endsAt: { gte: new Date() } },
+        ],
         coverUrl: { not: null },
         OR: [
           { visibility: 'PUBLIC' },
