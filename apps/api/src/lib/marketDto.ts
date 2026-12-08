@@ -185,8 +185,6 @@ export function toPublicStore(
     coverUrl: store.coverUrl,
     site: store.location?.site ?? null,
     establishment: store.establishment ?? null,
-    addressLine: store.addressLine, city: store.city, district: store.district, landmark: store.landmark,
-    latitude: store.latitude, longitude: store.longitude,
     deliveryModes: store.deliveryModes,
     isActive: store.isActive,
     createdAt: store.createdAt.toISOString(),
