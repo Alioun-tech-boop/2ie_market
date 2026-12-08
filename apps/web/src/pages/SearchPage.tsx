@@ -76,7 +76,6 @@ export default function SearchPage() {
   const [error, setError] = useState<string | null>(null)
   const [retryCount, setRetryCount] = useState(0)
 
-  const navigatedQuery = useRef(search.q)
   const requestId = useRef(0)
 
   const { q, category, type, site, establishmentId, availability, promoOnly, minPriceCents, maxPriceCents, sort, page } = search
@@ -88,27 +87,10 @@ export default function SearchPage() {
       .catch(() => showToast({ tone: 'info', title: 'Catégories indisponibles', description: 'Les filtres restent utilisables.' }))
   }, [showToast])
 
-  // Synchronise le champ avec l'URL lors d'un retour navigateur ou d'une navigation externe.
+  // Le champ suit l'URL (retour navigateur, lien partagé ou filtre externe).
   useEffect(() => {
-    if (search.q !== navigatedQuery.current) {
-      navigatedQuery.current = search.q
-      setQueryInput(search.q)
-    }
+    setQueryInput(search.q)
   }, [search.q])
-
-  // Recherche instantanée : on n'écrit dans l'URL qu'après 300 ms d'inactivité.
-  useEffect(() => {
-    if (queryInput === search.q) return
-    const timer = window.setTimeout(() => {
-      navigatedQuery.current = queryInput
-      void navigate({
-        to: '/recherche',
-        search: { ...search, q: queryInput, page: 1 },
-        replace: true,
-      })
-    }, 300)
-    return () => window.clearTimeout(timer)
-  }, [queryInput, search, navigate])
 
   useEffect(() => {
     setMinPrice(minPriceCents === undefined ? '' : String(minPriceCents / 100))
@@ -199,8 +181,13 @@ export default function SearchPage() {
           value={queryInput}
           onChange={setQueryInput}
           onSubmit={() => {
-            navigatedQuery.current = queryInput
-            void navigate({ to: '/recherche', search: { ...search, q: queryInput, page: 1 }, replace: true })
+            const submittedQuery = queryInput.trim()
+            setQueryInput(submittedQuery)
+            void navigate({
+              to: '/recherche',
+              search: { ...search, q: submittedQuery, page: 1 },
+              replace: false,
+            })
           }}
         />
       </div>
