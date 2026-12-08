@@ -243,6 +243,7 @@ model User {
   notifications   Notification[]
   pushSubscriptions PushSubscription[]
   favorites       Favorite[]
+  listingViews    ListingView[]
   reports         Report[]       @relation("ReportReporter")
   resolvedReports Report[]       @relation("ReportResolver")
   auditLogs       AuditLog[]     @relation("AuditActor")
@@ -607,6 +608,7 @@ model Listing {
   cartItems   CartItem[]
   orderItems  OrderItem[]
   favorites   Favorite[]
+  userViews   ListingView[]
   reports     Report[]
   listingReviews ListingReview[]
   createdAt   DateTime      @default(now()) @map("created_at")
@@ -790,6 +792,21 @@ model OrderItem {
 
   @@index([orderId])
   @@map("order_items")
+}
+
+model ListingView {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listingId String   @map("listing_id") @db.Uuid
+  listing   Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  dayKey    String   @map("day_key") @db.VarChar(10)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([userId, listingId, dayKey])
+  @@index([userId, createdAt])
+  @@index([listingId, createdAt])
+  @@map("listing_views")
 }
 
 model Favorite {
