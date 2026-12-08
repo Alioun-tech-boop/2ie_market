@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import test from 'node:test'
+import { test } from 'node:test'
 import { activityWeight, rankRecommendations, type RecommendationCandidate, type RecommendationProfile } from './recommendations'
 
 const now = new Date('2026-12-08T00:00:00.000Z')
