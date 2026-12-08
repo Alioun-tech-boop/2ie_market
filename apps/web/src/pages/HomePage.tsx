@@ -28,7 +28,6 @@ export default function HomePage() {
   const [categories, setCategories] = useState<PublicCategory[]>([])
   const [popular, setPopular] = useState<Listing[]>([])
   const [forYou, setForYou] = useState<Listing[]>([])
-  const [forYouPersonalized, setForYouPersonalized] = useState(false)
   const [recent, setRecent] = useState<Listing[]>([])
   const [services, setServices] = useState<Listing[]>([])
   const [featuredEvents, setFeaturedEvents] = useState<StudifyEvent[]>([])
@@ -67,7 +66,6 @@ export default function HomePage() {
     setLoading(true)
     setPopular([])
     setForYou([])
-    setForYouPersonalized(false)
     setRecent([])
     setServices([])
     const cacheKey = `studify-home-v2:${establishmentId || 'ALL'}`
@@ -111,10 +109,8 @@ export default function HomePage() {
         if (recommendationResult.status === 'fulfilled' && recommendationResult.value) {
           const recommendationFeed = recommendationResult.value
           setForYou(recommendationFeed.listings.length > 0 ? recommendationFeed.listings : fallbackRecommendations)
-          setForYouPersonalized(recommendationFeed.personalized && recommendationFeed.listings.length > 0)
         } else {
           setForYou(fallbackRecommendations)
-          setForYouPersonalized(false)
         }
 
         try {
@@ -221,7 +217,7 @@ export default function HomePage() {
         <>
           <section className="container-premium py-5">
             <div className="mb-4 flex items-center justify-between"><h2 className="text-xl font-black text-ink">Boutiques</h2><Link to="/boutiques" className="text-xs font-bold text-brand-700">Tout voir</Link></div>
-            <HomeDiscoverySection listings={[...popular, ...recent]} onSeeAll={() => void navigate({ to: '/boutiques' })} />
+            <HomeDiscoverySection listings={[...popular, ...recent]} />
           </section>
           <CategoriesSection categories={categories} loading={loading} onSelect={(slug) => goSearch({ category: slug })} />
         </>
