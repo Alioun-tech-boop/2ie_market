@@ -218,7 +218,7 @@ export default function DashboardPage() {
       showToast({
         tone: 'success',
         title: 'Statut mis à jour',
-        description: `${order.orderNumber} : ${orderStatusLabels[next]}`,
+        description: next === 'CONFIRMED' ? `${order.orderNumber} : acceptée et marquée comme terminée.` : `${order.orderNumber} : ${orderStatusLabels[next]}`,
       })
       await load()
       if (next === 'CONFIRMED' && order.deliveryMode === 'COURIER_DELIVERY') await showCouriers(order)
@@ -689,7 +689,7 @@ export default function DashboardPage() {
                     </div>
                     </div>
 
-                    {order.deliveryMode === 'COURIER_DELIVERY' && ['CONFIRMED', 'PREPARING', 'READY'].includes(order.status) && (
+                    {order.deliveryMode === 'COURIER_DELIVERY' && ['CONFIRMED', 'PREPARING', 'READY', 'COMPLETED'].includes(order.status) && (
                       <div className="mt-4 rounded-xl border border-brand-100 bg-brand-50/60 p-3">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div><p className="flex items-center gap-1.5 text-xs font-extrabold text-brand-900"><Truck className="h-4 w-4" /> Livraison indépendante</p><p className="mt-1 text-[11px] text-brand-800">Ville : {order.client.deliveryCity ?? 'Non renseignée'} · Tarif à convenir directement avec le livreur.</p></div>
