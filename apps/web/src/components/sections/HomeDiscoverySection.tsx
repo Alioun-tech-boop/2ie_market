@@ -24,15 +24,15 @@ export function HomeDiscoverySection({
         const imageSrc = activeImage ? (assetUrl(activeImage) ?? activeImage) : null
         return (
           <Link key={store.id} to="/boutique/$slug" params={{ slug: store.slug }}
-            className="group flex min-w-0 flex-col items-center gap-2 rounded-2xl bg-white p-0 text-center transition hover:-translate-y-1 hover:shadow-md">
-            <span className="relative aspect-square w-full overflow-hidden rounded-2xl bg-neutral-100">
+            className="group relative aspect-square min-w-0 overflow-hidden rounded-2xl bg-neutral-100 text-center transition hover:-translate-y-1 hover:shadow-md">
+            <span className="absolute inset-0">
               {imageSrc ? (
                 <img src={imageSrc} alt={store.name} loading="lazy" decoding="async"
                   onError={() => activeImage && setFailedStoreImages((current) => current.includes(store.id + '|' + activeImage) ? current : [...current, store.id + '|' + activeImage])}
-                  className="h-full w-full object-cover" />
+                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
               ) : <span className="flex h-full w-full items-center justify-center text-neutral-400"><Store className="h-8 w-8" aria-hidden="true" /></span>}
             </span>
-            <span className="w-full truncate text-xs font-extrabold text-ink sm:text-sm">{store.name}</span>
+            <span className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/85 to-transparent px-3 pb-3 pt-8 text-left text-sm font-extrabold text-white sm:text-base">{store.name}</span>
           </Link>
         )
       })}
