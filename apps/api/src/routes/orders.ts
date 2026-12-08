@@ -349,6 +349,7 @@ export async function orderRoutes(app: FastifyInstance) {
         where: { id: userId },
         select: { firstName: true, lastName: true, email: true, phoneE164: true },
       })
+      let providerSessionCreated = false
       try {
         const checkout = await createSasPayCheckout({
           amount: totalCents,
@@ -359,6 +360,7 @@ export async function orderRoutes(app: FastifyInstance) {
           returnUrl: `${config.frontendUrl}/commandes?payment=store-order`,
           metadata: { purpose: 'STORE_ORDER_GROUP', record_id: created.id },
         })
+        providerSessionCreated = true
         const saved = await prisma.orderGroup.updateMany({
           where: { id: created.id, paymentStatus: 'PENDING' },
           data: { saspaySessionId: checkout.sessionId, checkoutUrl: checkout.checkoutUrl },
@@ -374,7 +376,10 @@ export async function orderRoutes(app: FastifyInstance) {
           }
         }
       } catch (error) {
-        if (!(error instanceof HttpError && error.code === 'SASPAY_CHECKOUT_UNCERTAIN')) {
+        // Après une réponse SasPay positive, une erreur locale de persistance
+        // ne prouve jamais que le paiement externe a échoué : garder la commande
+        // réservée pour rapprochement, sans rembourser le stock automatiquement.
+        if (!providerSessionCreated && !(error instanceof HttpError && error.code === 'SASPAY_CHECKOUT_UNCERTAIN')) {
           await prisma.$transaction(async (tx) => {
             const cancelled = await tx.orderGroup.updateMany({
               where: { id: created.id, paymentStatus: 'PENDING' },
