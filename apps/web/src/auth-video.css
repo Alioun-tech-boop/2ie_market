@@ -2,10 +2,10 @@
   min-height: 100svh;
   padding: max(76px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom));
   position: relative;
-  background: #000 !important;
+  background: #050608 !important;
   isolation: isolate;
 }
-.auth-background-video,
+.auth-background-photo,
 .auth-video-shade {
   position: fixed;
   inset: 0;
@@ -13,19 +13,21 @@
   height: 100%;
   pointer-events: none;
 }
-.auth-background-video {
+.auth-background-photo {
   z-index: 0;
   display: block;
-  object-fit: cover;
-  object-position: center;
-  opacity: .82;
-  background: #000;
+  background-color: #090b10;
+  background-image: url("https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=2400&q=90");
+  background-position: center 48%;
+  background-size: cover;
+  background-repeat: no-repeat;
+  transform: scale(1.015);
 }
 .auth-video-shade {
   z-index: 1;
   background:
-    linear-gradient(90deg, rgba(0,0,0,.72) 0%, rgba(0,0,0,.34) 48%, rgba(0,0,0,.68) 100%),
-    linear-gradient(0deg, rgba(0,0,0,.56), transparent 45%, rgba(0,0,0,.42));
+    linear-gradient(90deg, rgba(0,0,0,.72) 0%, rgba(0,0,0,.36) 48%, rgba(0,0,0,.72) 100%),
+    linear-gradient(0deg, rgba(0,0,0,.64), rgba(0,0,0,.12) 48%, rgba(0,0,0,.48));
 }
 .auth-back-button {
   position: absolute;
@@ -97,9 +99,9 @@
   .auth-experience {
     padding: max(74px, env(safe-area-inset-top)) 10px max(14px, env(safe-area-inset-bottom));
   }
-  .auth-background-video { object-position: 58% center; }
+  .auth-background-photo { background-position: 57% center; }
   .auth-video-shade {
-    background: linear-gradient(180deg, rgba(0,0,0,.48), rgba(0,0,0,.7));
+    background: linear-gradient(180deg, rgba(0,0,0,.42), rgba(0,0,0,.76));
   }
   .auth-back-button {
     top: max(14px, env(safe-area-inset-top));
