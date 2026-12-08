@@ -107,6 +107,7 @@ export async function merchantRoutes(app: FastifyInstance) {
       select: { id: true, establishmentId: true, name: true, slug: true, description: true, logoUrl: true, coverUrl: true, deliveryModes: true, isActive: true, addressLine: true, city: true, district: true, landmark: true, latitude: true, longitude: true },
     })
     if (!store) throw new HttpError(404, 'STORE_NOT_FOUND', 'Boutique introuvable.')
+    const visibleOrderWhere = { storeId: store.id, OR: [{ orderGroupId: null }, { orderGroup: { is: { paymentStatus: { in: ['NOT_REQUIRED', 'PAID'] } } } }] } satisfies Prisma.OrderWhereInput
 
     // Les indicateurs sont agrégés sur TOUTES les données de la boutique ;
     // seules les listes affichées sont limitées pour la performance.
@@ -119,7 +120,7 @@ export async function merchantRoutes(app: FastifyInstance) {
       }),
       prisma.listing.count({ where: { storeId: store.id, status: { not: 'ARCHIVED' } } }),
       prisma.order.findMany({
-        where: { storeId: store.id, ...(status ? { status } : {}) },
+        where: { ...visibleOrderWhere, ...(status ? { status } : {}) },
         include: { items: true, meetingPoint: true, orderGroup: { select: { reference: true, snapshotDeliveryLocationType: true, snapshotDeliveryLocationDetail: true, snapshotDeliveryCity: true } }, store: { include: { location: true, owner: { select: { phoneE164: true } } } } },
         orderBy: { createdAt: 'desc' },
         take: 50,
@@ -131,7 +132,7 @@ export async function merchantRoutes(app: FastifyInstance) {
       }),
       prisma.order.groupBy({
         by: ['status'],
-        where: { storeId: store.id },
+        where: visibleOrderWhere,
         _count: { _all: true },
       }),
       prisma.listing.aggregate({
