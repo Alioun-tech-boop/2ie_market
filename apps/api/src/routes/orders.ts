@@ -363,17 +363,31 @@ export async function orderRoutes(app: FastifyInstance) {
           where: { id: created.id, paymentStatus: 'PENDING' },
           data: { saspaySessionId: checkout.sessionId, checkoutUrl: checkout.checkoutUrl },
         })
-        if (saved.count !== 1) throw new HttpError(409, 'ORDER_PAYMENT_STATE_CHANGED', 'Le statut du paiement a changé. Contactez le support avant de recommencer.')
-        checkoutUrl = checkout.checkoutUrl
+        if (saved.count === 1) {
+          checkoutUrl = checkout.checkoutUrl
+        } else {
+          // Le webhook peut confirmer le paiement avant que la réponse de création
+          // de session soit persistée : ne jamais rétrograder une commande déjà payée.
+          const latest = await prisma.orderGroup.findUnique({ where: { id: created.id }, select: { paymentStatus: true } })
+          if (latest?.paymentStatus !== 'PAID') {
+            throw new HttpError(409, 'ORDER_PAYMENT_STATE_CHANGED', 'Le statut du paiement a changé. Contactez le support avant de recommencer.')
+          }
+        }
       } catch (error) {
         if (!(error instanceof HttpError && error.code === 'SASPAY_CHECKOUT_UNCERTAIN')) {
           await prisma.$transaction(async (tx) => {
-            await tx.orderGroup.updateMany({ where: { id: created.id, paymentStatus: 'PENDING' }, data: { paymentStatus: 'FAILED', status: 'CANCELLED' } })
-            const orders = await tx.order.findMany({ where: { orderGroupId: created.id }, include: { items: true } })
-            for (const order of orders) {
-              await tx.order.updateMany({ where: { id: order.id, status: 'PENDING' }, data: { status: 'CANCELLED', statusUpdatedAt: new Date() } })
-              for (const item of order.items) {
-                if (item.listingId) await tx.listing.updateMany({ where: { id: item.listingId }, data: { quantity: { increment: item.quantity }, availability: 'AVAILABLE' } })
+            const cancelled = await tx.orderGroup.updateMany({
+              where: { id: created.id, paymentStatus: 'PENDING' },
+              data: { paymentStatus: 'FAILED', status: 'CANCELLED' },
+            })
+            // Si un webhook a déjà validé le paiement, la commande est intangible.
+            if (cancelled.count === 1) {
+              const orders = await tx.order.findMany({ where: { orderGroupId: created.id }, include: { items: true } })
+              for (const order of orders) {
+                await tx.order.updateMany({ where: { id: order.id, status: 'PENDING' }, data: { status: 'CANCELLED', statusUpdatedAt: new Date() } })
+                for (const item of order.items) {
+                  if (item.listingId) await tx.listing.updateMany({ where: { id: item.listingId }, data: { quantity: { increment: item.quantity }, availability: 'AVAILABLE' } })
+                }
               }
             }
           })
