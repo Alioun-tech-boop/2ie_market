@@ -141,14 +141,6 @@ export async function saspayWebhookRoutes(app: FastifyInstance) {
 
     try {
       await prisma.$transaction(async (tx) => {
-        await tx.sasPayWebhookEvent.create({
-          data: {
-            providerTransactionId: data.id,
-            eventType: event.data.event,
-            payload: parsed as Prisma.InputJsonValue,
-          },
-        })
-
         if (purpose === 'MERCHANT_SUBSCRIPTION') {
           const payment = await tx.merchantSubscriptionPayment.findUnique({
             where: { id: recordId },
@@ -190,6 +182,9 @@ export async function saspayWebhookRoutes(app: FastifyInstance) {
             status: succeeded ? 'SUCCEEDED' : 'FAILED',
             payload: parsed as Prisma.InputJsonValue,
           })
+          await tx.sasPayWebhookEvent.create({
+            data: { providerTransactionId: data.id, eventType: event.data.event, payload: parsed as Prisma.InputJsonValue },
+          })
           return
         }
 
@@ -221,6 +216,9 @@ export async function saspayWebhookRoutes(app: FastifyInstance) {
             netAmount: optionalInteger(data.net_amount),
             status: succeeded ? 'SUCCEEDED' : 'FAILED',
             payload: parsed as Prisma.InputJsonValue,
+          })
+          await tx.sasPayWebhookEvent.create({
+            data: { providerTransactionId: data.id, eventType: event.data.event, payload: parsed as Prisma.InputJsonValue },
           })
           return
         }
@@ -255,6 +253,9 @@ export async function saspayWebhookRoutes(app: FastifyInstance) {
             status: succeeded ? 'SUCCEEDED' : 'FAILED',
             payload: parsed as Prisma.InputJsonValue,
           })
+          await tx.sasPayWebhookEvent.create({
+            data: { providerTransactionId: data.id, eventType: event.data.event, payload: parsed as Prisma.InputJsonValue },
+          })
           return
         }
 
@@ -281,6 +282,9 @@ export async function saspayWebhookRoutes(app: FastifyInstance) {
             netAmount: optionalInteger(data.net_amount),
             status: succeeded ? 'SUCCEEDED' : 'FAILED',
             payload: parsed as Prisma.InputJsonValue,
+          })
+          await tx.sasPayWebhookEvent.create({
+            data: { providerTransactionId: data.id, eventType: event.data.event, payload: parsed as Prisma.InputJsonValue },
           })
           return
         }
@@ -329,7 +333,9 @@ export async function saspayWebhookRoutes(app: FastifyInstance) {
             status: succeeded ? 'SUCCEEDED' : 'FAILED',
             payload: parsed as Prisma.InputJsonValue,
           })
-          
+        await tx.sasPayWebhookEvent.create({
+          data: { providerTransactionId: data.id, eventType: event.data.event, payload: parsed as Prisma.InputJsonValue },
+        })
       })
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
