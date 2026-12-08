@@ -174,10 +174,7 @@ export default function HomePage() {
         </>
       )}
       {activeHomeSection === 'promos' && (
-        <>
-          <CategoriesSection categories={categories} loading={loading} onSelect={(slug) => goSearch({ category: slug })} />
-          <PopularProductsSection id="promos" eyebrow="" title="Promos" listings={promotions} loading={loading} />
-        </>
+        <PopularProductsSection id="promos" eyebrow="" title="Promos" listings={promotions} loading={loading} />
       )}
       {activeHomeSection === 'services' && (
         <>
