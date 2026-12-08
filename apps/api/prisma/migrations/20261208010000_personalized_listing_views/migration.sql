@@ -23,3 +23,5 @@ FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CAS
 ALTER TABLE "listing_views"
 ADD CONSTRAINT "listing_views_listing_id_fkey"
 FOREIGN KEY ("listing_id") REFERENCES "listings"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "users" ALTER COLUMN "policy_version" SET DEFAULT '2026-12-08';
