@@ -45,6 +45,7 @@ export function nextStatuses(status: OrderStatus): OrderStatus[] {
 /** Étapes parcourues, affichées dans la chronologie d'une sous-commande. */
 export function statusTimeline(status: OrderStatus): OrderStatus[] {
   if (status === 'REJECTED' || status === 'CANCELLED') return ['PENDING', status]
+  if (status === 'COMPLETED') return ['PENDING', 'COMPLETED']
   const order: OrderStatus[] = ['PENDING', 'CONFIRMED', 'PREPARING', 'READY', 'COMPLETED']
   const index = order.indexOf(status)
   return index === -1 ? [status] : order.slice(0, index + 1)
