@@ -215,6 +215,7 @@ model User {
   locationId      String?        @map("location_id") @db.Uuid
   location        Location?      @relation(fields: [locationId], references: [id])
   isStudent       Boolean        @default(true) @map("is_student")
+  isGlobalEventRepresentative Boolean @default(false) @map("is_global_event_representative")
   establishmentId String?        @map("establishment_id") @db.Uuid
   establishment   Establishment? @relation(fields: [establishmentId], references: [id])
   store           Store?
@@ -358,8 +359,8 @@ model RefreshToken {
 
 model Event {
   id              String @id @default(uuid()) @db.Uuid
-  establishmentId String @map("establishment_id") @db.Uuid
-  establishment   Establishment @relation(fields: [establishmentId], references: [id], onDelete: Cascade)
+  establishmentId String? @map("establishment_id") @db.Uuid
+  establishment   Establishment? @relation(fields: [establishmentId], references: [id], onDelete: SetNull)
   createdById     String @map("created_by_id") @db.Uuid
   createdBy       User @relation("EventCreator", fields: [createdById], references: [id], onDelete: Restrict)
   title           String @db.VarChar(180)
