@@ -51,7 +51,7 @@ export const eventsApi = {
   }) => api<{ event: StudifyEvent; checkoutUrl: string; creationFee: number }>('/events', { method: 'POST', body: JSON.stringify(payload) }),
   myStandBookings: () => api<{ bookings: Array<{
     id: string; reference: string; quantity: number; totalCents: number; paymentStatus: string; createdAt: string
-    event: { id: string; title: string; coverUrl: string | null; startsAt: string; location: string; establishment: { name: string; acronym: string | null } }
+    event: { id: string; title: string; coverUrl: string | null; startsAt: string; location: string; establishment: { name: string; acronym: string | null } | null }
     standOffer: { name: string; description: string | null; priceCents: number }
   }> }>('/me/event-stands'),
   myTickets: () => api<{ bookings: Array<{
