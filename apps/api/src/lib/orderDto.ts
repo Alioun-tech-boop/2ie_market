@@ -168,8 +168,8 @@ export function toOrderDto(order: OrderRecord): OrderDto {
       logoUrl: order.store.logoUrl,
       site: order.store.location?.site ?? null,
       phone: order.store.owner.phoneE164,
-      addressLine: order.store.addressLine, city: order.store.city, district: order.store.district,
-      landmark: order.store.landmark, latitude: order.store.latitude, longitude: order.store.longitude,
+      addressLine: order.snapshotStoreAddress, city: order.snapshotStoreCity, district: order.snapshotStoreDistrict,
+      landmark: order.snapshotStoreLandmark, latitude: order.snapshotStoreLatitude, longitude: order.snapshotStoreLongitude,
     },
     items: order.items.map((item) => ({
       listingId: item.listingId,
