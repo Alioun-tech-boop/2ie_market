@@ -25,6 +25,12 @@ export function MarketplaceToolbar({ value, onChange, onSubmit }: Props) {
     window.dispatchEvent(new CustomEvent('studify-home-section-change', { detail: id }))
   }
 
+  useEffect(() => {
+    const syncSection = (event: Event) => setActiveSection((event as CustomEvent<string>).detail)
+    window.addEventListener('studify-home-section-change', syncSection)
+    return () => window.removeEventListener('studify-home-section-change', syncSection)
+  }, [])
+
   useEffect(() => { marketApi.establishments().then(({ establishments }) => setSchools(establishments)).catch(() => setSchools([])) }, [])
   useEffect(() => {
     const fromUrl = typeof search.establishmentId === 'string' && search.establishmentId ? search.establishmentId : ''
@@ -61,7 +67,7 @@ export function MarketplaceToolbar({ value, onChange, onSubmit }: Props) {
   }
   function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); setPanel(null); onSubmit() }
 
-  return <section className="w-full bg-white">
+  return <section className="sticky top-0 z-50 w-full bg-white shadow-sm">
     <div className="w-full bg-[#000000]">
       <div className="container-premium py-1 sm:py-1.5">
       <div className="flex w-full min-w-0 items-center justify-between gap-2 px-3 py-1.5 text-white sm:px-4">
@@ -82,7 +88,7 @@ export function MarketplaceToolbar({ value, onChange, onSubmit }: Props) {
           </>}
         </div>
 
-        <h1 className="min-w-0 flex-1 text-center text-xl font-black tracking-tight text-white sm:text-2xl">Studify</h1>
+        <h1 className="min-w-0 flex-1 text-center text-xl font-black tracking-tight !text-white sm:text-2xl" style={{ color: "#ffffff" }}>Studify</h1>
 
         <nav aria-label="Navigation principale" className="hidden lg:flex shrink-0 items-center gap-5 xl:gap-7">
           <a href="/" aria-current={typeof window !== 'undefined' && window.location.pathname === '/' ? 'page' : undefined} className="whitespace-nowrap text-sm font-black tracking-tight text-white transition-opacity hover:opacity-75 xl:text-base">Accueil</a>
