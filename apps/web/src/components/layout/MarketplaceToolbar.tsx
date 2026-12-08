@@ -16,7 +16,14 @@ export function MarketplaceToolbar({ value, onChange, onSubmit }: Props) {
   const [schools, setSchools] = useState<Establishment[]>([])
   const [selected, setSelected] = useState('ALL')
   const [schoolQuery, setSchoolQuery] = useState('')
-  const [panel, setPanel] = useState<'schools' | 'settings' | 'notifications' | null>(null)
+  const [panel, setPanel] = useState<'schools' | 'settings' | 'notifications' | 'search' | null>(null)
+  const [activeSection, setActiveSection] = useState('pour-vous')
+  const homeSections = [{ id: 'pour-vous', label: 'Pour vous' }, { id: 'a-la-une', label: 'À la une' }, { id: 'nouveautes', label: 'Nouveautés' }, { id: 'exclusives', label: 'Exclusives' }, { id: 'services', label: 'Services' }, { id: 'boutiques', label: 'Boutiques' }, { id: 'evenements', label: 'Événements' }, { id: 'categories', label: 'Catégories' }]
+
+  function selectHomeSection(id: string) {
+    setActiveSection(id)
+    window.dispatchEvent(new CustomEvent('studify-home-section-change', { detail: id }))
+  }
 
   useEffect(() => { marketApi.establishments().then(({ establishments }) => setSchools(establishments)).catch(() => setSchools([])) }, [])
   useEffect(() => {
@@ -85,6 +92,7 @@ export function MarketplaceToolbar({ value, onChange, onSubmit }: Props) {
         </nav>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <button type="button" onClick={() => setPanel(panel === 'search' ? null : 'search')} aria-label="Ouvrir la recherche" aria-expanded={panel === 'search'} className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/60 bg-white/10 text-white transition-colors hover:bg-white/20 sm:h-11 sm:w-11"><Search className="h-5 w-5" /></button>
           <div className="relative">
             <button type="button" onClick={() => setPanel(panel === 'settings' ? null : 'settings')} aria-label="Paramètres" aria-expanded={panel === 'settings'} className="flex h-10 w-10 items-center justify-center rounded-xl border-0 bg-transparent text-white transition-colors hover:bg-white/15 sm:h-11 sm:w-11"><Settings className="h-4 w-4" /></button>
             {panel === 'settings' && <div className="absolute right-0 top-full z-50 mt-2 w-48 rounded-xl border border-neutral-200 bg-white p-2 shadow-xl">{[['Mon profil','/profil'],['Mes commandes','/commandes'],['Mes favoris','/favoris'],['Événements','/evenements'],['Mes billets','/billets'],['Contrôle des billets','/evenements/controle'],['Connexion','/connexion']].filter(([label]) => label !== 'Connexion' || !user).map(([label, href]) => <a key={href} href={href} className="block rounded-lg px-3 py-2.5 text-sm text-black hover:bg-neutral-100">{label}</a>)}</div>}
@@ -96,11 +104,15 @@ export function MarketplaceToolbar({ value, onChange, onSubmit }: Props) {
         </div>
       </div>
 
-      <form onSubmit={submit} role="search" className="flex h-11 w-full min-w-0 items-center gap-2 rounded-xl border border-neutral-300 bg-white px-3 focus-within:border-black sm:h-12">
+      <nav aria-label="Rubriques de l’accueil" className="-mx-1 flex items-center gap-1 overflow-x-auto border-b border-neutral-100 px-1 pb-2 scrollbar-none">
+        {homeSections.map((section) => <button key={section.id} type="button" onClick={() => selectHomeSection(section.id)} aria-current={activeSection === section.id ? 'page' : undefined} className={`relative shrink-0 rounded-xl px-3.5 py-2.5 text-xs font-extrabold transition-all sm:px-4 sm:text-sm ${activeSection === section.id ? 'bg-[#FF0000] text-white shadow-md shadow-red-200' : 'bg-neutral-50 text-neutral-600 hover:bg-neutral-100 hover:text-black'}`}>{section.label}{activeSection === section.id && <span className="absolute -bottom-2 left-1/2 h-1 w-5 -translate-x-1/2 rounded-full bg-[#FF0000]" />}</button>)}
+      </nav>
+      {panel === 'search' && <form onSubmit={submit} role="search" className="flex h-12 w-full min-w-0 animate-in slide-in-from-top-2 items-center gap-2 rounded-2xl border border-neutral-200 bg-white px-3 shadow-lg duration-200 focus-within:border-[#FF0000]">
         <Search className="h-4 w-4 shrink-0 text-neutral-500" />
-        <input id="marketplace-search" type="search" value={value} onChange={(event) => onChange(event.target.value)} placeholder="Rechercher…" aria-label="Rechercher un produit ou un service" className="h-full min-w-0 flex-1 bg-transparent text-sm text-black outline-none placeholder:text-neutral-400" />
-        <button type="submit" aria-label="Lancer la recherche" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-black text-white"><Search className="h-4 w-4" /></button>
-      </form>
+        <input autoFocus id="marketplace-search" type="search" value={value} onChange={(event) => onChange(event.target.value)} placeholder="Rechercher un produit, un service, une boutique…" aria-label="Rechercher un produit ou un service" className="h-full min-w-0 flex-1 bg-transparent text-sm text-black outline-none placeholder:text-neutral-400" />
+        <button type="submit" aria-label="Lancer la recherche" className="flex h-9 shrink-0 items-center justify-center rounded-xl bg-black px-4 text-xs font-bold text-white">Rechercher</button>
+        <button type="button" onClick={() => setPanel(null)} aria-label="Fermer la recherche" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-neutral-100 text-neutral-600">×</button>
+      </form>}
     </div>
   </section>
 }
