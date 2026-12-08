@@ -41,6 +41,11 @@ export default function ListingPage() {
   useEffect(() => { setQuantity(1) }, [id])
 
   useEffect(() => {
+    if (status !== 'authenticated' || activeSpace !== 'CLIENT') return
+    void marketApi.recordListingView(id).catch(() => undefined)
+  }, [id, status, activeSpace])
+
+  useEffect(() => {
     let active = true
     setLoading(true)
     setNotFound(false)
