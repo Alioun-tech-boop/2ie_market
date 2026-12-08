@@ -23,6 +23,8 @@ import {
 } from '../lib/orderDto'
 import { prisma } from '../lib/prisma'
 import { sendNewOrderEmail } from '../lib/transactionalEmails'
+import { createSasPayCheckout } from '../lib/saspay'
+import { config } from '../config'
 
 const idParam = z.object({ id: z.string().uuid('Commande invalide.') })
 const referenceParam = z.object({ reference: z.string().trim().min(5).max(32) })
@@ -191,6 +193,7 @@ export async function orderRoutes(app: FastifyInstance) {
     }
     const totalDeliveryFeesCents = [...deliveryFeesByStore.values()].reduce((sum, fee) => sum + fee, 0)
     const totalCents = subtotalCents + totalDeliveryFeesCents
+    const requiresSasPayForOrders = [...grouped.values()].some((group) => group.store.requiresSasPayForOrders)
     const pendingNotifications: Array<{ userId: string; notification: NotificationDto }> = []
 
     const created = await prisma.$transaction(async (tx) => {
@@ -202,6 +205,7 @@ export async function orderRoutes(app: FastifyInstance) {
           deliveryFeeCents: totalDeliveryFeesCents,
           currency: 'XOF',
           status: 'PENDING',
+          paymentStatus: requiresSasPayForOrders ? 'PENDING' : 'NOT_REQUIRED',
           deliveryMode: input.deliveryMode,
           meetingPointId: meetingPoint?.id ?? null,
           snapshotClientName: input.clientName,
@@ -308,6 +312,7 @@ export async function orderRoutes(app: FastifyInstance) {
           })
         }
 
+        if (!requiresSasPayForOrders) {
         const merchantNotification = await tx.notification.create({
           data: {
             userId: groupData.store.ownerId,
@@ -327,6 +332,7 @@ export async function orderRoutes(app: FastifyInstance) {
           userId: groupData.store.ownerId,
           notification: toNotificationDto(merchantNotification),
         })
+        }
         index += 1
       }
 
@@ -334,6 +340,45 @@ export async function orderRoutes(app: FastifyInstance) {
       await tx.cartNote.deleteMany({ where: { userId } })
       return group
     })
+
+    let checkoutUrl: string | null = null
+    if (requiresSasPayForOrders) {
+      const buyer = await prisma.user.findUniqueOrThrow({
+        where: { id: userId },
+        select: { firstName: true, lastName: true, email: true, phoneE164: true },
+      })
+      try {
+        const checkout = await createSasPayCheckout({
+          amount: totalCents,
+          description: `Studify — Commande ${groupReference}`,
+          customerName: `${buyer.firstName} ${buyer.lastName}`,
+          customerEmail: buyer.email,
+          customerPhone: buyer.phoneE164,
+          returnUrl: `${config.frontendUrl}/commandes?payment=store-order`,
+          metadata: { purpose: 'STORE_ORDER_GROUP', record_id: created.id },
+        })
+        const saved = await prisma.orderGroup.updateMany({
+          where: { id: created.id, paymentStatus: 'PENDING' },
+          data: { saspaySessionId: checkout.sessionId, checkoutUrl: checkout.checkoutUrl },
+        })
+        if (saved.count !== 1) throw new HttpError(409, 'ORDER_PAYMENT_STATE_CHANGED', 'Le statut du paiement a changé. Contactez le support avant de recommencer.')
+        checkoutUrl = checkout.checkoutUrl
+      } catch (error) {
+        if (!(error instanceof HttpError && error.code === 'SASPAY_CHECKOUT_UNCERTAIN')) {
+          await prisma.$transaction(async (tx) => {
+            await tx.orderGroup.updateMany({ where: { id: created.id, paymentStatus: 'PENDING' }, data: { paymentStatus: 'FAILED', status: 'CANCELLED' } })
+            const orders = await tx.order.findMany({ where: { orderGroupId: created.id }, include: { items: true } })
+            for (const order of orders) {
+              await tx.order.updateMany({ where: { id: order.id, status: 'PENDING' }, data: { status: 'CANCELLED', statusUpdatedAt: new Date() } })
+              for (const item of order.items) {
+                if (item.listingId) await tx.listing.updateMany({ where: { id: item.listingId }, data: { quantity: { increment: item.quantity }, availability: 'AVAILABLE' } })
+              }
+            }
+          })
+        }
+        throw error
+      }
+    }
 
     const full = await prisma.orderGroup.findUnique({
       where: { id: created.id },
@@ -343,7 +388,7 @@ export async function orderRoutes(app: FastifyInstance) {
     for (const pending of pendingNotifications) {
       publishNotification(pending.userId, pending.notification)
     }
-    for (const order of full.orders) {
+    if (!requiresSasPayForOrders) for (const order of full.orders) {
       void sendNewOrderEmail({
         to: order.store.owner.email,
         firstName: order.store.owner.firstName,
@@ -354,7 +399,7 @@ export async function orderRoutes(app: FastifyInstance) {
         items: order.items.map((item) => ({ title: item.snapshotTitle, quantity: item.quantity, lineTotalCents: item.lineTotalCents })),
       }).catch((error) => request.log.error({ err: error, orderId: order.id }, 'Unable to send seller new-order email'))
     }
-    return { group: toOrderGroupDto(full) }
+    return { group: toOrderGroupDto(full), ...(checkoutUrl ? { checkoutUrl } : {}) }
   })
 
   app.patch('/me/orders/:id/status', merchantGuard, async (request) => {
