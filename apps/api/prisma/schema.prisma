@@ -751,6 +751,12 @@ model Order {
   snapshotLocationRef       String      @map("snapshot_location_ref") @db.VarChar(32)
   snapshotSite              Site        @map("snapshot_site")
   snapshotMeetingPointLabel String?     @map("snapshot_meeting_point_label") @db.VarChar(120)
+  snapshotStoreAddress      String?     @map("snapshot_store_address") @db.VarChar(240)
+  snapshotStoreCity         String?     @map("snapshot_store_city") @db.VarChar(100)
+  snapshotStoreDistrict     String?     @map("snapshot_store_district") @db.VarChar(120)
+  snapshotStoreLandmark     String?     @map("snapshot_store_landmark") @db.VarChar(180)
+  snapshotStoreLatitude     Float?      @map("snapshot_store_latitude")
+  snapshotStoreLongitude    Float?      @map("snapshot_store_longitude")
   items                     OrderItem[]
   courierId                 String?       @map("courier_id") @db.Uuid
   courier                   Courier?      @relation(fields: [courierId], references: [id], onDelete: SetNull)
