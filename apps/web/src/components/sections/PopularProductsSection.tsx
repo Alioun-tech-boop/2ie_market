@@ -11,8 +11,6 @@ export function PopularProductsSection({
   description,
   listings,
   loading,
-  actionLabel = '',
-  onSeeAll,
 }: {
   id: string
   eyebrow: string
@@ -20,8 +18,6 @@ export function PopularProductsSection({
   description?: string
   listings: Listing[]
   loading: boolean
-  actionLabel?: string
-  onSeeAll?: () => void
 }) {
   return (
     <section id={id} className="container-premium scroll-mt-24 py-14 lg:py-20">
@@ -29,8 +25,6 @@ export function PopularProductsSection({
         eyebrow={eyebrow}
         title={title}
         description={description}
-        actionLabel={actionLabel}
-        onAction={onSeeAll}
       />
 
       {loading ? (
@@ -43,8 +37,8 @@ export function PopularProductsSection({
         </div>
       ) : listings.length > 0 ? (
         <div className="grid grid-cols-2 items-start gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
-          {listings.map((listing, index) => (
-            <ListingCard key={listing.id} listing={listing} shape={index % 2 === 1 ? 'portrait' : 'square'} />
+          {listings.map((listing) => (
+            <ListingCard key={listing.id} listing={listing} shape="square" />
           ))}
         </div>
       ) : (
