@@ -230,7 +230,7 @@ export function toMerchantOrder(order: OrderWithRelations) {
       site: order.snapshotSite,
       buildingNumber: externalStorePickup ? '' : order.snapshotBuildingNumber,
       roomNumber: externalStorePickup ? '' : order.snapshotRoomNumber,
-      floor: externalStorePickup ? 0 : order.snapshotFloor,
+      floor: externalStorePickup ? undefined : order.snapshotFloor,
       locationRef: externalStorePickup ? '' : order.snapshotLocationRef,
       deliveryLocationType: externalStorePickup ? null : (order.orderGroup?.snapshotDeliveryLocationType as 'SCHOOL' | 'ADDRESS' | null) ?? null,
       deliveryLocationDetail: externalStorePickup ? null : order.orderGroup?.snapshotDeliveryLocationDetail ?? null,
