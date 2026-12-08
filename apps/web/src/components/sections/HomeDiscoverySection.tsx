@@ -6,10 +6,8 @@ import type { Listing } from '../../lib/market'
 
 export function HomeDiscoverySection({
   listings,
-  onSeeAll,
 }: {
   listings: Listing[]
-  onSeeAll: () => void
 }) {
   const stores = Array.from(
     new Map(listings.map((listing) => [listing.store.id, { ...listing.store }])).values(),
