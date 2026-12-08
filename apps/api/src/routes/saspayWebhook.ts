@@ -6,7 +6,8 @@ import { z } from 'zod/v3'
 import { config } from '../config'
 import { HttpError } from '../lib/errors'
 import { prisma } from '../lib/prisma'
-import { sendSubscriptionRenewalEmail, sendTicketPaymentEmail } from '../lib/transactionalEmails'
+import { sendSubscriptionRenewalEmail, sendTicketPaymentEmail, sendNewOrderEmail } from '../lib/transactionalEmails'
+import { publishNotification, toNotificationDto } from '../lib/notifications'
 
 const webhookSchema = z.object({
   event: z.string().min(1).max(80),
@@ -125,7 +126,7 @@ export async function saspayWebhookRoutes(app: FastifyInstance) {
     const recordId = typeof metadata.record_id === 'string' ? metadata.record_id : ''
     const rawEventId = typeof metadata.event_id === 'string' ? metadata.event_id : (purpose === 'EVENT_CREATION_FEE' ? recordId : '')
     const eventId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(rawEventId) ? rawEventId : null
-    if (!recordId || !['MERCHANT_SUBSCRIPTION', 'EVENT_CREATION_FEE', 'EVENT_TICKET_LOT', 'EVENT_TICKET_SALE', 'EVENT_STAND_SALE'].includes(String(purpose))) {
+    if (!recordId || !['MERCHANT_SUBSCRIPTION', 'EVENT_CREATION_FEE', 'EVENT_TICKET_LOT', 'EVENT_TICKET_SALE', 'EVENT_STAND_SALE', 'STORE_ORDER_GROUP'].includes(String(purpose))) {
       return reply.code(200).send({ ok: true })
     }
 
@@ -141,6 +142,53 @@ export async function saspayWebhookRoutes(app: FastifyInstance) {
 
     try {
       await prisma.$transaction(async (tx) => {
+        if (purpose === 'STORE_ORDER_GROUP') {
+          const group = await tx.orderGroup.findUnique({
+            where: { id: recordId },
+            include: { orders: { include: { items: true } } },
+          })
+          if (!group || group.paymentStatus !== 'PENDING' || group.totalCents !== receivedAmount) return
+          if (succeeded) {
+            await tx.orderGroup.update({
+              where: { id: group.id },
+              data: { paymentStatus: 'PAID', providerTransactionId: data.id },
+            })
+          } else {
+            await tx.orderGroup.update({
+              where: { id: group.id },
+              data: { paymentStatus: 'FAILED', status: 'CANCELLED' },
+            })
+            for (const order of group.orders) {
+              await tx.order.updateMany({
+                where: { id: order.id, status: 'PENDING' },
+                data: { status: 'CANCELLED', statusUpdatedAt: new Date() },
+              })
+              for (const item of order.items) {
+                if (!item.listingId) continue
+                await tx.listing.updateMany({
+                  where: { id: item.listingId },
+                  data: { quantity: { increment: item.quantity }, availability: 'AVAILABLE' },
+                })
+              }
+            }
+          }
+          await recordPaymentLedger(tx, {
+            transactionId: data.id,
+            purpose: String(purpose),
+            recordId,
+            eventId: null,
+            amount: receivedAmount,
+            chargedAmount: optionalInteger(data.charged),
+            netAmount: optionalInteger(data.net_amount),
+            status: succeeded ? 'SUCCEEDED' : 'FAILED',
+            payload: parsed as Prisma.InputJsonValue,
+          })
+          await tx.sasPayWebhookEvent.create({
+            data: { providerTransactionId: data.id, eventType: event.data.event, payload: parsed as Prisma.InputJsonValue },
+          })
+          return
+        }
+
         if (purpose === 'MERCHANT_SUBSCRIPTION') {
           const payment = await tx.merchantSubscriptionPayment.findUnique({
             where: { id: recordId },
@@ -345,6 +393,48 @@ export async function saspayWebhookRoutes(app: FastifyInstance) {
       return reply.code(500).send({ ok: false })
     }
     try {
+      if (succeeded && purpose === 'STORE_ORDER_GROUP') {
+        const group = await prisma.orderGroup.findUnique({
+          where: { id: recordId },
+          include: {
+            orders: {
+              include: {
+                items: true,
+                store: { include: { owner: { select: { id: true, email: true, firstName: true } } } },
+              },
+            },
+          },
+        })
+        if (group?.paymentStatus === 'PAID') {
+          for (const order of group.orders) {
+            const notification = await prisma.notification.create({
+              data: {
+                userId: order.store.owner.id,
+                type: 'NEW_ORDER',
+                payload: {
+                  groupReference: group.reference,
+                  orderNumber: order.orderNumber,
+                  totalCents: order.totalCents,
+                  storeName: order.store.name,
+                  clientName: order.snapshotClientName,
+                  locationRef: order.snapshotLocationRef,
+                  itemsCount: order.items.length,
+                },
+              },
+            })
+            publishNotification(order.store.owner.id, toNotificationDto(notification))
+            void sendNewOrderEmail({
+              to: order.store.owner.email,
+              firstName: order.store.owner.firstName,
+              storeName: order.store.name,
+              orderNumber: order.orderNumber,
+              totalCents: order.totalCents,
+              clientName: order.snapshotClientName,
+              items: order.items.map((item) => ({ title: item.snapshotTitle, quantity: item.quantity, lineTotalCents: item.lineTotalCents })),
+            }).catch((error) => request.log.error({ err: error, orderId: order.id }, 'Unable to send paid order email'))
+          }
+        }
+      }
       if (succeeded && purpose === 'MERCHANT_SUBSCRIPTION') {
       const payment = await prisma.merchantSubscriptionPayment.findUnique({
         where: { id: recordId },
