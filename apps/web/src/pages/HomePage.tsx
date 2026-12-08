@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { CategoriesSection } from '../components/sections/CategoriesSection'
 import { HomeDiscoverySection } from '../components/sections/HomeDiscoverySection'
@@ -32,6 +32,17 @@ export default function HomePage() {
   const [promotions, setPromotions] = useState<Listing[]>([])
   const [loading, setLoading] = useState(true)
   const [activeHomeSection, setActiveHomeSection] = useState('pour-vous')
+  const touchStartX = useRef<number | null>(null)
+  const homeSectionIds = ['pour-vous', 'a-la-une', 'boutiques', 'services', 'evenements', 'nouveautes', 'promos']
+
+  function changeHomeSectionBySwipe(direction: 'next' | 'previous') {
+    const currentIndex = homeSectionIds.indexOf(activeHomeSection)
+    const nextIndex = Math.max(0, Math.min(homeSectionIds.length - 1, currentIndex + (direction === 'next' ? 1 : -1)))
+    if (nextIndex === currentIndex) return
+    const nextSection = homeSectionIds[nextIndex]
+    setActiveHomeSection(nextSection)
+    window.dispatchEvent(new CustomEvent('studify-home-section-change', { detail: nextSection }))
+  }
 
   useEffect(() => {
     const onSectionChange = (event: Event) => setActiveHomeSection((event as CustomEvent<string>).detail)
@@ -147,7 +158,17 @@ export default function HomePage() {
   }
 
   return (
-    <main className="min-w-0">
+    <main
+      className="min-w-0"
+      onTouchStart={(event) => { touchStartX.current = event.touches[0]?.clientX ?? null }}
+      onTouchEnd={(event) => {
+        if (touchStartX.current === null) return
+        const deltaX = (event.changedTouches[0]?.clientX ?? touchStartX.current) - touchStartX.current
+        touchStartX.current = null
+        if (Math.abs(deltaX) < 55) return
+        changeHomeSectionBySwipe(deltaX < 0 ? 'next' : 'previous')
+      }}
+    >
       <HeroSection
         query={query}
         onQueryChange={setQuery}
