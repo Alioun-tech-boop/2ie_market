@@ -676,7 +676,7 @@ export default function DashboardPage() {
                           </div>
                         ) : (
                           <>
-                            <p className="mt-1 text-sm font-semibold text-ink-muted">{siteLabel(order.client.site)}</p>
+                            {order.deliveryMode === 'HAND_DELIVERY' && !order.client.locationRef && !order.client.deliveryLocationType ? <p className="mt-1 text-sm font-semibold text-ink-muted">Retrait directement à la boutique</p> : <p className="mt-1 text-sm font-semibold text-ink-muted">{siteLabel(order.client.site)}</p>}
                             {(order.client.buildingNumber || order.client.roomNumber || order.client.floor !== undefined) && (
                               <p className="mt-2 text-sm font-bold text-ink">Bât. {order.client.buildingNumber ?? '—'} · Chambre {order.client.roomNumber ?? '—'} · Étage {order.client.floor ?? '—'}</p>
                             )}
