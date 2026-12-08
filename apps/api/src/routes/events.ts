@@ -756,7 +756,7 @@ export async function eventRoutes(app: FastifyInstance) {
   app.get('/admin/global-event-representatives', { preHandler: [authenticate, authorize('ADMIN')] }, async () => {
     const [users, current] = await Promise.all([
       prisma.user.findMany({
-        where: { status: 'ACTIVE', representedEstablishment: { is: null } },
+        where: { status: 'ACTIVE', isStudent: false, establishmentId: null, representedEstablishment: { is: null } },
         select: { id: true, firstName: true, lastName: true, email: true, role: true, isGlobalEventRepresentative: true },
         orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
       }),
@@ -775,7 +775,7 @@ export async function eventRoutes(app: FastifyInstance) {
       await tx.user.updateMany({ where: { isGlobalEventRepresentative: true }, data: { isGlobalEventRepresentative: false } })
       if (payload.userId) {
         const candidate = await tx.user.findFirst({
-          where: { id: payload.userId, status: 'ACTIVE', representedEstablishment: { is: null } },
+          where: { id: payload.userId, status: 'ACTIVE', isStudent: false, establishmentId: null, representedEstablishment: { is: null } },
           select: { id: true, firstName: true, lastName: true, email: true },
         })
         if (!candidate) throw new HttpError(400, 'GLOBAL_REPRESENTATIVE_INVALID', 'Choisissez un compte actif qui ne représente pas déjà un établissement.')
