@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { CalendarDays, MapPin, Plus, Ticket, Users } from 'lucide-react'
+import { CalendarDays, MapPin, Plus, Users } from 'lucide-react'
+import { Link } from '@tanstack/react-router'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { eventsApi, type StudifyEvent } from '../lib/events'
@@ -64,8 +65,8 @@ export default function EventsPage({ initialView = 'discover', initialEventId }:
 
   const moduleNavigation = <nav aria-label="Navigation des événements" className="flex flex-wrap gap-2 rounded-2xl bg-white p-2 shadow-sm">
     <button type="button" onClick={() => setActiveView('discover')} aria-current={activeView === 'discover' ? 'page' : undefined} className={activeView === 'discover' ? 'rounded-xl bg-black px-4 py-2.5 text-sm font-bold text-white' : 'rounded-xl px-4 py-2.5 text-sm font-bold text-neutral-600 hover:bg-neutral-100'}>Découvrir</button>
-    <a href="/billets" aria-current={activeView === 'tickets' ? 'page' : undefined} className={activeView === 'tickets' ? 'rounded-xl bg-black px-4 py-2.5 text-sm font-bold text-white' : 'rounded-xl px-4 py-2.5 text-sm font-bold text-neutral-600 hover:bg-neutral-100'}>Mes billets et stands</a>
-    {isRepresentative && <a href="/evenements/controle" aria-current={activeView === 'scanner' ? 'page' : undefined} className={activeView === 'scanner' ? 'rounded-xl bg-black px-4 py-2.5 text-sm font-bold text-white' : 'rounded-xl px-4 py-2.5 text-sm font-bold text-neutral-600 hover:bg-neutral-100'}>Contrôle des billets</a>}
+    <Link to="/billets" aria-current={activeView === 'tickets' ? 'page' : undefined} className={activeView === 'tickets' ? 'rounded-xl bg-black px-4 py-2.5 text-sm font-bold text-white' : 'rounded-xl px-4 py-2.5 text-sm font-bold text-neutral-600 hover:bg-neutral-100'}>Mes billets et stands</Link>
+    {isRepresentative && <Link to="/evenements/controle" aria-current={activeView === 'scanner' ? 'page' : undefined} className={activeView === 'scanner' ? 'rounded-xl bg-black px-4 py-2.5 text-sm font-bold text-white' : 'rounded-xl px-4 py-2.5 text-sm font-bold text-neutral-600 hover:bg-neutral-100'}>Contrôle des billets</Link>}
   </nav>
 
   if (activeView === 'tickets') return <main className="min-w-0 bg-canvas py-8 sm:py-12"><div className="container-premium max-w-6xl space-y-5">{moduleNavigation}<MyTicketsPage /></div></main>
