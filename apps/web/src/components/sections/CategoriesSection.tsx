@@ -49,7 +49,6 @@ export function CategoriesSection({
                   </span>
                   <span className="min-w-0 w-full">
                     <span className="line-clamp-2 block text-sm font-bold text-ink">{category.name}</span>
-                    <span className="mt-1 block text-[11px] text-ink-soft">{category.count} annonce(s)</span>
                   </span>
                 </button>
               )
