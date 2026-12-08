@@ -763,7 +763,7 @@ export default function DashboardPage() {
                 </div>
                 <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-ink-muted">{store.description}</p>
                 <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-[11px] text-ink-muted">
-                  <span className="inline-flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 text-brand-500" /> {store.isExternal ? [store.city, store.district, store.addressLine].filter(Boolean).join(' · ') || 'Localisation non renseignée' : user.establishment?.name ?? '2iE'}</span>
+                  <span className="inline-flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 text-brand-500" /> {store.isExternal ? [store.city, store.district, store.addressLine].filter(Boolean).join(' · ') || 'Localisation non renseignée' : user?.establishment?.name ?? '2iE'}</span>
                 </div>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {store.deliveryModes.map((mode) => (
