@@ -177,6 +177,8 @@ export async function orderRoutes(app: FastifyInstance) {
     const deliveryFeesByStore = new Map<string, number>()
     if (input.deliveryMode === 'HAND_DELIVERY') {
       for (const [storeId, groupData] of grouped) {
+        // Pour une boutique externe, HAND_DELIVERY signifie retrait sur place : aucun frais de livraison.
+        if (groupData.store.establishmentId !== TWO_IE_ESTABLISHMENT_ID) continue
         const fee = groupData.items.reduce((highest, item) => {
           const listing = item.listing
           return listing.deliveryEnabled && listing.deliveryFeeCents !== null ? Math.max(highest, listing.deliveryFeeCents) : highest
