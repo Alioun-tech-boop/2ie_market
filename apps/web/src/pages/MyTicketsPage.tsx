@@ -30,7 +30,7 @@ export default function MyTicketsPage({ embedded = false }: { embedded?: boolean
           <div className="grid gap-3 rounded-2xl bg-brand-50 p-4 text-sm sm:grid-cols-2">
             <p className="flex items-start gap-2"><CalendarDays className="mt-0.5 h-4 w-4 shrink-0"/><span><b>Date :</b> {new Date(booking.event.startsAt).toLocaleString('fr-FR')}{booking.event.endsAt?' – '+new Date(booking.event.endsAt).toLocaleString('fr-FR'):''}</span></p>
             <p className="flex items-start gap-2"><MapPin className="mt-0.5 h-4 w-4 shrink-0"/><span><b>Lieu :</b> {booking.event.location}</span></p>
-            <p><b>Établissement :</b> {booking.event.establishment.acronym??booking.event.establishment.name}</p>
+            <p><b>Établissement :</b> {booking.event.establishment ? (booking.event.establishment.acronym ?? booking.event.establishment.name) : 'Événement public'}</p>
             <p><b>Catégorie :</b> {booking.ticketType.name}</p>
             <p><b>Quantité achetée :</b> {booking.quantity} billet(s)</p>
             <p><b>Montant payé :</b> {booking.totalCents.toLocaleString('fr-FR')} FCFA</p>
