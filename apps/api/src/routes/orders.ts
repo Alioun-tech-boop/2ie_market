@@ -193,7 +193,9 @@ export async function orderRoutes(app: FastifyInstance) {
     }
     const totalDeliveryFeesCents = [...deliveryFeesByStore.values()].reduce((sum, fee) => sum + fee, 0)
     const totalCents = subtotalCents + totalDeliveryFeesCents
-    const requiresSasPayForOrders = [...grouped.values()].some((group) => group.store.requiresSasPayForOrders)
+    const paymentModes = new Set([...grouped.values()].map((group) => group.store.requiresSasPayForOrders))
+    if (paymentModes.size > 1) throw new HttpError(400, 'MIXED_STORE_PAYMENT_MODES', 'Les boutiques de votre panier n’utilisent pas le même mode de paiement. Effectuez des commandes séparées.')
+    const requiresSasPayForOrders = paymentModes.has(true)
     const pendingNotifications: Array<{ userId: string; notification: NotificationDto }> = []
 
     const created = await prisma.$transaction(async (tx) => {
