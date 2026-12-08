@@ -194,7 +194,7 @@ export default function SearchPage() {
 
   return (
     <main className="bg-canvas pb-16">
-      <div className="container-premium pt-3 lg:pt-5">
+      <div className="sticky top-0 z-[60] w-full bg-white">
         <MarketplaceToolbar
           value={queryInput}
           onChange={setQueryInput}
@@ -203,7 +203,8 @@ export default function SearchPage() {
             void navigate({ to: '/recherche', search: { ...search, q: queryInput, page: 1 }, replace: true })
           }}
         />
-
+      </div>
+      <div className="container-premium pt-3 lg:pt-5">
         <nav aria-label="Catégories" className="scrollbar-none -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
           <button
             type="button"
