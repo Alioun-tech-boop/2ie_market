@@ -113,6 +113,7 @@ export default function OrderDetailPage() {
 
   const client = group.client
   const meetingNote = group.orders.find((order) => order.meetingNote)?.meetingNote
+  const isExternalPickup = group.deliveryMode === 'HAND_DELIVERY' && group.orders.some((order) => order.merchant.site === null)
 
   return (
     <main className="min-h-[calc(100vh-4rem)] bg-canvas py-10 lg:py-14">
@@ -155,7 +156,7 @@ export default function OrderDetailPage() {
           <Card className="p-5">
             <h2 className="text-sm font-bold text-ink">Informations de remise</h2>
             <div className="mt-4 space-y-2.5 text-xs text-ink-muted">
-              <p className="flex items-start gap-2"><Package className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500" /> {deliveryModeLabels[group.deliveryMode]}</p>
+              <p className="flex items-start gap-2"><Package className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500" /> {isExternalPickup ? 'Retrait directement à la boutique' : deliveryModeLabels[group.deliveryMode]}</p>
               {group.meetingPointLabel && <p className="flex items-start gap-2"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500" /> Point de rendez-vous : {group.meetingPointLabel}</p>}
               {meetingNote && (
                 <p className="flex items-start gap-2"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500" /> Précision : {meetingNote}</p>
@@ -166,7 +167,9 @@ export default function OrderDetailPage() {
           <Card className="p-5">
             <h2 className="text-sm font-bold text-ink">Localisation du client</h2>
             <p className="mt-1 text-[11px] text-ink-muted">Communiquée uniquement aux commerçants concernés par cette commande.</p>
-            {client.deliveryLocationType ? (
+            {isExternalPickup ? (
+              <div className="mt-4 rounded-xl border border-brand-100 bg-brand-50 p-4"><p className="text-sm font-semibold text-brand-900">Vous récupérerez votre commande directement à la boutique.</p><p className="mt-1 text-xs text-ink-muted">Aucune adresse de réception n’est nécessaire pour ce mode de remise.</p></div>
+            ) : client.deliveryLocationType ? (
               <div className="mt-4 rounded-xl border border-brand-100 bg-brand-50 p-4">
                 <p className="text-xs font-bold text-brand-900">{client.deliveryLocationType === 'SCHOOL' ? 'Lieu précis dans l’école' : 'Adresse de réception'}</p>
                 <p className="mt-1.5 whitespace-pre-wrap text-sm font-semibold text-ink">{client.deliveryLocationDetail}</p>
