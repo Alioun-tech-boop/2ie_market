@@ -194,6 +194,7 @@ export async function catalogRoutes(app: FastifyInstance) {
       query.establishmentId === 'ALL' ? null : query.establishmentId ?? request.user!.establishmentId
     const now = new Date()
     const since = new Date(now.getTime() - 90 * 86_400_000)
+    await prisma.listingView.deleteMany({ where: { userId, createdAt: { lt: since } } })
 
     const [views, favorites, cartItems, completedOrders] = await Promise.all([
       prisma.listingView.findMany({
