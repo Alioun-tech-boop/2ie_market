@@ -159,8 +159,6 @@ export interface PublicStore extends StoreSummary {
   createdAt: string
   counts: { products: number; services: number }
   reviews: { enabled: boolean; count: number; average: number | null }
-  addressLine: string | null; city: string | null; district: string | null; landmark: string | null
-  latitude: number | null; longitude: number | null
 }
 export interface MerchantStoreProfile {
   id: string; name: string; slug: string; description: string; logoUrl: string | null; coverUrl: string | null
@@ -181,7 +179,6 @@ export interface MerchantOrder {
   meetingPointLabel: string | null
   meetingNote: string | null
   clientNote: string | null
-  merchantLocation?: { addressLine: string | null; city: string | null; district: string | null; landmark: string | null; latitude: number | null; longitude: number | null }
   client: {
     name: string
     phone?: string
