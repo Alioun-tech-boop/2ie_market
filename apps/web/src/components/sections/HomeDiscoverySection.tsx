@@ -17,15 +17,15 @@ export function HomeDiscoverySection({
   if (!stores.length) return null
 
   return (
-    <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 sm:gap-4 lg:grid-cols-5 xl:grid-cols-6">
+    <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
       {stores.map((store) => {
         const imageCandidates = [store.coverUrl, store.logoUrl].filter((url): url is string => Boolean(url?.trim()))
         const activeImage = imageCandidates.find((url) => !failedStoreImages.includes(store.id + '|' + url)) ?? null
         const imageSrc = activeImage ? (assetUrl(activeImage) ?? activeImage) : null
         return (
           <Link key={store.id} to="/boutique/$slug" params={{ slug: store.slug }}
-            className="group flex min-w-0 flex-col items-center gap-2 rounded-2xl bg-white p-3 text-center transition hover:-translate-y-1 hover:shadow-md">
-            <span className="relative aspect-square w-full max-w-28 overflow-hidden rounded-2xl bg-neutral-100">
+            className="group flex min-w-0 flex-col items-center gap-2 rounded-2xl bg-white p-0 text-center transition hover:-translate-y-1 hover:shadow-md">
+            <span className="relative aspect-square w-full overflow-hidden rounded-2xl bg-neutral-100">
               {imageSrc ? (
                 <img src={imageSrc} alt={store.name} loading="lazy" decoding="async"
                   onError={() => activeImage && setFailedStoreImages((current) => current.includes(store.id + '|' + activeImage) ? current : [...current, store.id + '|' + activeImage])}
