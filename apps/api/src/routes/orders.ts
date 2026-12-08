@@ -90,9 +90,6 @@ export async function orderRoutes(app: FastifyInstance) {
       select: { establishmentId: true, establishment: { select: { name: true, city: true } } },
     })
     const isTwoIE = clientAccount?.establishmentId === TWO_IE_ESTABLISHMENT_ID
-    if (!isTwoIE && (!input.deliveryLocationType || !input.deliveryLocationDetail?.trim())) {
-      throw new HttpError(400, 'DELIVERY_LOCATION_REQUIRED', 'Indiquez un lieu précis de réception avant de confirmer la commande.')
-    }
 
     const [items, noteRows] = await Promise.all([
       prisma.cartItem.findMany({ where: { userId }, include: cartItemInclude, orderBy: { createdAt: 'asc' } }),
@@ -129,20 +126,33 @@ export async function orderRoutes(app: FastifyInstance) {
       else grouped.set(storeId, { store: item.listing.store, items: [item] })
     }
 
+    const externalStoreGroups = [...grouped.values()].filter((group) => group.store.establishmentId !== TWO_IE_ESTABLISHMENT_ID)
+    const hasExternalStores = externalStoreGroups.length > 0
+    if (hasExternalStores && input.deliveryMode === 'COURIER_DELIVERY') {
+      if (!input.deliveryLocationType || !input.deliveryLocationDetail?.trim()) {
+        throw new HttpError(400, 'DELIVERY_LOCATION_REQUIRED', 'Indiquez une adresse précise de réception pour la livraison.')
+      }
+      if (externalStoreGroups.some((group) => group.items.some((item) => !item.listing.deliveryEnabled))) {
+        throw new HttpError(400, 'DELIVERY_MODE_UNAVAILABLE', 'Au moins un article de cette commande ne propose pas la livraison. Choisissez le retrait en boutique.')
+      }
+    } else if (!isTwoIE && !hasExternalStores && (!input.deliveryLocationType || !input.deliveryLocationDetail?.trim())) {
+      throw new HttpError(400, 'DELIVERY_LOCATION_REQUIRED', 'Indiquez un lieu précis de réception avant de confirmer la commande.')
+    }
+
     for (const group of grouped.values()) {
-      // La livraison par livreur est un service externe à la boutique :
-      // elle est proposée dès que la boutique accepte la remise en main propre.
-      // Cela correspond à la règle d'affichage du checkout et évite d'exiger
-      // COURIER_DELIVERY dans Store.deliveryModes (qui ne stocke que les modes boutique).
-      const requiredStoreMode = input.deliveryMode === 'COURIER_DELIVERY'
-        ? 'HAND_DELIVERY'
-        : input.deliveryMode
+      const isExternalStore = group.store.establishmentId !== TWO_IE_ESTABLISHMENT_ID
+      if (isExternalStore) {
+        if (input.deliveryMode === 'MEETUP_POINT') {
+          throw new HttpError(400, 'DELIVERY_MODE_UNAVAILABLE', `La boutique « ${group.store.name} » propose uniquement le retrait en boutique ou la livraison.`)
+        }
+        if (input.deliveryMode === 'COURIER_DELIVERY' && group.items.some((item) => !item.listing.deliveryEnabled)) {
+          throw new HttpError(400, 'DELIVERY_MODE_UNAVAILABLE', `La boutique « ${group.store.name} » ne propose pas la livraison pour tous les articles de votre panier.`)
+        }
+        continue
+      }
+      const requiredStoreMode = input.deliveryMode === 'COURIER_DELIVERY' ? 'HAND_DELIVERY' : input.deliveryMode
       if (!group.store.deliveryModes.includes(requiredStoreMode)) {
-        throw new HttpError(
-          400,
-          'DELIVERY_MODE_UNAVAILABLE',
-          `La boutique « ${group.store.name} » ne propose pas ce mode de remise.`,
-        )
+        throw new HttpError(400, 'DELIVERY_MODE_UNAVAILABLE', `La boutique « ${group.store.name} » ne propose pas ce mode de remise.`)
       }
     }
 
@@ -186,7 +196,7 @@ export async function orderRoutes(app: FastifyInstance) {
           totalCents,
           deliveryFeeCents: totalDeliveryFeesCents,
           currency: 'XOF',
-          status: input.deliveryMode === 'COURIER_DELIVERY' ? 'PENDING' : 'CONFIRMED',
+          status: 'PENDING',
           deliveryMode: input.deliveryMode,
           meetingPointId: meetingPoint?.id ?? null,
           snapshotClientName: input.clientName,
@@ -196,11 +206,13 @@ export async function orderRoutes(app: FastifyInstance) {
           snapshotRoomNumber: input.roomNumber,
           snapshotFloor: input.floor,
           snapshotLocationRef: locationRef,
-          snapshotDeliveryLocationType: isTwoIE ? null : input.deliveryLocationType ?? null,
-          snapshotDeliveryCity: input.deliveryMode === 'COURIER_DELIVERY' ? (isTwoIE ? (input.site === 'KAMBOINSIN' ? 'Kamboinsin' : 'Ouagadougou') : input.deliveryCity?.trim() ?? clientAccount?.establishment?.city ?? null) : null,
-          snapshotDeliveryLocationDetail: isTwoIE ? null : input.deliveryLocationType === 'SCHOOL'
-            ? [clientAccount?.establishment?.name, input.deliveryLocationDetail?.trim()].filter(Boolean).join(' — ')
-            : input.deliveryLocationDetail?.trim() ?? null,
+          snapshotDeliveryLocationType: hasExternalStores ? (input.deliveryMode === 'COURIER_DELIVERY' ? input.deliveryLocationType ?? null : null) : isTwoIE ? null : input.deliveryLocationType ?? null,
+          snapshotDeliveryCity: input.deliveryMode === 'COURIER_DELIVERY' ? (hasExternalStores ? input.deliveryCity?.trim() ?? null : isTwoIE ? (input.site === 'KAMBOINSIN' ? 'Kamboinsin' : 'Ouagadougou') : input.deliveryCity?.trim() ?? clientAccount?.establishment?.city ?? null) : null,
+          snapshotDeliveryLocationDetail: hasExternalStores
+            ? input.deliveryMode === 'COURIER_DELIVERY' ? input.deliveryLocationDetail?.trim() ?? null : null
+            : isTwoIE ? null : input.deliveryLocationType === 'SCHOOL'
+              ? [clientAccount?.establishment?.name, input.deliveryLocationDetail?.trim()].filter(Boolean).join(' — ')
+              : input.deliveryLocationDetail?.trim() ?? null,
         },
       })
 
@@ -237,7 +249,7 @@ export async function orderRoutes(app: FastifyInstance) {
             orderGroupId: group.id,
             clientId: userId,
             storeId,
-            status: input.deliveryMode === 'COURIER_DELIVERY' ? 'PENDING' : 'CONFIRMED',
+            status: 'PENDING',
             totalCents: orderTotal,
             deliveryFeeCents,
             currency: 'XOF',
@@ -355,7 +367,8 @@ export async function orderRoutes(app: FastifyInstance) {
       // restaurer le stock deux fois pour la même commande.
       const transitioned = await tx.order.updateMany({
         where: { id, status: existing.status },
-        data: { status, statusUpdatedAt: new Date() },
+        data: { status: status === 'CONFIRMED' ? 'COMPLETED' : status, statusUpdatedAt: new Date() },
+
       })
       if (transitioned.count !== 1) {
         throw new HttpError(409, 'ORDER_CHANGED', 'Le statut de cette commande a déjà changé. Réessayez.')
@@ -402,7 +415,7 @@ export async function orderRoutes(app: FastifyInstance) {
             orderId: order.id,
             orderNumber: order.orderNumber,
             groupReference: order.orderGroup?.reference ?? '',
-            status,
+            status: status === 'CONFIRMED' ? 'COMPLETED' : status,
             storeName: order.store.name,
           },
         },
@@ -430,7 +443,7 @@ export async function orderRoutes(app: FastifyInstance) {
     if (order.deliveryMode !== 'COURIER_DELIVERY' || !order.orderGroup?.snapshotDeliveryCity) {
       throw new HttpError(400, 'DELIVERY_NOT_APPLICABLE', 'Cette commande ne nécessite pas une livraison à domicile.')
     }
-    if (!['CONFIRMED', 'PREPARING', 'READY'].includes(order.status)) {
+    if (!['CONFIRMED', 'PREPARING', 'READY', 'COMPLETED'].includes(order.status)) {
       throw new HttpError(409, 'ORDER_NOT_CONFIRMED', 'Les livreurs sont accessibles après confirmation de la commande.')
     }
     const city = order.orderGroup.snapshotDeliveryCity
@@ -467,7 +480,7 @@ export async function orderRoutes(app: FastifyInstance) {
     if (order.deliveryMode !== 'COURIER_DELIVERY' || !order.orderGroup?.snapshotDeliveryCity) {
       throw new HttpError(400, 'DELIVERY_NOT_APPLICABLE', 'Cette commande ne nécessite pas une livraison à domicile.')
     }
-    if (!['CONFIRMED', 'PREPARING', 'READY'].includes(order.status)) {
+    if (!['CONFIRMED', 'PREPARING', 'READY', 'COMPLETED'].includes(order.status)) {
       throw new HttpError(409, 'ORDER_NOT_CONFIRMED', 'Confirmez la commande avant de choisir un livreur.')
     }
     const city = order.orderGroup.snapshotDeliveryCity
