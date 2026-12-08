@@ -96,8 +96,8 @@ export default function CheckoutPage() {
   const selectedMode = availableModes.includes(deliveryMode)
     ? deliveryMode
     : (availableModes[0] ?? deliveryMode)
-  const deliveryFeesCents = !externalStoreFlow && selectedMode === 'HAND_DELIVERY'
-    ? cart.groups.reduce((sum, group) => sum + group.deliveryFeeCents, 0)
+  const deliveryFeesCents = selectedMode === 'HAND_DELIVERY'
+    ? cart.groups.reduce((sum, group) => sum + (group.store.isExternal ? 0 : group.deliveryFeeCents), 0)
     : 0
   const checkoutTotalCents = cart.totalCents + deliveryFeesCents
 
@@ -536,7 +536,7 @@ export default function CheckoutPage() {
                     <div className="mt-3 flex justify-between border-t border-line pt-2 text-xs font-bold text-brand-900">
                       <span>Sous-total</span><span>{formatPrice(group.subtotalCents)}</span>
                     </div>
-                    {selectedMode === 'HAND_DELIVERY' && group.deliveryFeeCents > 0 && <div className="mt-1 flex justify-between text-xs text-ink-muted">
+                    {selectedMode === 'HAND_DELIVERY' && (!externalStoreFlow || !group.store.isExternal) && group.deliveryFeeCents > 0 && <div className="mt-1 flex justify-between text-xs text-ink-muted">
                       <span>Livraison (une fois)</span><span>{formatPrice(group.deliveryFeeCents)}</span>
                     </div>}
                   </div>
