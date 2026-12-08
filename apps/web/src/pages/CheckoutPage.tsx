@@ -158,6 +158,12 @@ export default function CheckoutPage() {
         deliveryCity: selectedMode === 'COURIER_DELIVERY' ? (externalStoreFlow ? deliveryCity.trim() : isTwoIE ? (site === 'KAMBOINSIN' ? 'Kamboinsin' : 'Ouagadougou') : deliveryCity.trim()) : null,
       })
 
+      if (result.checkoutUrl) {
+        // L’URL provient du serveur après validation stricte du domaine SasPay.
+        window.location.assign(result.checkoutUrl)
+        return
+      }
+
       // Certaines anciennes versions de l'API peuvent répondre avec un DTO incomplet.
       // Ne jamais transmettre une référence undefined au routeur (qui plante sur .replace()).
       let reference =
