@@ -78,6 +78,7 @@ export interface OrderDto {
     slug: string
     logoUrl: string | null
     site: Site | null
+    isExternal: boolean
     phone: string | null
     addressLine: string | null; city: string | null; district: string | null; landmark: string | null
     latitude: number | null; longitude: number | null
@@ -171,6 +172,7 @@ export function toOrderDto(order: OrderRecord): OrderDto {
       slug: order.store.slug,
       logoUrl: order.store.logoUrl,
       site: order.store.location?.site ?? null,
+      isExternal: order.store.establishmentId !== TWO_IE_ESTABLISHMENT_ID,
       phone: order.store.whatsappE164,
       addressLine: order.snapshotStoreAddress, city: order.snapshotStoreCity, district: order.snapshotStoreDistrict,
       landmark: order.snapshotStoreLandmark, latitude: order.snapshotStoreLatitude, longitude: order.snapshotStoreLongitude,

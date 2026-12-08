@@ -84,6 +84,7 @@ export interface OrderDto {
     slug: string
     logoUrl: string | null
     site: Site | null
+    isExternal: boolean
     phone: string | null
     addressLine: string | null
     city: string | null
