@@ -650,13 +650,10 @@ a { text-decoration-thickness: 2px; text-underline-offset: 3px; }
     border-color: #dedede;
     box-shadow: 0 18px 38px rgba(0,0,0,.09);
   }
-  .listing-card-desktop { display: flex !important; }
+  .listing-card-link { position: relative; display: flex; height: 100%; flex-direction: column; }
+  .listing-card-photo { position: relative; inset: auto; aspect-ratio: 4 / 3; flex: 0 0 auto; isolation: isolate; }
   .listing-card-mobile { display: none !important; }
-  .listing-card-photo {
-    aspect-ratio: 4 / 3;
-    flex: 0 0 auto;
-    isolation: isolate;
-  }
+  .listing-card-information { display: flex !important; }
   .listing-card-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
   .listing-card-information { min-height: 128px; }
   .listing-card-title {
@@ -683,4 +680,30 @@ a { text-decoration-thickness: 2px; text-underline-offset: 3px; }
   .container-premium { width: calc(100% - 56px); }
   .listing-card-information { padding: 13px 14px 15px; }
   .listing-card-title { font-size: 13px; }
+}
+
+@media (min-width: 1024px) {
+  .global-search-page { min-height: calc(100vh - 120px); }
+  .global-search-page > .container-premium { padding-top: 34px; }
+  .global-search-page > .container-premium > div:first-child h1 {
+    margin-top: 8px;
+    font-size: clamp(34px, 3vw, 48px);
+    letter-spacing: -.06em;
+  }
+  .global-search-page form[role="search"] {
+    max-width: 980px;
+    min-height: 58px;
+    border-radius: 20px;
+    box-shadow: 0 8px 28px rgba(0,0,0,.045);
+  }
+  .global-search-page nav[aria-label="Types de résultats"] {
+    gap: 10px;
+    margin-bottom: 34px;
+  }
+  .global-search-page nav[aria-label="Types de résultats"] button {
+    padding: 11px 19px;
+    font-size: 13px;
+  }
+  .global-search-page section[aria-label] { margin-bottom: 38px; }
+  .global-search-page section[aria-label] > div:first-child h2 { font-size: 22px; }
 }
