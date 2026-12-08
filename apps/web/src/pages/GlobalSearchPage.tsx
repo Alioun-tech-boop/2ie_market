@@ -6,7 +6,7 @@ import { ListingCard } from '../components/market/ListingCard'
 import { EmptyState } from '../components/ui/EmptyState'
 import { Skeleton } from '../components/ui/Skeleton'
 import { useAuth } from '../context/AuthContext'
-import { assetUrl, userErrorMessage } from '../lib/auth'
+import { assetUrl } from '../lib/auth'
 import { defaultSearchState, marketApi, type Listing, type StoreDirectoryItem } from '../lib/market'
 import { eventsApi, type StudifyEvent } from '../lib/events'
 
