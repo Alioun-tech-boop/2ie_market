@@ -172,62 +172,72 @@ export default function HomePage() {
         onBrowse={() => goSearch()}
       />
       {activeHomeSection === 'pour-vous' && (
-        <PopularProductsSection
-          id="pour-vous"
-          eyebrow=""
-          title="Pour vous"
-          description={forYouPersonalized
-            ? 'Une sélection affinée selon vos consultations, favoris, paniers et achats.'
-            : 'Une sélection des annonces récentes et appréciées sur Studify.'}
-          listings={forYou}
-          loading={loading}
-          onSeeAll={() => goSearch({ sort: 'popular' })}
-        />
+        <>
+          <PopularProductsSection id="pour-vous" eyebrow="" title="Pour vous" listings={forYou} loading={loading} onSeeAll={() => goSearch({ sort: 'popular' })} />
+          <section className="container-premium py-5" aria-labelledby="home-events-title">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <h2 id="home-events-title" className="text-xl font-black text-ink">Événements</h2>
+              <Link to="/evenements" className="text-xs font-bold text-brand-700">Tout voir</Link>
+            </div>
+            {eventsError ? <p role="status" className="text-sm text-ink-muted">Événements indisponibles.</p> : featuredEvents.length > 0 ? (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {featuredEvents.slice(0, 6).map((event) => (
+                  <Link key={event.id} to="/evenements/$id" params={{ id: event.id }} className="group overflow-hidden rounded-2xl bg-white shadow-sm">
+                    <div className="aspect-[16/9] overflow-hidden bg-canvas"><img src={assetUrl(event.coverUrl) ?? event.coverUrl ?? ''} alt={event.title} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" /></div>
+                    <div className="p-3"><p className="text-[11px] font-bold text-brand-700">{new Date(event.startsAt).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}</p><h3 className="mt-1 line-clamp-2 text-sm font-black text-ink">{event.title}</h3><p className="mt-1 line-clamp-1 text-xs text-ink-muted">{event.location}</p></div>
+                  </Link>
+                ))}
+              </div>
+            ) : <p className="text-sm text-ink-muted">Aucun événement à venir.</p>}
+          </section>
+          <CategoriesSection categories={categories} loading={loading} onSelect={(slug) => goSearch({ category: slug })} />
+        </>
       )}
       {activeHomeSection === 'a-la-une' && (
-        <section className="pt-5">
-          <HomeDiscoverySection listings={[...popular, ...recent]} onSeeAll={() => void navigate({ to: '/boutiques' })} />
-          <PopularProductsSection id="a-la-une-produits" eyebrow="" title="À la une" description="Les annonces qui retiennent l’attention sur Studify." listings={popular} loading={loading} onSeeAll={() => goSearch({ sort: 'popular' })} />
-        </section>
+        <>
+          <PopularProductsSection id="a-la-une-produits" eyebrow="" title="À la une" listings={popular} loading={loading} onSeeAll={() => goSearch({ sort: 'popular' })} />
+          <CategoriesSection categories={categories} loading={loading} onSelect={(slug) => goSearch({ category: slug })} />
+        </>
       )}
       {activeHomeSection === 'nouveautes' && (
-        <PopularProductsSection id="nouveautes" eyebrow="" title="Nouveautés" description="Les dernières annonces publiées sur Studify." listings={recent} loading={loading} onSeeAll={() => goSearch({ sort: 'recent' })} />
+        <>
+          <PopularProductsSection id="nouveautes" eyebrow="" title="Nouveautés" listings={recent} loading={loading} onSeeAll={() => goSearch({ sort: 'recent' })} />
+          <CategoriesSection categories={categories} loading={loading} onSelect={(slug) => goSearch({ category: slug })} />
+        </>
       )}
       {activeHomeSection === 'exclusives' && (
-        <PopularProductsSection id="exclusives" eyebrow="" title="Exclusives" description="Les annonces mises en avant et les sélections à découvrir." listings={[...forYou, ...popular, ...recent].filter((item, index, all) => item.isFeatured && all.findIndex((candidate) => candidate.id === item.id) === index)} loading={loading} onSeeAll={() => goSearch({ sort: 'popular' })} />
+        <>
+          <PopularProductsSection id="exclusives" eyebrow="" title="Exclusives" listings={[...forYou, ...popular, ...recent].filter((item, index, all) => item.isFeatured && all.findIndex((candidate) => candidate.id === item.id) === index)} loading={loading} onSeeAll={() => goSearch({ sort: 'popular' })} />
+          <CategoriesSection categories={categories} loading={loading} onSelect={(slug) => goSearch({ category: slug })} />
+        </>
       )}
       {activeHomeSection === 'services' && (
-        <PopularProductsSection id="services" eyebrow="" title="Services" description="Les compétences et prestations proposées par la communauté." listings={services} loading={loading} onSeeAll={() => goSearch({ type: 'SERVICE' })} />
+        <>
+          <PopularProductsSection id="services" eyebrow="" title="Services" listings={services} loading={loading} onSeeAll={() => goSearch({ type: 'SERVICE' })} />
+          <CategoriesSection categories={categories} loading={loading} onSelect={(slug) => goSearch({ category: slug })} />
+        </>
       )}
       {activeHomeSection === 'boutiques' && (
-        <section className="pt-5">
-          <HomeDiscoverySection listings={[...popular, ...recent]} onSeeAll={() => void navigate({ to: '/boutiques' })} />
-        </section>
+        <>
+          <section className="container-premium py-5">
+            <div className="mb-4 flex items-center justify-between"><h2 className="text-xl font-black text-ink">Boutiques</h2><Link to="/boutiques" className="text-xs font-bold text-brand-700">Tout voir</Link></div>
+            <HomeDiscoverySection listings={[...popular, ...recent]} onSeeAll={() => void navigate({ to: '/boutiques' })} />
+          </section>
+          <CategoriesSection categories={categories} loading={loading} onSelect={(slug) => goSearch({ category: slug })} />
+        </>
       )}
       {activeHomeSection === 'evenements' && (
-        <section className="container-premium py-5 sm:py-7" aria-labelledby="home-events-title">
-          <div className="mb-4 flex items-end justify-between gap-3">
-            <h2 id="home-events-title" className="text-xl font-black text-ink sm:text-2xl">Événements</h2>
-            <Link to="/evenements" className="shrink-0 rounded-xl px-3 py-2 text-xs font-extrabold text-brand-700 hover:bg-brand-50">Tout voir</Link>
-          </div>
-          {eventsError ? (
-            <div role="status" className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Les événements ne peuvent pas être chargés pour le moment. Réessayez dans quelques instants.</div>
-          ) : featuredEvents.length > 0 ? (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {featuredEvents.slice(0, 6).map((event) => (
-                <Link key={event.id} to="/evenements/$id" params={{ id: event.id }} className="group overflow-hidden rounded-2xl border border-line bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-                  <div className="aspect-[16/9] overflow-hidden bg-canvas"><img src={assetUrl(event.coverUrl) ?? event.coverUrl ?? ''} alt={event.title} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" /></div>
-                  <div className="p-4"><p className="text-[11px] font-bold uppercase tracking-wide text-brand-700">{new Date(event.startsAt).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}</p><h3 className="mt-1 line-clamp-2 text-base font-black text-ink">{event.title}</h3><p className="mt-1 line-clamp-1 text-xs text-ink-muted">{event.location}</p></div>
-                </Link>
-              ))}
-            </div>
-          ) : (
-            <div className="rounded-2xl border border-dashed border-line bg-white px-5 py-8 text-center"><p className="text-sm font-bold text-ink">Aucun événement à venir</p></div>
-          )}
-        </section>
-      )}
-      {activeHomeSection === 'categories' && (
-        <CategoriesSection categories={categories} loading={loading} onSelect={(slug) => goSearch({ category: slug })} />
+        <>
+          <section className="container-premium py-5" aria-labelledby="home-events-only-title">
+            <div className="mb-4 flex items-center justify-between"><h2 id="home-events-only-title" className="text-xl font-black text-ink">Événements</h2><Link to="/evenements" className="text-xs font-bold text-brand-700">Tout voir</Link></div>
+            {eventsError ? <p role="status" className="text-sm text-ink-muted">Événements indisponibles.</p> : featuredEvents.length > 0 ? (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {featuredEvents.map((event) => <Link key={event.id} to="/evenements/$id" params={{ id: event.id }} className="group overflow-hidden rounded-2xl bg-white shadow-sm"><div className="aspect-[16/9] overflow-hidden bg-canvas"><img src={assetUrl(event.coverUrl) ?? event.coverUrl ?? ''} alt={event.title} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" /></div><div className="p-3"><p className="text-[11px] font-bold text-brand-700">{new Date(event.startsAt).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}</p><h3 className="mt-1 line-clamp-2 text-sm font-black text-ink">{event.title}</h3><p className="mt-1 line-clamp-1 text-xs text-ink-muted">{event.location}</p></div></Link>)}
+              </div>
+            ) : <p className="text-sm text-ink-muted">Aucun événement à venir.</p>}
+          </section>
+          <CategoriesSection categories={categories} loading={loading} onSelect={(slug) => goSearch({ category: slug })} />
+        </>
       )}
     </main>
   )
