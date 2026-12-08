@@ -230,7 +230,7 @@ model User {
   privacyAcceptedAt DateTime?    @map("privacy_accepted_at")
   termsAcceptedAt DateTime?      @map("terms_accepted_at")
   managementAcceptedAt DateTime? @map("management_accepted_at")
-  policyVersion String           @default("2026-11-28") @map("policy_version") @db.VarChar(20)
+  policyVersion String           @default("2026-12-08") @map("policy_version") @db.VarChar(20)
   refreshTokens   RefreshToken[]
   passwordResetCodes PasswordResetCode[]
   emailVerificationCodes EmailVerificationCode[]
