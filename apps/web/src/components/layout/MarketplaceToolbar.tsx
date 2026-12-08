@@ -105,6 +105,7 @@ export function MarketplaceToolbar({ value, onChange, onSubmit }: Props) {
         </div>
       </div>
       </div>
+    </div>
 
       <div className="container-premium space-y-3 py-3 sm:py-4">
       <nav aria-label="Rubriques de l’accueil" className="-mx-1 flex items-center gap-1 overflow-x-auto border-b border-neutral-100 px-1 pb-2 scrollbar-none">
