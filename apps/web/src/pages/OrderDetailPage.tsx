@@ -128,7 +128,7 @@ export default function OrderDetailPage() {
               <p className="text-sm font-bold text-emerald-800">Commande enregistrée</p>
               <p className="mt-1 text-xs leading-relaxed text-emerald-700">
                 {group.deliveryMode === 'COURIER_DELIVERY'
-                  ? <>Votre demande de livraison est enregistrée sous la référence {group.reference}. La commande reste en attente jusqu’à la confirmation des commerçants concernés. Le tarif du livreur sera négocié séparément sur WhatsApp.</>
+                  ? <>Votre demande de livraison est enregistrée sous la référence {group.reference}. La commande reste en attente jusqu’à son acceptation par le vendeur. Dès son acceptation, elle est marquée comme terminée. Le tarif du livreur sera négocié séparément sur WhatsApp.</>
                   : <>Votre commande est enregistrée sous la référence {group.reference}. Chaque commerçant concerné reçoit une notification et peut gérer la commande depuis son espace vendeur.</>}
               </p>
             </div>
@@ -201,7 +201,7 @@ export default function OrderDetailPage() {
                     {order.merchant.addressLine && <div className="mt-2 space-y-1 text-xs text-ink-muted"><p className="font-semibold text-ink">{[order.merchant.city, order.merchant.district, order.merchant.addressLine].filter(Boolean).join(' · ')}</p>{order.merchant.landmark && <p>Repère : {order.merchant.landmark}</p>}{order.merchant.latitude != null && order.merchant.longitude != null && <a className="inline-flex items-center gap-1 font-bold text-brand-700 hover:underline" href={`https://www.google.com/maps?q=${order.merchant.latitude},${order.merchant.longitude}`} target="_blank" rel="noopener noreferrer"><MapPin className="h-3.5 w-3.5" /> Ouvrir la localisation</a>}</div>}
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    {order.merchant.phone && <a href={`https://wa.me/${order.merchant.phone.replace(/\\D/g, '')}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-700"><MessageCircle className="h-3.5 w-3.5" /> Contacter sur WhatsApp</a>}
+                    {order.merchant.phone && <a href={`https://wa.me/${order.merchant.phone.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-700"><MessageCircle className="h-3.5 w-3.5" /> Contacter sur WhatsApp</a>}
                     <Badge tone={orderStatusTones[order.status]} dot>{orderStatusLabels[order.status]}</Badge>
                   </div>
                 </div>
