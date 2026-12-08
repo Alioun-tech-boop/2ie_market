@@ -211,7 +211,11 @@ export async function orderRoutes(app: FastifyInstance) {
           snapshotDeliveryLocationType: hasExternalStores ? (input.deliveryMode === 'COURIER_DELIVERY' ? input.deliveryLocationType ?? null : null) : isTwoIE ? null : input.deliveryLocationType ?? null,
           snapshotDeliveryCity: input.deliveryMode === 'COURIER_DELIVERY' ? (hasExternalStores ? input.deliveryCity?.trim() ?? null : isTwoIE ? (input.site === 'KAMBOINSIN' ? 'Kamboinsin' : 'Ouagadougou') : input.deliveryCity?.trim() ?? clientAccount?.establishment?.city ?? null) : null,
           snapshotDeliveryLocationDetail: hasExternalStores
-            ? input.deliveryMode === 'COURIER_DELIVERY' ? input.deliveryLocationDetail?.trim() ?? null : null
+            ? input.deliveryMode === 'COURIER_DELIVERY'
+              ? input.deliveryLocationType === 'SCHOOL'
+                ? [clientAccount?.establishment?.name, input.deliveryLocationDetail?.trim()].filter(Boolean).join(' — ')
+                : input.deliveryLocationDetail?.trim() ?? null
+              : null
             : isTwoIE ? null : input.deliveryLocationType === 'SCHOOL'
               ? [clientAccount?.establishment?.name, input.deliveryLocationDetail?.trim()].filter(Boolean).join(' — ')
               : input.deliveryLocationDetail?.trim() ?? null,
