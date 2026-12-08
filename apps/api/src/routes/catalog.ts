@@ -184,7 +184,7 @@ export async function catalogRoutes(app: FastifyInstance) {
     return { listings: listings.map(toPublicListing) }
   })
 
-  app.get('/recommendations', { preHandler: [authenticate] }, async (request) => {
+  app.get('/recommendations', { preHandler: [authenticate], config: { rateLimit: { max: 60, timeWindow: '1 minute' } } }, async (request) => {
     const query = z.object({
       establishmentId: z.union([z.literal('ALL'), z.string().uuid()]).optional(),
       limit: z.coerce.number().int().min(4).max(24).default(8),
@@ -290,9 +290,10 @@ export async function catalogRoutes(app: FastifyInstance) {
     return { listings: listings.map(toListingCard), personalized: views.length + favorites.length + cartItems.length + completedOrders.length > 0 }
   })
 
-  app.post('/listings/:id/view', { preHandler: [authenticate] }, async (request) => {
+  app.post('/listings/:id/view', { preHandler: [authenticate], config: { rateLimit: { max: 120, timeWindow: '1 minute' } } }, async (request) => {
     const { id } = idParam.parse(request.params)
     const userId = request.user!.id
+    if (request.user!.role === 'ADMIN') return { ok: true }
     const establishmentId = request.user!.establishmentId
     const listing = await prisma.listing.findFirst({
       where: {
