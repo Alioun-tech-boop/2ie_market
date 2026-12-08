@@ -172,7 +172,7 @@ export async function authRoutes(app: FastifyInstance) {
         privacyAcceptedAt: new Date(),
         termsAcceptedAt: new Date(),
         managementAcceptedAt: new Date(),
-        policyVersion: '2026-11-28',
+        policyVersion: '2026-12-08',
         isStudent: data.isStudent,
         establishment: data.establishmentId ? { connect: { id: data.establishmentId } } : undefined,
         location: locationData ? { create: locationData } : undefined,

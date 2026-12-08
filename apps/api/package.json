@@ -12,7 +12,8 @@
     "prisma:deploy": "prisma migrate deploy",
     "prisma:migrate": "prisma migrate dev",
     "prisma:seed": "tsx prisma/seed.ts",
-    "prestart": "prisma migrate deploy && tsx prisma/seed.ts --bootstrap-only"
+    "prestart": "prisma migrate deploy && tsx prisma/seed.ts --bootstrap-only",
+    "test": "tsx --test src/**/*.test.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.0.2",

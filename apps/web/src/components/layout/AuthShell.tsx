@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { ArrowLeft } from 'lucide-react'
 import { Card } from '../ui/Card'
@@ -21,21 +21,7 @@ export function AuthShell({
 
   return (
     <main className="auth-experience">
-      <video
-        className="auth-background-video"
-        autoPlay
-        muted
-        loop
-        playsInline
-        preload="metadata"
-        aria-hidden="true"
-        tabIndex={-1}
-      >
-        <source
-          src="https://videos.pexels.com/video-files/6994758/6994758-hd_1920_1080_25fps.mp4"
-          type="video/mp4"
-        />
-      </video>
+      <div className="auth-background-photo" aria-hidden="true" />
       <div className="auth-video-shade" aria-hidden="true" />
       <Link to="/" className="auth-back-button">
         <ArrowLeft className="h-4 w-4" />

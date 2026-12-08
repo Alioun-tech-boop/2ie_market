@@ -275,6 +275,10 @@ export const marketApi = {
       page: filters.page,
       limit: filters.limit,
     })),
+  recommendations: (establishmentId?: string) =>
+    api<{ listings: Listing[]; personalized: boolean }>(withQuery('/recommendations', { establishmentId, limit: 8 })),
+  recordListingView: (listingId: string) =>
+    api<{ ok: boolean }>(`/listings/${encodeURIComponent(listingId)}/view`, { method: 'POST' }),
   adminCategories: () => api<{ categories: AdminCategory[] }>('/admin/categories'),
   createCategory: (payload: CategoryPayload) =>
     api<{ category: AdminCategory }>('/admin/categories', { method: 'POST', body: JSON.stringify(payload) }),

@@ -2,10 +2,10 @@
   min-height: 100svh;
   padding: max(76px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom));
   position: relative;
-  background: #000 !important;
+  background: #050608 !important;
   isolation: isolate;
 }
-.auth-background-video,
+.auth-background-photo,
 .auth-video-shade {
   position: fixed;
   inset: 0;
@@ -13,19 +13,21 @@
   height: 100%;
   pointer-events: none;
 }
-.auth-background-video {
+.auth-background-photo {
   z-index: 0;
   display: block;
-  object-fit: cover;
-  object-position: center;
-  opacity: .82;
-  background: #000;
+  background-color: #090b10;
+  background-image: url("https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=2400&q=90");
+  background-position: center 48%;
+  background-size: cover;
+  background-repeat: no-repeat;
+  transform: scale(1.015);
 }
 .auth-video-shade {
   z-index: 1;
   background:
-    linear-gradient(90deg, rgba(0,0,0,.72) 0%, rgba(0,0,0,.34) 48%, rgba(0,0,0,.68) 100%),
-    linear-gradient(0deg, rgba(0,0,0,.56), transparent 45%, rgba(0,0,0,.42));
+    linear-gradient(90deg, rgba(0,0,0,.72) 0%, rgba(0,0,0,.36) 48%, rgba(0,0,0,.72) 100%),
+    linear-gradient(0deg, rgba(0,0,0,.64), rgba(0,0,0,.12) 48%, rgba(0,0,0,.48));
 }
 .auth-back-button {
   position: absolute;
@@ -54,13 +56,39 @@
   position: relative;
   z-index: 2;
 }
-.auth-panel {
-  background: rgba(255,255,255,.86) !important;
-  border-color: rgba(255,255,255,.64) !important;
-  box-shadow: 0 28px 90px rgba(0,0,0,.48) !important;
-  backdrop-filter: blur(22px) saturate(1.2);
-  -webkit-backdrop-filter: blur(22px) saturate(1.2);
+.auth-experience .auth-panel,
+.auth-experience .auth-panel.bg-white {
+  background: rgba(8, 10, 16, .34) !important;
+  border: 1px solid rgba(255,255,255,.2) !important;
+  box-shadow: 0 28px 90px rgba(0,0,0,.48), inset 0 1px 0 rgba(255,255,255,.1) !important;
+  color: #fff !important;
+  backdrop-filter: blur(28px) saturate(1.25);
+  -webkit-backdrop-filter: blur(28px) saturate(1.25);
 }
+.auth-experience .auth-panel :is(p, label, legend, span, h1, h2, h3) { color: #fff; }
+.auth-experience .auth-panel .text-ink,
+.auth-experience .auth-panel .text-ink-muted,
+.auth-experience .auth-panel .text-neutral-500 { color: rgba(255,255,255,.72) !important; }
+.auth-experience .auth-panel input:not([type="checkbox"]),
+.auth-experience .auth-panel textarea,
+.auth-experience .auth-panel select {
+  color: #fff !important;
+  background: rgba(255,255,255,.1) !important;
+  border: 1px solid rgba(255,255,255,.22) !important;
+  box-shadow: inset 0 1px 2px rgba(0,0,0,.14);
+}
+.auth-experience .auth-panel input::placeholder,
+.auth-experience .auth-panel textarea::placeholder { color: rgba(255,255,255,.52) !important; }
+.auth-experience .auth-panel .auth-title { color: #fff !important; }
+.auth-experience .auth-panel .auth-subtitle { color: rgba(255,255,255,.72) !important; }
+.auth-experience .auth-logo-wrap span { color: #fff !important; }
+.auth-experience .auth-footer { border-color: rgba(255,255,255,.16); }
+.auth-experience .auth-panel a { color: #93c5fd !important; }
+.auth-experience .auth-panel .bg-white,
+.auth-experience .auth-panel .bg-brand-50,
+.auth-experience .auth-panel .bg-canvas { background: rgba(255,255,255,.1) !important; }
+.auth-experience .auth-panel [class*="border-"] { border-color: rgba(255,255,255,.2) !important; }
+.auth-experience .auth-panel button:not([type="submit"]) { color: #fff; }
 .auth-ambient,
 .auth-grid,
 .auth-experience::before,
@@ -71,9 +99,9 @@
   .auth-experience {
     padding: max(74px, env(safe-area-inset-top)) 10px max(14px, env(safe-area-inset-bottom));
   }
-  .auth-background-video { object-position: 58% center; }
+  .auth-background-photo { background-position: 57% center; }
   .auth-video-shade {
-    background: linear-gradient(180deg, rgba(0,0,0,.48), rgba(0,0,0,.7));
+    background: linear-gradient(180deg, rgba(0,0,0,.42), rgba(0,0,0,.76));
   }
   .auth-back-button {
     top: max(14px, env(safe-area-inset-top));
@@ -82,6 +110,5 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .auth-background-video { display: none; }
-  .auth-experience { background: #000 !important; }
+  .auth-experience { scroll-behavior: auto; }
 }

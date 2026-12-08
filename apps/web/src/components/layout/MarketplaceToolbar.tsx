@@ -16,7 +16,20 @@ export function MarketplaceToolbar({ value, onChange, onSubmit }: Props) {
   const [schools, setSchools] = useState<Establishment[]>([])
   const [selected, setSelected] = useState('ALL')
   const [schoolQuery, setSchoolQuery] = useState('')
-  const [panel, setPanel] = useState<'schools' | 'settings' | 'notifications' | null>(null)
+  const [panel, setPanel] = useState<'schools' | 'settings' | 'notifications' | 'search' | null>(null)
+  const [activeSection, setActiveSection] = useState('pour-vous')
+  const homeSections = [{ id: 'pour-vous', label: 'Pour vous' }, { id: 'a-la-une', label: 'À la une' }, { id: 'boutiques', label: 'Boutiques' }, { id: 'services', label: 'Services' }, { id: 'evenements', label: 'Événements' }, { id: 'nouveautes', label: 'Nouveautés' }, { id: 'promos', label: 'Promos' }]
+
+  function selectHomeSection(id: string) {
+    setActiveSection(id)
+    window.dispatchEvent(new CustomEvent('studify-home-section-change', { detail: id }))
+  }
+
+  useEffect(() => {
+    const syncSection = (event: Event) => setActiveSection((event as CustomEvent<string>).detail)
+    window.addEventListener('studify-home-section-change', syncSection)
+    return () => window.removeEventListener('studify-home-section-change', syncSection)
+  }, [])
 
   useEffect(() => { marketApi.establishments().then(({ establishments }) => setSchools(establishments)).catch(() => setSchools([])) }, [])
   useEffect(() => {
@@ -52,13 +65,14 @@ export function MarketplaceToolbar({ value, onChange, onSubmit }: Props) {
     }
     void navigate({ to: '/recherche', search: nextSearch })
   }
-  function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); onSubmit() }
+  function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); setPanel(null); onSubmit() }
 
-  return <section className="w-full bg-white">
-    <div className="container-premium space-y-3 py-4 sm:space-y-4 sm:py-5">
-      <div className="flex w-full min-w-0 items-center justify-between gap-2 rounded-2xl bg-[#FF0000] px-3 py-2.5 text-white shadow-sm sm:px-4">
+  return <section className="relative w-full bg-white shadow-sm">
+    <div className="w-full bg-[#000000]">
+      <div className="container-premium py-1 sm:py-1.5">
+      <div className="flex w-full min-w-0 items-center justify-between gap-2 px-3 py-1.5 text-white sm:px-4">
         <div className="relative min-w-0 shrink-0">
-          <button type="button" onClick={() => setPanel(panel === 'schools' ? null : 'schools')} aria-expanded={panel === 'schools'} aria-label="Filtrer par établissement" className="flex h-10 max-w-[7.5rem] items-center gap-1.5 rounded-xl border border-white/70 bg-transparent px-2.5 text-xs font-bold text-white hover:bg-white/15 sm:h-11 sm:max-w-[12rem] sm:px-3">
+          <button type="button" onClick={() => setPanel(panel === 'schools' ? null : 'schools')} aria-expanded={panel === 'schools'} aria-label="Filtrer par établissement" className="flex h-9 max-w-[7.5rem] items-center gap-1.5 rounded-xl border border-white/70 bg-transparent px-2.5 text-xs font-bold text-white hover:bg-white/15 sm:h-10 sm:max-w-[12rem] sm:px-3">
             <Building2 className="h-4 w-4 shrink-0 text-white" /><span className="truncate">{selected === 'ALL' ? 'Tout' : schools.find((school) => school.id === selected)?.acronym ?? schools.find((school) => school.id === selected)?.name ?? 'Écoles'}</span><ChevronDown className="h-3 w-3 shrink-0" />
           </button>
           {panel === 'schools' && <>
@@ -74,7 +88,7 @@ export function MarketplaceToolbar({ value, onChange, onSubmit }: Props) {
           </>}
         </div>
 
-        <h1 className="min-w-0 flex-1 text-center text-2xl font-black tracking-tight text-white sm:text-3xl">Studify</h1>
+        <h1 className="min-w-0 flex-1 text-center text-xl font-black tracking-tight !text-white sm:text-2xl" style={{ color: "#ffffff" }}>Studify</h1>
 
         <nav aria-label="Navigation principale" className="hidden lg:flex shrink-0 items-center gap-5 xl:gap-7">
           <a href="/" aria-current={typeof window !== 'undefined' && window.location.pathname === '/' ? 'page' : undefined} className="whitespace-nowrap text-sm font-black tracking-tight text-white transition-opacity hover:opacity-75 xl:text-base">Accueil</a>
@@ -85,22 +99,30 @@ export function MarketplaceToolbar({ value, onChange, onSubmit }: Props) {
         </nav>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <button type="button" onClick={() => setPanel(panel === 'search' ? null : 'search')} aria-label="Ouvrir la recherche" aria-expanded={panel === 'search'} className="flex h-8 w-8 items-center justify-center rounded-full border-0 bg-transparent text-white transition-colors hover:bg-white/20 sm:h-8 sm:w-8"><Search className="h-4 w-4" /></button>
           <div className="relative">
-            <button type="button" onClick={() => setPanel(panel === 'settings' ? null : 'settings')} aria-label="Paramètres" aria-expanded={panel === 'settings'} className="flex h-10 w-10 items-center justify-center rounded-xl border-0 bg-transparent text-white transition-colors hover:bg-white/15 sm:h-11 sm:w-11"><Settings className="h-4 w-4" /></button>
-            {panel === 'settings' && <div className="absolute right-0 top-full z-50 mt-2 w-48 rounded-xl border border-neutral-200 bg-white p-2 shadow-xl">{[['Mon profil','/profil'],['Mes commandes','/commandes'],['Mes favoris','/favoris'],['Événements','/evenements'],['Mes billets','/billets'],['Contrôle des billets','/evenements/controle'],['Connexion','/connexion']].filter(([label]) => label !== 'Connexion' || !user).map(([label, href]) => <a key={href} href={href} className="block rounded-lg px-3 py-2.5 text-sm text-black hover:bg-neutral-100">{label}</a>)}</div>}
+            <button type="button" onClick={() => setPanel(panel === 'settings' ? null : 'settings')} aria-label="Paramètres" aria-expanded={panel === 'settings'} className="flex h-8 w-8 items-center justify-center rounded-full border-0 bg-transparent text-white transition-colors hover:bg-white/10 sm:h-8 sm:w-8"><Settings className="h-4 w-4" /></button>
+            {panel === 'settings' && <div className="absolute right-0 top-full z-50 mt-2 w-48 rounded-xl border border-neutral-200 bg-white p-2 shadow-xl">{[['Mon profil','/profil'],['Mes commandes','/commandes'],['Mes favoris','/favoris'],['Événements','/evenements'],['Connexion','/connexion']].filter(([label]) => label !== 'Connexion' || !user).map(([label, href]) => <a key={href} href={href} className="block rounded-lg px-3 py-2.5 text-sm text-black hover:bg-neutral-100">{label}</a>)}</div>}
           </div>
           <div className="relative">
-            <button type="button" onClick={() => setPanel(panel === 'notifications' ? null : 'notifications')} aria-label="Notifications" aria-expanded={panel === 'notifications'} className="relative flex h-10 w-10 items-center justify-center rounded-xl border-0 bg-transparent text-white transition-colors hover:bg-white/15 sm:h-11 sm:w-11"><Bell className="h-4 w-4" />{unreadCount > 0 && <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-white px-1 text-[9px] font-bold text-[#FF0000]">{unreadCount > 99 ? '99+' : unreadCount}</span>}</button>
+            <button type="button" onClick={() => setPanel(panel === 'notifications' ? null : 'notifications')} aria-label="Notifications" aria-expanded={panel === 'notifications'} className="relative flex h-8 w-8 items-center justify-center rounded-full border-0 bg-transparent text-white transition-colors hover:bg-white/10 sm:h-8 sm:w-8"><Bell className="h-4 w-4" />{unreadCount > 0 && <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-white px-1 text-[9px] font-bold text-[#000000]">{unreadCount > 99 ? '99+' : unreadCount}</span>}</button>
             {panel === 'notifications' && <div className="absolute right-0 top-full z-50 mt-2 w-[min(23rem,calc(100vw-1.5rem))] rounded-2xl border border-neutral-200 bg-white p-2 shadow-xl"><NotificationsPanel limit={4} /></div>}
           </div>
         </div>
       </div>
-
-      <form onSubmit={submit} role="search" className="flex h-11 w-full min-w-0 items-center gap-2 rounded-xl border border-neutral-300 bg-white px-3 focus-within:border-black sm:h-12">
-        <Search className="h-4 w-4 shrink-0 text-neutral-500" />
-        <input id="marketplace-search" type="search" value={value} onChange={(event) => onChange(event.target.value)} placeholder="Rechercher…" aria-label="Rechercher un produit ou un service" className="h-full min-w-0 flex-1 bg-transparent text-sm text-black outline-none placeholder:text-neutral-400" />
-        <button type="submit" aria-label="Lancer la recherche" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-black text-white"><Search className="h-4 w-4" /></button>
-      </form>
+      </div>
     </div>
+
+      <div className="container-premium space-y-3 py-3 sm:py-4">
+      <nav aria-label="Rubriques de l’accueil" className="-mx-1 flex items-center gap-1 overflow-x-auto border-b border-neutral-100 px-1 pb-2 scrollbar-none">
+        {homeSections.map((section) => <button key={section.id} type="button" onClick={() => selectHomeSection(section.id)} aria-current={activeSection === section.id ? 'page' : undefined} className={`relative shrink-0 rounded-xl px-3 py-2 text-xs font-extrabold transition-all sm:px-3.5 sm:text-sm ${activeSection === section.id ? 'bg-[#000000] text-white shadow-md shadow-neutral-300' : 'bg-neutral-50 text-neutral-600 hover:bg-neutral-100 hover:text-black'}`}>{section.label}{activeSection === section.id && <span className="absolute -bottom-2 left-1/2 h-1 w-5 -translate-x-1/2 rounded-full bg-[#000000]" />}</button>)}
+      </nav>
+      {panel === 'search' && <form onSubmit={submit} role="search" className="flex h-11 w-full min-w-0 animate-in slide-in-from-top-1 items-center gap-2 rounded-full bg-neutral-100 px-2 duration-200">
+        <Search className="ml-2 h-4 w-4 shrink-0 text-neutral-500" />
+        <input autoFocus id="marketplace-search" type="search" value={value} onChange={(event) => onChange(event.target.value)} placeholder="Que recherchez-vous ?" aria-label="Rechercher un produit ou un service" className="h-full min-w-0 flex-1 bg-transparent text-sm font-medium text-black outline-none placeholder:text-neutral-400" />
+        <button type="submit" aria-label="Lancer la recherche" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-black text-white transition-transform active:scale-95"><Search className="h-4 w-4" /></button>
+        <button type="button" onClick={() => setPanel(null)} aria-label="Fermer la recherche" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-neutral-500 transition-colors hover:bg-neutral-200">×</button>
+      </form>}
+      </div>
   </section>
 }

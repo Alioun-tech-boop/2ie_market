@@ -14,7 +14,7 @@ export function HeroSection({
   onBrowse: () => void
 }) {
   return (
-    <section id="accueil" className="bg-white">
+    <section id="accueil" className="sticky top-0 z-[60] w-full bg-white">
       <MarketplaceToolbar value={query} onChange={onQueryChange} onSubmit={onSubmit} />
     </section>
   )

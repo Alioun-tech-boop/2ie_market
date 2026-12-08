@@ -7,6 +7,7 @@ import { HttpError } from '../lib/errors'
 import { listingCardInclude, toListingCard, toPublicListing, toPublicStore, toReviewDto } from '../lib/marketDto'
 import { getPlatformSettings, toPlatformDto } from '../lib/platform'
 import { prisma } from '../lib/prisma'
+import { activityWeight, rankRecommendations } from '../lib/recommendations'
 
 const listingInclude = {
   photos: true,
@@ -48,6 +49,10 @@ async function findActiveStore(slug: string) {
   })
   if (!store) throw new HttpError(404, 'STORE_NOT_FOUND', 'Boutique introuvable.')
   return store
+}
+
+function nowDayKey(): string {
+  return new Date().toISOString().slice(0, 10)
 }
 
 export async function catalogRoutes(app: FastifyInstance) {
@@ -177,6 +182,145 @@ export async function catalogRoutes(app: FastifyInstance) {
     })
 
     return { listings: listings.map(toPublicListing) }
+  })
+
+  app.get('/recommendations', { preHandler: [authenticate], config: { rateLimit: { max: 60, timeWindow: '1 minute' } } }, async (request) => {
+    const query = z.object({
+      establishmentId: z.union([z.literal('ALL'), z.string().uuid()]).optional(),
+      limit: z.coerce.number().int().min(4).max(24).default(8),
+    }).parse(request.query)
+    const userId = request.user!.id
+    const effectiveEstablishmentId =
+      query.establishmentId === 'ALL' ? null : query.establishmentId ?? request.user!.establishmentId
+    const now = new Date()
+    const since = new Date(now.getTime() - 90 * 86_400_000)
+    const [views, favorites, cartItems, completedOrders] = await Promise.all([
+      prisma.listingView.findMany({
+        where: { userId, createdAt: { gte: since } },
+        select: { listingId: true, createdAt: true, listing: { select: { categoryId: true, type: true, storeId: true } } },
+        orderBy: { createdAt: 'desc' },
+        take: 250,
+      }),
+      prisma.favorite.findMany({
+        where: { userId },
+        select: { createdAt: true, listing: { select: { categoryId: true, type: true, storeId: true } } },
+        orderBy: { createdAt: 'desc' },
+        take: 100,
+      }),
+      prisma.cartItem.findMany({
+        where: { userId },
+        select: { updatedAt: true, listing: { select: { categoryId: true, type: true, storeId: true } } },
+        orderBy: { updatedAt: 'desc' },
+        take: 100,
+      }),
+      prisma.order.findMany({
+        where: { clientId: userId, status: 'COMPLETED', createdAt: { gte: since } },
+        select: {
+          createdAt: true,
+          items: {
+            where: { listingId: { not: null } },
+            select: { quantity: true, listing: { select: { categoryId: true, type: true, storeId: true } } },
+          },
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 100,
+      }),
+    ])
+
+    const categories = new Map<string, number>()
+    const types = new Map<string, number>()
+    const stores = new Map<string, number>()
+    const recentlyViewed = new Set(views.map((view) => view.listingId))
+    const addSignal = (
+      listing: { categoryId: string | null; type: string; storeId: string } | null,
+      baseWeight: number,
+      occurredAt: Date,
+    ) => {
+      if (!listing) return
+      const weight = activityWeight(baseWeight, occurredAt, now)
+      if (listing.categoryId) categories.set(listing.categoryId, (categories.get(listing.categoryId) ?? 0) + weight)
+      types.set(listing.type, (types.get(listing.type) ?? 0) + weight)
+      stores.set(listing.storeId, (stores.get(listing.storeId) ?? 0) + weight)
+    }
+
+    for (const view of views) addSignal(view.listing, 2, view.createdAt)
+    for (const favorite of favorites) addSignal(favorite.listing, 7, favorite.createdAt)
+    for (const item of cartItems) addSignal(item.listing, 5, item.updatedAt)
+    for (const order of completedOrders) {
+      for (const item of order.items) addSignal(item.listing, 9 + Math.log1p(item.quantity), order.createdAt)
+    }
+
+    const visibilityFilter: Prisma.ListingWhereInput = effectiveEstablishmentId
+      ? {
+          OR: [
+            { visibility: 'ALL' },
+            { visibility: 'ESTABLISHMENT', store: { establishmentId: effectiveEstablishmentId } },
+          ],
+        }
+      : { visibility: 'ALL' }
+
+    const candidates = await prisma.listing.findMany({
+      where: {
+        status: 'PUBLISHED',
+        availability: 'AVAILABLE',
+        AND: [
+          visibilityFilter,
+          { OR: [{ quantity: null }, { quantity: { gt: 0 } }] },
+        ],
+        store: {
+          isActive: true,
+          approvalStatus: 'APPROVED',
+          ownerId: { not: userId },
+          owner: { is: { status: 'ACTIVE' } },
+        },
+      },
+      include: listingCardInclude,
+      orderBy: [{ isFeatured: 'desc' }, { viewsCount: 'desc' }, { publishedAt: 'desc' }],
+      take: 160,
+    })
+
+    const listings = rankRecommendations(
+      candidates,
+      { categories, types, stores, recentlyViewed },
+      query.limit,
+      now,
+    )
+    return { listings: listings.map(toListingCard), personalized: views.length + favorites.length + cartItems.length + completedOrders.length > 0 }
+  })
+
+  app.post('/listings/:id/view', { preHandler: [authenticate], config: { rateLimit: { max: 120, timeWindow: '1 minute' } } }, async (request) => {
+    const { id } = idParam.parse(request.params)
+    const userId = request.user!.id
+    if (request.user!.role === 'ADMIN') return { ok: true }
+    const establishmentId = request.user!.establishmentId
+    const listing = await prisma.listing.findFirst({
+      where: {
+        id,
+        status: 'PUBLISHED',
+        OR: [
+          { visibility: 'ALL' },
+          ...(establishmentId ? [{ visibility: 'ESTABLISHMENT' as const, store: { establishmentId } }] : []),
+        ],
+        store: {
+          isActive: true,
+          approvalStatus: 'APPROVED',
+          ownerId: { not: userId },
+          owner: { is: { status: 'ACTIVE' } },
+        },
+      },
+      select: { id: true },
+    })
+    if (!listing) return { ok: true }
+
+    const retentionCutoff = new Date(Date.now() - 90 * 86_400_000)
+    await prisma.listingView.deleteMany({ where: { userId, createdAt: { lt: retentionCutoff } } })
+    const dayKey = nowDayKey()
+    await prisma.listingView.upsert({
+      where: { userId_listingId_dayKey: { userId, listingId: id, dayKey } },
+      create: { userId, listingId: id, dayKey },
+      update: {},
+    })
+    return { ok: true }
   })
 
   app.get('/listings', async (request) => {

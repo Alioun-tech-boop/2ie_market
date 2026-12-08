@@ -1,8 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { CategoriesSection } from '../components/sections/CategoriesSection'
-import { eventsApi, type StudifyEvent } from '../lib/events'
-import { assetUrl } from '../lib/auth'
 import { HomeDiscoverySection } from '../components/sections/HomeDiscoverySection'
 import { HeroSection } from '../components/sections/HeroSection'
 import { PopularProductsSection } from '../components/sections/PopularProductsSection'
@@ -27,10 +25,30 @@ export default function HomePage() {
   const establishmentId = manualEstablishmentId ?? (status === 'authenticated' ? user?.establishment?.id ?? '' : '')
   const [categories, setCategories] = useState<PublicCategory[]>([])
   const [popular, setPopular] = useState<Listing[]>([])
+  const [forYou, setForYou] = useState<Listing[]>([])
   const [recent, setRecent] = useState<Listing[]>([])
   const [services, setServices] = useState<Listing[]>([])
-  const [featuredEvents, setFeaturedEvents] = useState<StudifyEvent[]>([])
+  const [featured, setFeatured] = useState<Listing[]>([])
+  const [promotions, setPromotions] = useState<Listing[]>([])
   const [loading, setLoading] = useState(true)
+  const [activeHomeSection, setActiveHomeSection] = useState('pour-vous')
+  const touchStartX = useRef<number | null>(null)
+  const homeSectionIds = ['pour-vous', 'a-la-une', 'boutiques', 'services', 'evenements', 'nouveautes', 'promos']
+
+  function changeHomeSectionBySwipe(direction: 'next' | 'previous') {
+    const currentIndex = homeSectionIds.indexOf(activeHomeSection)
+    const nextIndex = Math.max(0, Math.min(homeSectionIds.length - 1, currentIndex + (direction === 'next' ? 1 : -1)))
+    if (nextIndex === currentIndex) return
+    const nextSection = homeSectionIds[nextIndex]
+    setActiveHomeSection(nextSection)
+    window.dispatchEvent(new CustomEvent('studify-home-section-change', { detail: nextSection }))
+  }
+
+  useEffect(() => {
+    const onSectionChange = (event: Event) => setActiveHomeSection((event as CustomEvent<string>).detail)
+    window.addEventListener('studify-home-section-change', onSectionChange)
+    return () => window.removeEventListener('studify-home-section-change', onSectionChange)
+  }, [])
 
   useEffect(() => {
     const onEstablishmentChange = (event: Event) => {
@@ -57,8 +75,11 @@ export default function HomePage() {
     let active = true
     setLoading(true)
     setPopular([])
+    setForYou([])
     setRecent([])
     setServices([])
+    setFeatured([])
+    setPromotions([])
     const cacheKey = `studify-home-v2:${establishmentId || 'ALL'}`
     let cachedSnapshot: {
       categories?: PublicCategory[]; popular?: Listing[]; recent?: Listing[]; services?: Listing[]
@@ -68,7 +89,7 @@ export default function HomePage() {
       if (cached) {
         cachedSnapshot = JSON.parse(cached) as typeof cachedSnapshot
         if (cachedSnapshot.categories) setCategories(cachedSnapshot.categories)
-        if (cachedSnapshot.popular) setPopular(cachedSnapshot.popular)
+        if (cachedSnapshot.popular) { setPopular(cachedSnapshot.popular); setForYou(cachedSnapshot.popular) }
         if (cachedSnapshot.recent) setRecent(cachedSnapshot.recent)
         if (cachedSnapshot.services) setServices(cachedSnapshot.services)
         if (cachedSnapshot.categories || cachedSnapshot.popular || cachedSnapshot.recent || cachedSnapshot.services) setLoading(false)
@@ -78,17 +99,35 @@ export default function HomePage() {
     }
     ;(async () => {
       try {
-        const [categoryResult, popularResult, recentResult, serviceResult] = await Promise.allSettled([
+        const recommendationEstablishmentId =
+          manualEstablishmentId !== null
+            ? (manualEstablishmentId || 'ALL')
+            : (user?.establishment?.id ?? undefined)
+        const [categoryResult, popularResult, recentResult, serviceResult, recommendationResult, featuredResult, promoResult] = await Promise.allSettled([
           marketApi.categories(),
           marketApi.search({ ...defaultSearchState, establishmentId, sort: 'popular', limit: 8 }),
           marketApi.search({ ...defaultSearchState, establishmentId, sort: 'recent', limit: 8 }),
           marketApi.search({ ...defaultSearchState, establishmentId, type: 'SERVICE', sort: 'popular', limit: 8 }),
+          status === 'authenticated'
+            ? marketApi.recommendations(recommendationEstablishmentId)
+            : Promise.resolve(null),
+          marketApi.search({ ...defaultSearchState, establishmentId, sort: 'popular', limit: 24 }),
+          marketApi.search({ ...defaultSearchState, establishmentId, promoOnly: true, sort: 'recent', limit: 24 }),
         ])
         if (!active) return
         if (categoryResult.status === 'fulfilled') setCategories(categoryResult.value.categories)
         if (popularResult.status === 'fulfilled') setPopular(popularResult.value.listings)
         if (recentResult.status === 'fulfilled') setRecent(recentResult.value.listings)
         if (serviceResult.status === 'fulfilled') setServices(serviceResult.value.listings)
+        if (featuredResult.status === 'fulfilled') setFeatured(featuredResult.value.listings.filter((listing) => listing.isFeatured))
+        if (promoResult.status === 'fulfilled') setPromotions(promoResult.value.listings.filter((listing) => listing.originalPriceCents != null && listing.originalPriceCents > listing.priceCents))
+        const fallbackRecommendations = popularResult.status === 'fulfilled' ? popularResult.value.listings : []
+        if (recommendationResult.status === 'fulfilled' && recommendationResult.value) {
+          const recommendationFeed = recommendationResult.value
+          setForYou(recommendationFeed.listings.length > 0 ? recommendationFeed.listings : fallbackRecommendations)
+        } else {
+          setForYou(fallbackRecommendations)
+        }
 
         try {
           const snapshot = {
@@ -100,7 +139,7 @@ export default function HomePage() {
           window.localStorage.setItem(cacheKey, JSON.stringify(snapshot))
         } catch { /* Le cache reste facultatif si le stockage est plein ou désactivé. */ }
 
-        if ([categoryResult, popularResult, recentResult, serviceResult].some((result) => result.status === 'rejected')) {
+        if ([categoryResult, popularResult, recentResult, serviceResult, recommendationResult, featuredResult, promoResult].some((result) => result.status === 'rejected')) {
           showToast({
             tone: 'info',
             title: 'Chargement partiel',
@@ -112,30 +151,24 @@ export default function HomePage() {
       }
     })()
     return () => { active = false }
-  }, [showToast, establishmentId, status])
-
-  const [eventsError, setEventsError] = useState(false)
-  useEffect(() => {
-    let active = true
-    eventsApi.list().then(({ events }) => {
-      if (!active) return
-      const upcoming = events
-        .filter((event) => event.status === 'PUBLISHED' && Boolean(event.coverUrl) && new Date(event.startsAt).getTime() >= Date.now())
-        .sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime())
-      setFeaturedEvents(upcoming)
-      setEventsError(false)
-    }).catch(() => {
-      if (active) setEventsError(true)
-    })
-    return () => { active = false }
-  }, [])
+  }, [showToast, establishmentId, status, manualEstablishmentId, user?.id, user?.establishment?.id])
 
   function goSearch(patch: Partial<SearchState> = {}) {
     void navigate({ to: '/recherche', search: { ...defaultSearchState, establishmentId: establishmentId || '', ...patch, page: 1 } })
   }
 
   return (
-    <main className="min-w-0">
+    <main
+      className="min-w-0"
+      onTouchStart={(event) => { touchStartX.current = event.touches[0]?.clientX ?? null }}
+      onTouchEnd={(event) => {
+        if (touchStartX.current === null) return
+        const deltaX = (event.changedTouches[0]?.clientX ?? touchStartX.current) - touchStartX.current
+        touchStartX.current = null
+        if (Math.abs(deltaX) < 55) return
+        changeHomeSectionBySwipe(deltaX < 0 ? 'next' : 'previous')
+      }}
+    >
       <HeroSection
         query={query}
         onQueryChange={setQuery}
@@ -144,69 +177,51 @@ export default function HomePage() {
         onSubmit={() => goSearch({ q: query, site })}
         onBrowse={() => goSearch()}
       />
-      <section className="container-premium py-5 sm:py-7" aria-labelledby="home-events-title">
-        <div className="mb-4 flex items-end justify-between gap-3">
-          <h2 id="home-events-title" className="text-xl font-black text-ink sm:text-2xl">Événements</h2>
-          <Link to="/evenements" className="shrink-0 rounded-xl px-3 py-2 text-xs font-extrabold text-brand-700 hover:bg-brand-50">Tout voir</Link>
-        </div>
-        {eventsError ? (
-          <div role="status" className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-            Les événements ne peuvent pas être chargés pour le moment. Réessayez dans quelques instants.
+      {activeHomeSection === 'pour-vous' && (
+        <>
+          <CategoriesSection categories={categories} loading={loading} onSelect={(slug) => goSearch({ category: slug })} />
+          <PopularProductsSection id="pour-vous" eyebrow="" title="Pour vous" listings={forYou} loading={loading} />
+        </>
+      )}
+      {activeHomeSection === 'a-la-une' && (
+        <>
+          <PopularProductsSection id="a-la-une-produits" eyebrow="" title="À la une" listings={featured} loading={loading} />
+        </>
+      )}
+      {activeHomeSection === 'nouveautes' && (
+        <>
+          <CategoriesSection categories={categories} loading={loading} onSelect={(slug) => goSearch({ category: slug })} />
+          <PopularProductsSection id="nouveautes" eyebrow="" title="Nouveautés" listings={recent} loading={loading} />
+        </>
+      )}
+      {activeHomeSection === 'promos' && (
+        <PopularProductsSection id="promos" eyebrow="" title="Promos" listings={promotions} loading={loading} />
+      )}
+      {activeHomeSection === 'services' && (
+        <>
+          <CategoriesSection categories={categories} loading={loading} onSelect={(slug) => goSearch({ category: slug })} />
+          <PopularProductsSection id="services" eyebrow="" title="Services" listings={services} loading={loading} />
+        </>
+      )}
+      {activeHomeSection === 'boutiques' && (
+        <>
+          <CategoriesSection categories={categories} loading={loading} onSelect={(slug) => goSearch({ category: slug })} />
+          <section className="container-premium py-5">
+            <div className="mb-4 flex items-center justify-between"><h2 className="text-xl font-black text-ink">Boutiques</h2><Link to="/boutiques" className="text-xs font-bold text-brand-700">Tout voir</Link></div>
+            <HomeDiscoverySection listings={[...popular, ...recent]} />
+          </section>
+        </>
+      )}
+      {activeHomeSection === 'evenements' && (
+        <section className="container-premium py-8" aria-labelledby="home-events-only-title">
+          <div className="mx-auto max-w-xl rounded-3xl bg-white p-8 text-center shadow-sm">
+            <h2 id="home-events-only-title" className="text-xl font-black text-ink">Événements Studify</h2>
+            <p className="mt-2 text-sm text-ink-muted">Retrouvez au même endroit les événements publiés, leurs détails et leur billetterie.</p>
+            <Link to="/evenements" className="mt-5 inline-flex rounded-xl bg-[#172554] px-5 py-3 text-sm font-bold text-white">Accéder aux événements</Link>
           </div>
-        ) : featuredEvents.length > 0 ? (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {featuredEvents.slice(0, 6).map((event) => (
-              <Link key={event.id} to="/evenements/$id" params={{ id: event.id }} className="group overflow-hidden rounded-2xl border border-line bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-                <div className="aspect-[16/9] overflow-hidden bg-canvas">
-                  <img src={assetUrl(event.coverUrl) ?? event.coverUrl ?? ''} alt={event.title} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
-                </div>
-                <div className="p-4">
-                  <p className="text-[11px] font-bold uppercase tracking-wide text-brand-700">{new Date(event.startsAt).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}</p>
-                  <h3 className="mt-1 line-clamp-2 text-base font-black text-ink">{event.title}</h3>
-                  <p className="mt-1 line-clamp-1 text-xs text-ink-muted">{event.location}</p>
-                </div>
-              </Link>
-            ))}
-          </div>
-        ) : (
-          <div className="rounded-2xl border border-dashed border-line bg-white px-5 py-8 text-center">
-            <p className="text-sm font-bold text-ink">Aucun événement à venir</p>
-          </div>
-        )}
-      </section>
-      <HomeDiscoverySection listings={[...popular, ...recent]} onSeeAll={() => void navigate({ to: '/boutiques' })} />
-      <CategoriesSection
-        categories={categories}
-        loading={loading}
-        onSelect={(slug) => goSearch({ category: slug })}
-      />
-      <PopularProductsSection
-        id="produits"
-        eyebrow=""
-        title="Annonces populaires"
-        description=""
-        listings={popular}
-        loading={loading}
-        onSeeAll={() => goSearch({ sort: 'popular' })}
-      />
-      <PopularProductsSection
-        id="nouveautes"
-        eyebrow=""
-        title="Nouveautés"
-        description=""
-        listings={recent}
-        loading={loading}
-        onSeeAll={() => goSearch({ sort: 'recent' })}
-      />
-      <PopularProductsSection
-        id="services"
-        eyebrow=""
-        title="Services"
-        description=""
-        listings={services}
-        loading={loading}
-        onSeeAll={() => goSearch({ type: 'SERVICE' })}
-      />
+        </section>
+      )}
+
     </main>
   )
 }
