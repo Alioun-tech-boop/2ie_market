@@ -279,6 +279,7 @@ model Store {
   establishment   Establishment? @relation(fields: [establishmentId], references: [id])
   deliveryModes DeliveryMode[]
   isActive      Boolean       @default(true) @map("is_active")
+  requiresSasPayForOrders Boolean @default(false) @map("requires_saspay_for_orders")
   approvalStatus MerchantApprovalStatus @default(APPROVED) @map("approval_status")
   paymentProofUrl String?     @map("payment_proof_url") @db.VarChar(500)
   reviewNote     String?       @map("review_note") @db.VarChar(500)
@@ -683,6 +684,10 @@ model OrderGroup {
   clientId              String        @map("client_id") @db.Uuid
   client                User          @relation(fields: [clientId], references: [id])
   status                OrderStatus   @default(PENDING)
+  paymentStatus          String        @default("NOT_REQUIRED") @map("payment_status") @db.VarChar(20)
+  saspaySessionId        String?       @unique @map("saspay_session_id") @db.VarChar(120)
+  providerTransactionId  String?       @unique @map("provider_transaction_id") @db.VarChar(120)
+  checkoutUrl            String?       @map("checkout_url") @db.VarChar(1000)
   totalCents            Int           @map("total_cents")
   deliveryFeeCents      Int           @default(0) @map("delivery_fee_cents")
   currency              String        @default("XOF") @db.Char(3)
