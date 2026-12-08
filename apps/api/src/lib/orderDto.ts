@@ -134,17 +134,18 @@ export interface CartDto {
 }
 
 function clientFromOrder(order: OrderRecord): ClientSnapshotDto {
+  const externalStorePickup = order.store.establishmentId !== TWO_IE_ESTABLISHMENT_ID && order.deliveryMode === 'HAND_DELIVERY'
   return {
     name: order.snapshotClientName,
     phone: order.snapshotClientPhone || order.snapshotClientWhatsapp || '',
     site: order.snapshotSite,
-    buildingNumber: order.snapshotBuildingNumber,
-    roomNumber: order.snapshotRoomNumber,
-    floor: order.snapshotFloor,
-    locationRef: order.snapshotLocationRef,
-    deliveryLocationType: (order.orderGroup?.snapshotDeliveryLocationType as 'SCHOOL' | 'ADDRESS' | null) ?? null,
-    deliveryLocationDetail: order.orderGroup?.snapshotDeliveryLocationDetail ?? null,
-    deliveryCity: order.orderGroup?.snapshotDeliveryCity ?? null,
+    buildingNumber: externalStorePickup ? '' : order.snapshotBuildingNumber,
+    roomNumber: externalStorePickup ? '' : order.snapshotRoomNumber,
+    floor: externalStorePickup ? 0 : order.snapshotFloor,
+    locationRef: externalStorePickup ? '' : order.snapshotLocationRef,
+    deliveryLocationType: externalStorePickup ? null : (order.orderGroup?.snapshotDeliveryLocationType as 'SCHOOL' | 'ADDRESS' | null) ?? null,
+    deliveryLocationDetail: externalStorePickup ? null : order.orderGroup?.snapshotDeliveryLocationDetail ?? null,
+    deliveryCity: externalStorePickup ? null : order.orderGroup?.snapshotDeliveryCity ?? null,
   }
 }
 
