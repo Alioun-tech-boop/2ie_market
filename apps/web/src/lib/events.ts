@@ -55,7 +55,7 @@ export const eventsApi = {
     standOffer: { name: string; description: string | null; priceCents: number }
   }> }>('/me/event-stands'),
   myTickets: () => api<{ bookings: Array<{
-    id: string; reference: string; paymentStatus: string; quantity: number; totalCents: number; event: { id: string; title: string; description: string; coverUrl: string | null; startsAt: string; endsAt: string | null; location: string; status: string; establishment: { name: string; acronym: string | null } }
+    id: string; reference: string; paymentStatus: string; quantity: number; totalCents: number; event: { id: string; title: string; description: string; coverUrl: string | null; startsAt: string; endsAt: string | null; location: string; status: string; establishment: { name: string; acronym: string | null } | null }
     ticketType: { name: string; priceCents: number }; tickets: EventTicket[]
   }> }>('/me/event-tickets'),
   scannerAccess: (eventId: string) => api<{ eligible: boolean; active: boolean; expiresAt: string | null }>(`/events/${eventId}/scanner-access`),
