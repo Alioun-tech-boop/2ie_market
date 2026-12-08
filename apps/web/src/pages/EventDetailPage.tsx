@@ -35,7 +35,7 @@ export default function EventDetailPage({ eventId, onBack }: { eventId?: string;
     ]).then(async ([result,representation])=>{
       if(!active)return
       setEvent(result.event)
-      const isRep=Boolean(representation.establishment && representation.establishment.id===result.event.establishment.id)
+      const isRep=Boolean(representation.establishment && representation.establishment.id===(result.event.establishment?.id ?? null))
       setIsRepresentative(isRep)
       if(isRep){
         try { const current=await eventsApi.ticketStock(id); if(active)setStock(current) } catch { if(active)setStock(null) }
@@ -110,7 +110,7 @@ export default function EventDetailPage({ eventId, onBack }: { eventId?: string;
     <Card className="overflow-hidden p-0">
       <div className="aspect-[16/8] bg-brand-50">{event.coverUrl?<img src={event.coverUrl} alt="" className="h-full w-full object-cover"/>:<div className="flex h-full items-center justify-center"><CalendarDays className="h-16 w-16 text-brand-300"/></div>}</div>
       <div className="space-y-4 p-5 sm:p-8">
-        <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-black text-brand-700">{event.establishment.acronym??event.establishment.name}</span>
+        <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-black text-brand-700">{event.establishment ? (event.establishment.acronym ?? event.establishment.name) : 'Événement public'}</span>
         <h1 className="text-3xl font-black text-ink">{event.title}</h1>
         <div className="flex flex-wrap gap-4 text-sm font-semibold text-ink-muted"><span className="flex items-center gap-2"><CalendarDays className="h-4 w-4"/>{new Date(event.startsAt).toLocaleString('fr-FR')}</span><span className="flex items-center gap-2"><MapPin className="h-4 w-4"/>{event.location}</span></div>
         <p className="whitespace-pre-wrap text-sm leading-7 text-ink-muted">{event.description}</p>

@@ -270,6 +270,9 @@ export const adminApi = {
   updateCourier: (id: string, payload: Partial<Omit<AdminCourier, 'id'>>) => api<{ courier: AdminCourier }>(`/admin/couriers/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(payload) }),
   deactivateCourier: (id: string) => api<{ courier: AdminCourier }>(`/admin/couriers/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 
+  globalEventRepresentatives: () => api<{ users: Array<{ id: string; firstName: string; lastName: string; email: string; role: Role; isGlobalEventRepresentative: boolean }>; current: { id: string; firstName: string; lastName: string; email: string } | null }>('/admin/global-event-representatives'),
+  setGlobalEventRepresentative: (userId: string | null) => api<{ current: { id: string; firstName: string; lastName: string; email: string } | null }>('/admin/global-event-representatives', { method: 'PATCH', body: JSON.stringify({ userId }) }),
+
   representativeCandidates: (establishmentId: string) => api<{ establishment: { id: string; name: string; representativeUser: { id: string; firstName: string; lastName: string; email: string } | null }; users: Array<{ id: string; firstName: string; lastName: string; email: string; role: Role }> }>(`/admin/establishments/${encodeURIComponent(establishmentId)}/representative-candidates`),
 
   setRepresentative: (establishmentId: string, userId: string | null) => api<{ establishment: { id: string; name: string; representativeUser: { id: string; firstName: string; lastName: string; email: string } | null } }>(`/admin/establishments/${encodeURIComponent(establishmentId)}/representative`, { method: 'PATCH', body: JSON.stringify({ userId }) }),

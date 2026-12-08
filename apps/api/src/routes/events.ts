@@ -52,18 +52,24 @@ async function optionalUserId(request: Parameters<typeof authenticate>[0]) {
   try { return verifyAccessToken(token) } catch { return null }
 }
 
-async function canViewEvent(event: { visibility: 'PUBLIC' | 'ESTABLISHMENT'; establishmentId: string }, userId: string | null) {
+async function canViewEvent(event: { visibility: 'PUBLIC' | 'ESTABLISHMENT'; establishmentId: string | null }, userId: string | null) {
   if (event.visibility === 'PUBLIC') return true
-  if (!userId) return false
+  if (!userId || !event.establishmentId) return false
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { establishmentId: true, status: true } })
   return user?.status === 'ACTIVE' && user.establishmentId === event.establishmentId
 }
 
 async function representativeFor(userId: string) {
-  return prisma.establishment.findFirst({
+  const establishment = await prisma.establishment.findFirst({
     where: { representativeUserId: userId, isActive: true, users: { some: { id: userId, status: 'ACTIVE' } } },
     select: { id: true, name: true },
   })
+  if (establishment) return establishment
+  const independent = await prisma.user.findFirst({
+    where: { id: userId, status: 'ACTIVE', isStudent: false, establishmentId: null, isGlobalEventRepresentative: true },
+    select: { id: true },
+  })
+  return independent ? { id: null, name: 'Représentant indépendant' } : null
 }
 
 export async function eventRoutes(app: FastifyInstance) {
@@ -146,7 +152,7 @@ export async function eventRoutes(app: FastifyInstance) {
         payoutAccount: { create: { provider: payload.payoutProvider, phone: payload.payoutPhone } },
         startsAt: new Date(payload.startsAt),
         endsAt: payload.endsAt ? new Date(payload.endsAt) : null,
-        visibility: payload.visibility,
+        visibility: establishment.id ? payload.visibility : 'PUBLIC',
         status: 'DRAFT',
         creationFeeStatus: 'INITIATING',
         ticketTypes: { create: payload.ticketTypes },
@@ -242,6 +248,7 @@ export async function eventRoutes(app: FastifyInstance) {
         where: { id },
         data: {
           ...eventFields,
+          ...(rep.id === null ? { visibility: 'PUBLIC' as const } : {}),
           ...(standOffers !== undefined ? {
             standOffers: {
               updateMany: { where: { isActive: true }, data: { isActive: false } },
@@ -746,6 +753,60 @@ export async function eventRoutes(app: FastifyInstance) {
     return { valid: true, result: 'VALID', message: `Réservation validée : ${booking.quantity} billet(s) acceptés en une seule fois.`, ticket: { reference: booking.reference, status: 'VALID', quantity: booking.quantity, event: booking.event, category: booking.ticketType.name, attendee: `${booking.user.firstName} ${booking.user.lastName}` } }
   })
 
+  app.get('/admin/global-event-representatives', { preHandler: [authenticate, authorize('ADMIN')] }, async () => {
+    const [users, current] = await Promise.all([
+      prisma.user.findMany({
+        where: { status: 'ACTIVE', isStudent: false, establishmentId: null, representedEstablishment: { is: null } },
+        select: { id: true, firstName: true, lastName: true, email: true, role: true, isGlobalEventRepresentative: true },
+        orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
+      }),
+      prisma.user.findFirst({
+        where: { isGlobalEventRepresentative: true },
+        select: { id: true, firstName: true, lastName: true, email: true },
+      }),
+    ])
+    return { users, current }
+  })
+
+  app.patch('/admin/global-event-representatives', { preHandler: [authenticate, authorize('ADMIN')] }, async (request) => {
+    const payload = z.object({ userId: z.string().uuid().nullable() }).strict().parse(request.body)
+    let selected = null
+    await prisma.$transaction(async (tx) => {
+      await tx.user.updateMany({ where: { isGlobalEventRepresentative: true }, data: { isGlobalEventRepresentative: false } })
+      if (payload.userId) {
+        const candidate = await tx.user.findFirst({
+          where: { id: payload.userId, status: 'ACTIVE', isStudent: false, establishmentId: null, representedEstablishment: { is: null } },
+          select: { id: true, firstName: true, lastName: true, email: true },
+        })
+        if (!candidate) throw new HttpError(400, 'GLOBAL_REPRESENTATIVE_INVALID', 'Choisissez un compte actif qui ne représente pas déjà un établissement.')
+        selected = await tx.user.update({
+          where: { id: candidate.id },
+          data: { isGlobalEventRepresentative: true },
+          select: { id: true, firstName: true, lastName: true, email: true },
+        })
+        await tx.auditLog.create({
+          data: {
+            actorId: request.user!.id,
+            action: 'GLOBAL_EVENT_REPRESENTATIVE_ASSIGNED',
+            targetType: 'User',
+            targetId: candidate.id,
+            meta: { scope: 'PUBLIC_EVENTS' },
+          },
+        })
+      } else {
+        await tx.auditLog.create({
+          data: {
+            actorId: request.user!.id,
+            action: 'GLOBAL_EVENT_REPRESENTATIVE_REVOKED',
+            targetType: 'User',
+            meta: { scope: 'PUBLIC_EVENTS' },
+          },
+        })
+      }
+    })
+    return { current: selected }
+  })
+
   app.get('/admin/establishments/:id/representative-candidates', { preHandler: [authenticate, authorize('ADMIN')] }, async (request) => {
     const { id } = idSchema.parse(request.params)
     const establishment = await prisma.establishment.findUnique({ where: { id }, select: { id: true } })
@@ -775,6 +836,9 @@ export async function eventRoutes(app: FastifyInstance) {
         select: { id: true },
       })
       if (!candidate) throw new HttpError(400, 'REPRESENTATIVE_MUST_BELONG_TO_SCHOOL', 'Le représentant doit être un utilisateur actif de cet établissement.')
+    }
+    if (payload.userId) {
+      await prisma.user.update({ where: { id: payload.userId }, data: { isGlobalEventRepresentative: false } })
     }
     const updated = await prisma.establishment.update({
       where: { id },
