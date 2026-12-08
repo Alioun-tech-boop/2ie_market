@@ -7,7 +7,7 @@ import { config } from '../config'
 import { HttpError } from '../lib/errors'
 import { prisma } from '../lib/prisma'
 import { sendSubscriptionRenewalEmail, sendTicketPaymentEmail, sendNewOrderEmail } from '../lib/transactionalEmails'
-import { publishNotification, toNotificationDto } from '../lib/notifications'
+import { publishNotification, toNotificationDto, type NotificationDto } from '../lib/notifications'
 
 const webhookSchema = z.object({
   event: z.string().min(1).max(80),
@@ -135,6 +135,7 @@ export async function saspayWebhookRoutes(app: FastifyInstance) {
     if (!succeeded && !failed) return reply.code(200).send({ ok: true })
 
     const receivedAmount = Number(data.amount)
+    const orderNotifications: Array<{ userId: string; notification: NotificationDto }> = []
     if (!Number.isFinite(receivedAmount) || !Number.isInteger(receivedAmount) || data.currency !== 'XOF') {
       request.log.warn({ providerTransactionId: data.id }, 'SasPay webhook amount or currency rejected')
       return reply.code(200).send({ ok: true })
@@ -145,7 +146,7 @@ export async function saspayWebhookRoutes(app: FastifyInstance) {
         if (purpose === 'STORE_ORDER_GROUP') {
           const group = await tx.orderGroup.findUnique({
             where: { id: recordId },
-            include: { orders: { include: { items: true } } },
+            include: { orders: { include: { items: true, store: { select: { id: true, name: true, ownerId: true } } } } },
           })
           if (!group || group.paymentStatus !== 'PENDING' || group.totalCents !== receivedAmount) return
           if (succeeded) {
@@ -153,6 +154,24 @@ export async function saspayWebhookRoutes(app: FastifyInstance) {
               where: { id: group.id },
               data: { paymentStatus: 'PAID', providerTransactionId: data.id },
             })
+            for (const order of group.orders) {
+              const notification = await tx.notification.create({
+                data: {
+                  userId: order.store.ownerId,
+                  type: 'NEW_ORDER',
+                  payload: {
+                    groupReference: group.reference,
+                    orderNumber: order.orderNumber,
+                    totalCents: order.totalCents,
+                    storeName: order.store.name,
+                    clientName: order.snapshotClientName,
+                    locationRef: order.snapshotLocationRef,
+                    itemsCount: order.items.length,
+                  },
+                },
+              })
+              orderNotifications.push({ userId: order.store.ownerId, notification: toNotificationDto(notification) })
+            }
           } else {
             await tx.orderGroup.update({
               where: { id: group.id },
@@ -392,6 +411,7 @@ export async function saspayWebhookRoutes(app: FastifyInstance) {
       request.log.error({ err: error, providerTransactionId: data.id }, 'SasPay webhook processing failed')
       return reply.code(500).send({ ok: false })
     }
+    for (const pending of orderNotifications) publishNotification(pending.userId, pending.notification)
     try {
       if (succeeded && purpose === 'STORE_ORDER_GROUP') {
         const group = await prisma.orderGroup.findUnique({
@@ -407,22 +427,6 @@ export async function saspayWebhookRoutes(app: FastifyInstance) {
         })
         if (group?.paymentStatus === 'PAID') {
           for (const order of group.orders) {
-            const notification = await prisma.notification.create({
-              data: {
-                userId: order.store.owner.id,
-                type: 'NEW_ORDER',
-                payload: {
-                  groupReference: group.reference,
-                  orderNumber: order.orderNumber,
-                  totalCents: order.totalCents,
-                  storeName: order.store.name,
-                  clientName: order.snapshotClientName,
-                  locationRef: order.snapshotLocationRef,
-                  itemsCount: order.items.length,
-                },
-              },
-            })
-            publishNotification(order.store.owner.id, toNotificationDto(notification))
             void sendNewOrderEmail({
               to: order.store.owner.email,
               firstName: order.store.owner.firstName,
