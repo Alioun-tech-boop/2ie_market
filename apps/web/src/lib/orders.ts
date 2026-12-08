@@ -18,6 +18,9 @@ export interface CartDto {
       logoUrl: string | null
       site: Site | null
       deliveryModes: DeliveryMode[]
+      isExternal: boolean
+      deliveryAvailable: boolean
+      whatsappPhone: string
     }
     note: string
     subtotalCents: number
