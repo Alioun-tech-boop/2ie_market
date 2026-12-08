@@ -55,7 +55,7 @@ async function recordPaymentLedger(
     payload: Prisma.InputJsonValue
   },
 ) {
-  const platformPurpose = ['MERCHANT_SUBSCRIPTION', 'EVENT_CREATION_FEE', 'EVENT_TICKET_LOT'].includes(input.purpose)
+  const platformPurpose = ['MERCHANT_SUBSCRIPTION', 'EVENT_CREATION_FEE', 'EVENT_TICKET_LOT', 'STORE_ORDER_GROUP'].includes(input.purpose)
   const destinationKey = platformPurpose ? 'STUDIFY_PLATFORM' : `EVENT:${input.eventId ?? 'UNASSIGNED'}`
   await tx.paymentLedgerEntry.upsert({
     where: { providerTransactionId: input.transactionId },
