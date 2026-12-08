@@ -150,7 +150,7 @@ export default function CheckoutPage() {
         meetingPointId: selectedMode === 'MEETUP_POINT' ? meetingPointId : null,
         deliveryLocationType: isTwoIE && !externalStoreFlow ? null : externalStoreFlow && selectedMode === 'COURIER_DELIVERY' ? deliveryLocationType : null,
         deliveryLocationDetail: isTwoIE && !externalStoreFlow ? null : externalStoreFlow && selectedMode === 'COURIER_DELIVERY' ? deliveryLocationDetail.trim() : null,
-        deliveryCity: selectedMode === 'COURIER_DELIVERY' ? (isTwoIE ? (site === 'KAMBOINSIN' ? 'Kamboinsin' : 'Ouagadougou') : deliveryCity.trim()) : null,
+        deliveryCity: selectedMode === 'COURIER_DELIVERY' ? (externalStoreFlow ? deliveryCity.trim() : isTwoIE ? (site === 'KAMBOINSIN' ? 'Kamboinsin' : 'Ouagadougou') : deliveryCity.trim()) : null,
       })
 
       // Certaines anciennes versions de l'API peuvent répondre avec un DTO incomplet.
@@ -544,7 +544,7 @@ export default function CheckoutPage() {
               </div>
 
               <div className="mt-4 space-y-2 border-t border-line pt-4 text-xs text-ink-muted">
-                <p className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500" /> Livraison : {deliveryModeLabels[selectedMode]}</p>
+                <p className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500" /> Mode : {externalStoreFlow ? (selectedMode === 'COURIER_DELIVERY' ? 'Se faire livrer' : 'Se rendre à la boutique') : deliveryModeLabels[selectedMode]}</p>
                 {isTwoIE && !externalStoreFlow ? <p className="flex items-start gap-2"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500" /> Site : {siteLabel(site)} · Réf. {locationRef || '—'}</p> : externalStoreFlow && selectedMode === 'COURIER_DELIVERY' ? <p className="flex items-start gap-2"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500" /> Livraison : {deliveryCity.trim()} · {deliveryLocationDetail.trim() || 'Lieu à préciser'}</p> : externalStoreFlow ? <p className="flex items-start gap-2"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500" /> Retrait directement à la boutique</p> : null}
                 {selectedMode === 'MEETUP_POINT' && meetingPointId && (
                   <p className="flex items-start gap-2"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500" /> RDV : {meetingPoints.find((point) => point.id === meetingPointId)?.label ?? 'Point choisi'}</p>
