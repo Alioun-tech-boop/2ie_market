@@ -837,6 +837,9 @@ export async function eventRoutes(app: FastifyInstance) {
       })
       if (!candidate) throw new HttpError(400, 'REPRESENTATIVE_MUST_BELONG_TO_SCHOOL', 'Le représentant doit être un utilisateur actif de cet établissement.')
     }
+    if (payload.userId) {
+      await prisma.user.update({ where: { id: payload.userId }, data: { isGlobalEventRepresentative: false } })
+    }
     const updated = await prisma.establishment.update({
       where: { id },
       data: { representativeUserId: payload.userId },
