@@ -18,7 +18,7 @@ export function MarketplaceToolbar({ value, onChange, onSubmit }: Props) {
   const [schoolQuery, setSchoolQuery] = useState('')
   const [panel, setPanel] = useState<'schools' | 'settings' | 'notifications' | 'search' | null>(null)
   const [activeSection, setActiveSection] = useState('pour-vous')
-  const homeSections = [{ id: 'pour-vous', label: 'Pour vous' }, { id: 'a-la-une', label: 'À la une' }, { id: 'nouveautes', label: 'Nouveautés' }, { id: 'exclusives', label: 'Exclusives' }, { id: 'services', label: 'Services' }, { id: 'boutiques', label: 'Boutiques' }, { id: 'evenements', label: 'Événements' }, { id: 'categories', label: 'Catégories' }]
+  const homeSections = [{ id: 'pour-vous', label: 'Pour vous' }, { id: 'a-la-une', label: 'À la une' }, { id: 'boutiques', label: 'Boutiques' }, { id: 'services', label: 'Services' }, { id: 'evenements', label: 'Événements' }, { id: 'nouveautes', label: 'Nouveautés' }, { id: 'exclusives', label: 'Exclusives' }]
 
   function selectHomeSection(id: string) {
     setActiveSection(id)
