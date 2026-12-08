@@ -34,6 +34,18 @@ export default function GlobalSearchPage() {
   const q = (search.q ?? '').trim()
   useEffect(() => setQueryInput(q), [q])
 
+  // Apply the search while the user types, with a short debounce to avoid
+  // firing a network request for every keystroke.
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const nextQuery = queryInput.trim()
+      if (nextQuery === q) return
+      setActiveTab('ALL')
+      void navigate({ to: '/recherche', search: { ...search, q: nextQuery, page: 1 } })
+    }, 250)
+    return () => window.clearTimeout(timer)
+  }, [queryInput, q, navigate, search])
+
   useEffect(() => {
     if (status === 'loading') return
     let active = true
