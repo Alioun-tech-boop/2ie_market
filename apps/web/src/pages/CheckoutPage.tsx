@@ -70,7 +70,7 @@ export default function CheckoutPage() {
   const [buildingNumber, setBuildingNumber] = useState(user?.location?.buildingNumber ?? '')
   const [roomNumber, setRoomNumber] = useState(user?.location?.roomNumber ?? '')
   const [floor, setFloor] = useState(user?.location?.floor ?? 0)
-  const [deliveryLocationType, setDeliveryLocationType] = useState<DeliveryLocationType>(savedDeliveryLocation?.type ?? 'SCHOOL')
+  const [deliveryLocationType, setDeliveryLocationType] = useState<DeliveryLocationType>(savedDeliveryLocation?.type ?? (isTwoIE ? 'SCHOOL' : 'ADDRESS'))
   const [deliveryLocationDetail, setDeliveryLocationDetail] = useState(savedDeliveryLocation?.detail ?? '')
   const [deliveryCity, setDeliveryCity] = useState(user?.establishment?.city ?? 'Ouagadougou')
   const [rememberDeliveryLocation, setRememberDeliveryLocation] = useState(Boolean(savedDeliveryLocation))
@@ -422,7 +422,7 @@ export default function CheckoutPage() {
                   Enregistrer ce lieu pour mes prochaines commandes sur cet appareil
                 </label>
               </Card>
-            )}
+            ) : null}
 
             <Card className="p-5 sm:p-6">
               <div className="flex items-center gap-2">
