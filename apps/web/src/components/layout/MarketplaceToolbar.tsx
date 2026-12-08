@@ -67,7 +67,7 @@ export function MarketplaceToolbar({ value, onChange, onSubmit }: Props) {
   }
   function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); setPanel(null); onSubmit() }
 
-  return <section className="sticky top-0 z-50 w-full bg-white shadow-sm">
+  return <section className="relative w-full bg-white shadow-sm">
     <div className="w-full bg-[#000000]">
       <div className="container-premium py-1 sm:py-1.5">
       <div className="flex w-full min-w-0 items-center justify-between gap-2 px-3 py-1.5 text-white sm:px-4">
