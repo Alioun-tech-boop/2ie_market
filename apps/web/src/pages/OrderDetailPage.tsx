@@ -9,6 +9,7 @@ import {
   DoorOpen,
   Layers3,
   MapPin,
+  MessageCircle,
   Package,
   ShoppingBag,
   Store as StoreIcon,
@@ -200,6 +201,7 @@ export default function OrderDetailPage() {
                     {order.merchant.addressLine && <div className="mt-2 space-y-1 text-xs text-ink-muted"><p className="font-semibold text-ink">{[order.merchant.city, order.merchant.district, order.merchant.addressLine].filter(Boolean).join(' · ')}</p>{order.merchant.landmark && <p>Repère : {order.merchant.landmark}</p>}{order.merchant.latitude != null && order.merchant.longitude != null && <a className="inline-flex items-center gap-1 font-bold text-brand-700 hover:underline" href={`https://www.google.com/maps?q=${order.merchant.latitude},${order.merchant.longitude}`} target="_blank" rel="noopener noreferrer"><MapPin className="h-3.5 w-3.5" /> Ouvrir la localisation</a>}</div>}
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
+                    {order.merchant.phone && <a href={`https://wa.me/${order.merchant.phone.replace(/\\D/g, '')}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-700"><MessageCircle className="h-3.5 w-3.5" /> Contacter sur WhatsApp</a>}
                     <Badge tone={orderStatusTones[order.status]} dot>{orderStatusLabels[order.status]}</Badge>
                   </div>
                 </div>
