@@ -111,6 +111,9 @@ export interface CartDto {
       logoUrl: string | null
       site: Site | null
       deliveryModes: DeliveryMode[]
+      isExternal: boolean
+      deliveryAvailable: boolean
+      whatsappPhone: string
     }
     note: string
     subtotalCents: number
@@ -167,7 +170,7 @@ export function toOrderDto(order: OrderRecord): OrderDto {
       slug: order.store.slug,
       logoUrl: order.store.logoUrl,
       site: order.store.location?.site ?? null,
-      phone: order.store.owner.phoneE164,
+      phone: order.store.whatsappE164,
       addressLine: order.snapshotStoreAddress, city: order.snapshotStoreCity, district: order.snapshotStoreDistrict,
       landmark: order.snapshotStoreLandmark, latitude: order.snapshotStoreLatitude, longitude: order.snapshotStoreLongitude,
     },
@@ -228,6 +231,9 @@ export function buildCartDto(items: CartItemRecord[], notes: Array<{ storeId: st
           logoUrl: store.logoUrl,
           site: store.location?.site ?? null,
           deliveryModes: store.deliveryModes,
+          isExternal: store.establishmentId !== TWO_IE_ESTABLISHMENT_ID,
+          deliveryAvailable: true,
+          whatsappPhone: store.whatsappE164,
         },
         note: noteMap.get(store.id) ?? '',
         subtotalCents: 0,
@@ -237,6 +243,7 @@ export function buildCartDto(items: CartItemRecord[], notes: Array<{ storeId: st
       groups.set(store.id, group)
     }
 
+    group.store.deliveryAvailable = group.store.deliveryAvailable && listing.deliveryEnabled
     const lineTotalCents = listing.priceCents * item.quantity
     if (listing.deliveryEnabled && listing.deliveryFeeCents !== null) group.deliveryFeeCents = Math.max(group.deliveryFeeCents, listing.deliveryFeeCents)
     const available =
