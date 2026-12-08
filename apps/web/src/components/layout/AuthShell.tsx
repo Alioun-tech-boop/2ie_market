@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { ArrowLeft } from 'lucide-react'
 import { Card } from '../ui/Card'
@@ -18,6 +18,17 @@ export function AuthShell({
   footer?: ReactNode
 }) {
   const isRegistration = title === 'Créer un compte'
+  const videoRef = useRef<HTMLVideoElement>(null)
+
+  useEffect(() => {
+    const video = videoRef.current
+    if (!video) return
+    video.muted = true
+    const startPlayback = () => { void video.play().catch(() => undefined) }
+    startPlayback()
+    video.addEventListener('canplay', startPlayback)
+    return () => video.removeEventListener('canplay', startPlayback)
+  }, [])
 
   return (
     <main className="auth-experience">
@@ -27,12 +38,12 @@ export function AuthShell({
         muted
         loop
         playsInline
-        preload="metadata"
+        preload="auto"
         aria-hidden="true"
         tabIndex={-1}
       >
         <source
-          src="https://videos.pexels.com/video-files/6994758/6994758-hd_1920_1080_25fps.mp4"
+          src="https://videos.pexels.com/video-files/7567372/7567372-hd_1920_1080_25fps.mp4"
           type="video/mp4"
         />
       </video>
