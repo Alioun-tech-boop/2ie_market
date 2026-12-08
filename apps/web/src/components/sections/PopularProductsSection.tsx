@@ -18,7 +18,7 @@ export function PopularProductsSection({
   id: string
   eyebrow: string
   title: string
-  description: string
+  description?: string
   listings: Listing[]
   loading: boolean
   actionLabel?: string
