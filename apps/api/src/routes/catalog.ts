@@ -194,8 +194,6 @@ export async function catalogRoutes(app: FastifyInstance) {
       query.establishmentId === 'ALL' ? null : query.establishmentId ?? request.user!.establishmentId
     const now = new Date()
     const since = new Date(now.getTime() - 90 * 86_400_000)
-    await prisma.listingView.deleteMany({ where: { userId, createdAt: { lt: since } } })
-
     const [views, favorites, cartItems, completedOrders] = await Promise.all([
       prisma.listingView.findMany({
         where: { userId, createdAt: { gte: since } },
@@ -314,6 +312,8 @@ export async function catalogRoutes(app: FastifyInstance) {
     })
     if (!listing) return { ok: true }
 
+    const retentionCutoff = new Date(Date.now() - 90 * 86_400_000)
+    await prisma.listingView.deleteMany({ where: { userId, createdAt: { lt: retentionCutoff } } })
     const dayKey = nowDayKey()
     await prisma.listingView.upsert({
       where: { userId_listingId_dayKey: { userId, listingId: id, dayKey } },
