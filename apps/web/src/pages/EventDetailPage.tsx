@@ -35,7 +35,7 @@ export default function EventDetailPage({ eventId, onBack }: { eventId?: string;
     ]).then(async ([result,representation])=>{
       if(!active)return
       setEvent(result.event)
-      const isRep=Boolean(representation.establishment && representation.establishment.id===result.event.establishment?.id)
+      const isRep=Boolean(representation.establishment && representation.establishment.id===(result.event.establishment?.id ?? null))
       setIsRepresentative(isRep)
       if(isRep){
         try { const current=await eventsApi.ticketStock(id); if(active)setStock(current) } catch { if(active)setStock(null) }
