@@ -1,2 +1,5 @@
 ALTER TABLE "stores" ADD COLUMN "address_line" VARCHAR(240), ADD COLUMN "city" VARCHAR(100), ADD COLUMN "district" VARCHAR(120), ADD COLUMN "landmark" VARCHAR(180), ADD COLUMN "latitude" DOUBLE PRECISION, ADD COLUMN "longitude" DOUBLE PRECISION;
 ALTER TABLE "stores" ADD CONSTRAINT "stores_coordinates_pair_check" CHECK (("latitude" IS NULL AND "longitude" IS NULL) OR ("latitude" IS NOT NULL AND "longitude" IS NOT NULL));
+
+ALTER TABLE "orders" ADD COLUMN "snapshot_store_address" VARCHAR(240), ADD COLUMN "snapshot_store_city" VARCHAR(100), ADD COLUMN "snapshot_store_district" VARCHAR(120), ADD COLUMN "snapshot_store_landmark" VARCHAR(180), ADD COLUMN "snapshot_store_latitude" DOUBLE PRECISION, ADD COLUMN "snapshot_store_longitude" DOUBLE PRECISION;
+ALTER TABLE "orders" ADD CONSTRAINT "orders_snapshot_store_coordinates_pair_check" CHECK (("snapshot_store_latitude" IS NULL AND "snapshot_store_longitude" IS NULL) OR ("snapshot_store_latitude" IS NOT NULL AND "snapshot_store_longitude" IS NOT NULL));
