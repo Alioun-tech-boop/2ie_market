@@ -32,6 +32,7 @@ import { DashboardSection } from '../components/dashboard/DashboardSection'
 import { DashboardShell, type DashboardNavItem } from '../components/dashboard/DashboardShell'
 import { ProfileSummaryPanel, SettingsPanel } from '../components/dashboard/AccountPanels'
 import { StatCard } from '../components/dashboard/StatCard'
+import { StoreLocationEditor } from '../components/dashboard/StoreLocationEditor'
 import { NotificationsPanel } from '../components/notifications/NotificationsPanel'
 import { Badge } from '../components/ui/Badge'
 import { Button, buttonStyles } from '../components/ui/Button'
@@ -217,7 +218,7 @@ export default function DashboardPage() {
       showToast({
         tone: 'success',
         title: 'Statut mis à jour',
-        description: `${order.orderNumber} : ${orderStatusLabels[next]}`,
+        description: next === 'CONFIRMED' ? `${order.orderNumber} : acceptée et marquée comme terminée.` : `${order.orderNumber} : ${orderStatusLabels[next]}`,
       })
       await load()
       if (next === 'CONFIRMED' && order.deliveryMode === 'COURIER_DELIVERY') await showCouriers(order)
@@ -287,7 +288,7 @@ export default function DashboardPage() {
     )
   }
 
-  const store = user?.store
+  const store = data?.store
   const publicStoreUrl = store && typeof window !== 'undefined'
     ? `${window.location.origin}/boutique/${encodeURIComponent(store.slug)}`
     : ''
@@ -675,7 +676,7 @@ export default function DashboardPage() {
                           </div>
                         ) : (
                           <>
-                            <p className="mt-1 text-sm font-semibold text-ink-muted">{siteLabel(order.client.site)}</p>
+                            {order.deliveryMode === 'HAND_DELIVERY' && !order.client.locationRef && !order.client.deliveryLocationType ? <p className="mt-1 text-sm font-semibold text-ink-muted">Retrait directement à la boutique</p> : <p className="mt-1 text-sm font-semibold text-ink-muted">{siteLabel(order.client.site)}</p>}
                             {(order.client.buildingNumber || order.client.roomNumber || order.client.floor !== undefined) && (
                               <p className="mt-2 text-sm font-bold text-ink">Bât. {order.client.buildingNumber ?? '—'} · Chambre {order.client.roomNumber ?? '—'} · Étage {order.client.floor ?? '—'}</p>
                             )}
@@ -688,7 +689,7 @@ export default function DashboardPage() {
                     </div>
                     </div>
 
-                    {order.deliveryMode === 'COURIER_DELIVERY' && ['CONFIRMED', 'PREPARING', 'READY'].includes(order.status) && (
+                    {order.deliveryMode === 'COURIER_DELIVERY' && ['CONFIRMED', 'PREPARING', 'READY', 'COMPLETED'].includes(order.status) && (
                       <div className="mt-4 rounded-xl border border-brand-100 bg-brand-50/60 p-3">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div><p className="flex items-center gap-1.5 text-xs font-extrabold text-brand-900"><Truck className="h-4 w-4" /> Livraison indépendante</p><p className="mt-1 text-[11px] text-brand-800">Ville : {order.client.deliveryCity ?? 'Non renseignée'} · Tarif à convenir directement avec le livreur.</p></div>
@@ -762,7 +763,7 @@ export default function DashboardPage() {
                 </div>
                 <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-ink-muted">{store.description}</p>
                 <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-[11px] text-ink-muted">
-                  <span className="inline-flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 text-brand-500" /> {store.location ? `${siteLabel(store.location.site)} · ${store.location.reference}` : user.establishment?.name ?? 'Localisation non renseignée'}</span>
+                  <span className="inline-flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 text-brand-500" /> {store.isExternal ? [store.city, store.district, store.addressLine].filter(Boolean).join(' · ') || 'Localisation non renseignée' : user?.establishment?.name ?? '2iE'}</span>
                 </div>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {store.deliveryModes.map((mode) => (
@@ -771,6 +772,7 @@ export default function DashboardPage() {
                 </div>
               </div>
             </div>
+            {store.isExternal && <div className="border-t border-line px-6 py-5"><StoreLocationEditor store={store} onSaved={(location) => setData((current) => current ? { ...current, store: { ...current.store, ...location } } : current)} /></div>}
             <div className="border-t border-line bg-canvas px-6 py-5">
               <p className="text-xs font-extrabold text-ink">Partager ma boutique</p>
               <p className="mt-1 text-xs text-ink-muted">Envoyez ce lien à vos clients pour leur permettre de consulter directement vos produits et services.</p>

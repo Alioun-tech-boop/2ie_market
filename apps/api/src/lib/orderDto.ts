@@ -78,7 +78,10 @@ export interface OrderDto {
     slug: string
     logoUrl: string | null
     site: Site | null
+    isExternal: boolean
     phone: string | null
+    addressLine: string | null; city: string | null; district: string | null; landmark: string | null
+    latitude: number | null; longitude: number | null
   }
   items: OrderItemDto[]
 }
@@ -109,6 +112,9 @@ export interface CartDto {
       logoUrl: string | null
       site: Site | null
       deliveryModes: DeliveryMode[]
+      isExternal: boolean
+      deliveryAvailable: boolean
+      whatsappPhone: string
     }
     note: string
     subtotalCents: number
@@ -129,17 +135,18 @@ export interface CartDto {
 }
 
 function clientFromOrder(order: OrderRecord): ClientSnapshotDto {
+  const externalStorePickup = order.store.establishmentId !== TWO_IE_ESTABLISHMENT_ID && order.deliveryMode === 'HAND_DELIVERY'
   return {
     name: order.snapshotClientName,
     phone: order.snapshotClientPhone || order.snapshotClientWhatsapp || '',
     site: order.snapshotSite,
-    buildingNumber: order.snapshotBuildingNumber,
-    roomNumber: order.snapshotRoomNumber,
-    floor: order.snapshotFloor,
-    locationRef: order.snapshotLocationRef,
-    deliveryLocationType: (order.orderGroup?.snapshotDeliveryLocationType as 'SCHOOL' | 'ADDRESS' | null) ?? null,
-    deliveryLocationDetail: order.orderGroup?.snapshotDeliveryLocationDetail ?? null,
-    deliveryCity: order.orderGroup?.snapshotDeliveryCity ?? null,
+    buildingNumber: externalStorePickup ? '' : order.snapshotBuildingNumber,
+    roomNumber: externalStorePickup ? '' : order.snapshotRoomNumber,
+    floor: externalStorePickup ? 0 : order.snapshotFloor,
+    locationRef: externalStorePickup ? '' : order.snapshotLocationRef,
+    deliveryLocationType: externalStorePickup ? null : (order.orderGroup?.snapshotDeliveryLocationType as 'SCHOOL' | 'ADDRESS' | null) ?? null,
+    deliveryLocationDetail: externalStorePickup ? null : order.orderGroup?.snapshotDeliveryLocationDetail ?? null,
+    deliveryCity: externalStorePickup ? null : order.orderGroup?.snapshotDeliveryCity ?? null,
   }
 }
 
@@ -165,7 +172,10 @@ export function toOrderDto(order: OrderRecord): OrderDto {
       slug: order.store.slug,
       logoUrl: order.store.logoUrl,
       site: order.store.location?.site ?? null,
-      phone: order.store.owner.phoneE164,
+      isExternal: order.store.establishmentId !== TWO_IE_ESTABLISHMENT_ID,
+      phone: order.store.whatsappE164,
+      addressLine: order.snapshotStoreAddress, city: order.snapshotStoreCity, district: order.snapshotStoreDistrict,
+      landmark: order.snapshotStoreLandmark, latitude: order.snapshotStoreLatitude, longitude: order.snapshotStoreLongitude,
     },
     items: order.items.map((item) => ({
       listingId: item.listingId,
@@ -224,6 +234,9 @@ export function buildCartDto(items: CartItemRecord[], notes: Array<{ storeId: st
           logoUrl: store.logoUrl,
           site: store.location?.site ?? null,
           deliveryModes: store.deliveryModes,
+          isExternal: store.establishmentId !== TWO_IE_ESTABLISHMENT_ID,
+          deliveryAvailable: true,
+          whatsappPhone: store.whatsappE164,
         },
         note: noteMap.get(store.id) ?? '',
         subtotalCents: 0,
@@ -233,6 +246,7 @@ export function buildCartDto(items: CartItemRecord[], notes: Array<{ storeId: st
       groups.set(store.id, group)
     }
 
+    group.store.deliveryAvailable = group.store.deliveryAvailable && listing.deliveryEnabled
     const lineTotalCents = listing.priceCents * item.quantity
     if (listing.deliveryEnabled && listing.deliveryFeeCents !== null) group.deliveryFeeCents = Math.max(group.deliveryFeeCents, listing.deliveryFeeCents)
     const available =

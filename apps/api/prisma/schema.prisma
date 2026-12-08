@@ -267,6 +267,12 @@ model Store {
   whatsappE164  String        @map("whatsapp_e164") @db.VarChar(16)
   logoUrl       String?       @map("logo_url") @db.VarChar(500)
   coverUrl      String?       @map("cover_url") @db.VarChar(500)
+  addressLine   String?       @map("address_line") @db.VarChar(240)
+  city          String?       @db.VarChar(100)
+  district      String?       @db.VarChar(120)
+  landmark      String?       @db.VarChar(180)
+  latitude      Float?
+  longitude     Float?
   locationId    String?       @map("location_id") @db.Uuid
   location      Location?     @relation(fields: [locationId], references: [id])
   establishmentId String?     @map("establishment_id") @db.Uuid
@@ -745,6 +751,12 @@ model Order {
   snapshotLocationRef       String      @map("snapshot_location_ref") @db.VarChar(32)
   snapshotSite              Site        @map("snapshot_site")
   snapshotMeetingPointLabel String?     @map("snapshot_meeting_point_label") @db.VarChar(120)
+  snapshotStoreAddress      String?     @map("snapshot_store_address") @db.VarChar(240)
+  snapshotStoreCity         String?     @map("snapshot_store_city") @db.VarChar(100)
+  snapshotStoreDistrict     String?     @map("snapshot_store_district") @db.VarChar(120)
+  snapshotStoreLandmark     String?     @map("snapshot_store_landmark") @db.VarChar(180)
+  snapshotStoreLatitude     Float?      @map("snapshot_store_latitude")
+  snapshotStoreLongitude    Float?      @map("snapshot_store_longitude")
   items                     OrderItem[]
   courierId                 String?       @map("courier_id") @db.Uuid
   courier                   Courier?      @relation(fields: [courierId], references: [id], onDelete: SetNull)

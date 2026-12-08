@@ -16,6 +16,7 @@ import {
   type Store,
   type User,
 } from '@prisma/client'
+import { TWO_IE_ESTABLISHMENT_ID } from '@2ie/shared'
 
 export type ListingWithRelations = Listing & {
   photos: ListingPhoto[]
@@ -209,6 +210,7 @@ export function toReviewDto(review: Review & { author: { firstName: string; last
 
 /** Vue marchand : la référence client est volontairement visible (RG-17). */
 export function toMerchantOrder(order: OrderWithRelations) {
+  const externalStorePickup = order.store.establishmentId !== TWO_IE_ESTABLISHMENT_ID && order.deliveryMode === 'HAND_DELIVERY'
   return {
     id: order.id,
     orderNumber: order.orderNumber,
@@ -226,13 +228,13 @@ export function toMerchantOrder(order: OrderWithRelations) {
       name: order.snapshotClientName,
       phone: order.snapshotClientPhone || order.snapshotClientWhatsapp,
       site: order.snapshotSite,
-      buildingNumber: order.snapshotBuildingNumber,
-      roomNumber: order.snapshotRoomNumber,
-      floor: order.snapshotFloor,
-      locationRef: order.snapshotLocationRef,
-      deliveryLocationType: (order.orderGroup?.snapshotDeliveryLocationType as 'SCHOOL' | 'ADDRESS' | null) ?? null,
-      deliveryLocationDetail: order.orderGroup?.snapshotDeliveryLocationDetail ?? null,
-      deliveryCity: order.orderGroup?.snapshotDeliveryCity ?? null,
+      buildingNumber: externalStorePickup ? '' : order.snapshotBuildingNumber,
+      roomNumber: externalStorePickup ? '' : order.snapshotRoomNumber,
+      floor: externalStorePickup ? undefined : order.snapshotFloor,
+      locationRef: externalStorePickup ? '' : order.snapshotLocationRef,
+      deliveryLocationType: externalStorePickup ? null : (order.orderGroup?.snapshotDeliveryLocationType as 'SCHOOL' | 'ADDRESS' | null) ?? null,
+      deliveryLocationDetail: externalStorePickup ? null : order.orderGroup?.snapshotDeliveryLocationDetail ?? null,
+      deliveryCity: externalStorePickup ? null : order.orderGroup?.snapshotDeliveryCity ?? null,
     },
     items: order.items.map((item) => ({
       title: item.snapshotTitle,

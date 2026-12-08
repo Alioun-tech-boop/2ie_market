@@ -9,6 +9,7 @@ import {
   DoorOpen,
   Layers3,
   MapPin,
+  MessageCircle,
   Package,
   ShoppingBag,
   Store as StoreIcon,
@@ -112,6 +113,7 @@ export default function OrderDetailPage() {
 
   const client = group.client
   const meetingNote = group.orders.find((order) => order.meetingNote)?.meetingNote
+  const isExternalPickup = group.deliveryMode === 'HAND_DELIVERY' && group.orders.some((order) => order.merchant.isExternal)
 
   return (
     <main className="min-h-[calc(100vh-4rem)] bg-canvas py-10 lg:py-14">
@@ -127,8 +129,8 @@ export default function OrderDetailPage() {
               <p className="text-sm font-bold text-emerald-800">Commande enregistrée</p>
               <p className="mt-1 text-xs leading-relaxed text-emerald-700">
                 {group.deliveryMode === 'COURIER_DELIVERY'
-                  ? <>Votre demande de livraison est enregistrée sous la référence {group.reference}. La commande reste en attente jusqu’à la confirmation des commerçants concernés. Le tarif du livreur sera négocié séparément sur WhatsApp.</>
-                  : <>Votre commande est enregistrée sous la référence {group.reference}. Chaque commerçant concerné reçoit une notification et peut gérer la commande depuis son espace vendeur.</>}
+                  ? <>Votre demande de livraison est enregistrée sous la référence {group.reference}. Chaque vendeur doit accepter sa sous-commande ; dès son acceptation, celle-ci passe au statut « Terminée ». Le tarif du livreur est convenu séparément sur WhatsApp.</>
+                  : <>Votre commande est enregistrée sous la référence {group.reference}. Chaque commerçant concerné reçoit une notification et peut gérer sa sous-commande depuis son espace vendeur.</>}
               </p>
             </div>
           </div>
@@ -154,7 +156,7 @@ export default function OrderDetailPage() {
           <Card className="p-5">
             <h2 className="text-sm font-bold text-ink">Informations de remise</h2>
             <div className="mt-4 space-y-2.5 text-xs text-ink-muted">
-              <p className="flex items-start gap-2"><Package className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500" /> {deliveryModeLabels[group.deliveryMode]}</p>
+              <p className="flex items-start gap-2"><Package className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500" /> {isExternalPickup ? 'Retrait directement à la boutique' : deliveryModeLabels[group.deliveryMode]}</p>
               {group.meetingPointLabel && <p className="flex items-start gap-2"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500" /> Point de rendez-vous : {group.meetingPointLabel}</p>}
               {meetingNote && (
                 <p className="flex items-start gap-2"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500" /> Précision : {meetingNote}</p>
@@ -165,7 +167,9 @@ export default function OrderDetailPage() {
           <Card className="p-5">
             <h2 className="text-sm font-bold text-ink">Localisation du client</h2>
             <p className="mt-1 text-[11px] text-ink-muted">Communiquée uniquement aux commerçants concernés par cette commande.</p>
-            {client.deliveryLocationType ? (
+            {isExternalPickup ? (
+              <div className="mt-4 rounded-xl border border-brand-100 bg-brand-50 p-4"><p className="text-sm font-semibold text-brand-900">Vous récupérerez votre commande directement à la boutique.</p><p className="mt-1 text-xs text-ink-muted">Aucune adresse de réception n’est nécessaire pour ce mode de remise.</p></div>
+            ) : client.deliveryLocationType ? (
               <div className="mt-4 rounded-xl border border-brand-100 bg-brand-50 p-4">
                 <p className="text-xs font-bold text-brand-900">{client.deliveryLocationType === 'SCHOOL' ? 'Lieu précis dans l’école' : 'Adresse de réception'}</p>
                 <p className="mt-1.5 whitespace-pre-wrap text-sm font-semibold text-ink">{client.deliveryLocationDetail}</p>
@@ -196,9 +200,11 @@ export default function OrderDetailPage() {
                     <p className="flex items-center gap-1.5 text-sm font-bold text-ink">
                       <StoreIcon className="h-4 w-4 text-brand-600" /> {order.merchant.name}
                     </p>
-                    <p className="mt-0.5 font-mono text-xs text-ink-muted">{order.orderNumber} · {siteLabel(order.merchant.site)}</p>
+                    <p className="mt-0.5 font-mono text-xs text-ink-muted">{order.orderNumber} · {order.merchant.isExternal ? 'Boutique hors 2iE' : siteLabel(order.merchant.site)}</p>
+                    {order.merchant.addressLine && <div className="mt-2 space-y-1 text-xs text-ink-muted"><p className="font-semibold text-ink">{[order.merchant.city, order.merchant.district, order.merchant.addressLine].filter(Boolean).join(' · ')}</p>{order.merchant.landmark && <p>Repère : {order.merchant.landmark}</p>}{order.merchant.latitude != null && order.merchant.longitude != null && <a className="inline-flex items-center gap-1 font-bold text-brand-700 hover:underline" href={`https://www.google.com/maps?q=${order.merchant.latitude},${order.merchant.longitude}`} target="_blank" rel="noopener noreferrer"><MapPin className="h-3.5 w-3.5" /> Ouvrir la localisation</a>}</div>}
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
+                    {order.merchant.phone && <a href={`https://wa.me/${order.merchant.phone.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-700"><MessageCircle className="h-3.5 w-3.5" /> Contacter sur WhatsApp</a>}
                     <Badge tone={orderStatusTones[order.status]} dot>{orderStatusLabels[order.status]}</Badge>
                   </div>
                 </div>

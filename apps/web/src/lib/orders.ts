@@ -18,6 +18,9 @@ export interface CartDto {
       logoUrl: string | null
       site: Site | null
       deliveryModes: DeliveryMode[]
+      isExternal: boolean
+      deliveryAvailable: boolean
+      whatsappPhone: string
     }
     note: string
     subtotalCents: number
@@ -81,7 +84,14 @@ export interface OrderDto {
     slug: string
     logoUrl: string | null
     site: Site | null
+    isExternal: boolean
     phone: string | null
+    addressLine: string | null
+    city: string | null
+    district: string | null
+    landmark: string | null
+    latitude: number | null
+    longitude: number | null
   }
   items: OrderItemDto[]
 }

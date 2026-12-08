@@ -4,7 +4,7 @@ import { basename, join } from 'node:path'
 import { Prisma } from '@prisma/client'
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { z } from 'zod/v3'
-import { createListingSchema, updateListingSchema, ORDER_STATUSES } from '@2ie/shared'
+import { createListingSchema, updateListingSchema, ORDER_STATUSES, TWO_IE_ESTABLISHMENT_ID } from '@2ie/shared'
 import { config } from '../config'
 import { authenticate } from '../middlewares/authenticate'
 import { authorize } from '../middlewares/authorize'
@@ -22,6 +22,7 @@ const listingInclude = {
 
 const idParam = z.object({ id: z.string().uuid('Identifiant invalide.') })
 const dashboardQuery = z.object({ status: z.enum(ORDER_STATUSES).optional() })
+const storeLocationSchema = z.object({ addressLine: z.string().trim().min(5).max(240), city: z.string().trim().min(2).max(100), district: z.string().trim().max(120).nullable().optional(), landmark: z.string().trim().max(180).nullable().optional(), latitude: z.number().min(-90).max(90).nullable().optional(), longitude: z.number().min(-180).max(180).nullable().optional() }).refine((v) => (v.latitude == null) === (v.longitude == null), { message: 'Renseignez les deux coordonnées GPS ou aucune.' })
 const photoParam = z.object({
   id: z.string().uuid('Identifiant invalide.'),
   photoId: z.string().uuid('Identifiant invalide.'),
@@ -90,11 +91,20 @@ export async function merchantRoutes(app: FastifyInstance) {
   }
   const guard = { preHandler: [authenticate, authorize('MERCHANT'), requireApprovedMerchant] }
 
+  app.patch('/me/store/location', guard, async (request) => {
+    const data = storeLocationSchema.parse(request.body)
+    const store = await prisma.store.findUnique({ where: { ownerId: request.user!.id }, select: { id: true, establishmentId: true } })
+    if (!store) throw new HttpError(404, 'STORE_NOT_FOUND', 'Boutique introuvable.')
+    if (store.establishmentId === TWO_IE_ESTABLISHMENT_ID) throw new HttpError(403, 'TWO_IE_LOCATION_LOCKED', 'La localisation des boutiques 2iE reste gérée par le système de campus.')
+    const location = await prisma.store.update({ where: { id: store.id }, data: { addressLine: data.addressLine, city: data.city, district: data.district?.trim() || null, landmark: data.landmark?.trim() || null, latitude: data.latitude ?? null, longitude: data.longitude ?? null }, select: { addressLine: true, city: true, district: true, landmark: true, latitude: true, longitude: true } })
+    return { location }
+  })
+
   app.get('/me/dashboard', guard, async (request) => {
     const { status } = dashboardQuery.parse(request.query ?? {})
     const store = await prisma.store.findUnique({
       where: { ownerId: request.user!.id },
-      select: { id: true, establishmentId: true },
+      select: { id: true, establishmentId: true, name: true, slug: true, description: true, logoUrl: true, coverUrl: true, deliveryModes: true, isActive: true, addressLine: true, city: true, district: true, landmark: true, latitude: true, longitude: true },
     })
     if (!store) throw new HttpError(404, 'STORE_NOT_FOUND', 'Boutique introuvable.')
 
@@ -138,6 +148,7 @@ export async function merchantRoutes(app: FastifyInstance) {
     ) as Partial<Record<(typeof ORDER_STATUSES)[number], number>>
 
     return {
+      store: { id: store.id, name: store.name, slug: store.slug, description: store.description, logoUrl: store.logoUrl, coverUrl: store.coverUrl, deliveryModes: store.deliveryModes, isActive: store.isActive, isExternal: store.establishmentId !== TWO_IE_ESTABLISHMENT_ID, addressLine: store.addressLine, city: store.city, district: store.district, landmark: store.landmark, latitude: store.latitude, longitude: store.longitude },
       stats: {
         listings: listingCount,
         published: (typeCounts.PHYSICAL ?? 0) + (typeCounts.SECOND_HAND ?? 0) + (typeCounts.SERVICE ?? 0),

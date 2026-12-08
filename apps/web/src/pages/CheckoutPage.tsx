@@ -38,14 +38,14 @@ const selectClasses =
 
 type DeliveryLocationType = 'SCHOOL' | 'ADDRESS'
 
-function readSavedDeliveryLocation(userId?: string): { type: DeliveryLocationType; detail: string } | null {
+function readSavedDeliveryLocation(userId?: string): { type: DeliveryLocationType; detail: string; city: string } | null {
   if (!userId || typeof window === 'undefined') return null
   try {
     const raw = window.localStorage.getItem('studify-delivery-location:' + userId)
     if (!raw) return null
-    const value = JSON.parse(raw) as { type?: string; detail?: string }
+    const value = JSON.parse(raw) as { type?: string; detail?: string; city?: string }
     if ((value.type !== 'SCHOOL' && value.type !== 'ADDRESS') || typeof value.detail !== 'string') return null
-    return { type: value.type, detail: value.detail }
+    return { type: value.type, detail: value.detail, city: typeof value.city === 'string' ? value.city : '' }
   } catch { return null }
 }
 
@@ -70,9 +70,9 @@ export default function CheckoutPage() {
   const [buildingNumber, setBuildingNumber] = useState(user?.location?.buildingNumber ?? '')
   const [roomNumber, setRoomNumber] = useState(user?.location?.roomNumber ?? '')
   const [floor, setFloor] = useState(user?.location?.floor ?? 0)
-  const [deliveryLocationType, setDeliveryLocationType] = useState<DeliveryLocationType>(savedDeliveryLocation?.type ?? 'SCHOOL')
+  const [deliveryLocationType, setDeliveryLocationType] = useState<DeliveryLocationType>(savedDeliveryLocation?.type ?? (isTwoIE ? 'SCHOOL' : 'ADDRESS'))
   const [deliveryLocationDetail, setDeliveryLocationDetail] = useState(savedDeliveryLocation?.detail ?? '')
-  const [deliveryCity, setDeliveryCity] = useState(user?.establishment?.city ?? 'Ouagadougou')
+  const [deliveryCity, setDeliveryCity] = useState(savedDeliveryLocation?.city || user?.establishment?.city || 'Ouagadougou')
   const [rememberDeliveryLocation, setRememberDeliveryLocation] = useState(Boolean(savedDeliveryLocation))
   const [deliveryMode, setDeliveryMode] = useState<DeliveryMode>('HAND_DELIVERY')
   const [meetingPointId, setMeetingPointId] = useState('')
@@ -84,16 +84,21 @@ export default function CheckoutPage() {
   const submittedRef = useRef(false)
   const [orderConfirmation, setOrderConfirmation] = useState<{ reference: string } | null>(null)
 
-  // Seuls les modes acceptés par toutes les boutiques du panier sont proposés.
-  const availableModes = cart.groups.reduce<DeliveryMode[]>(
-    (modes, group) => modes.filter((mode) => mode === 'COURIER_DELIVERY' ? group.store.deliveryModes.includes('HAND_DELIVERY') : group.store.deliveryModes.includes(mode)),
-    ['HAND_DELIVERY', 'MEETUP_POINT', 'COURIER_DELIVERY'],
-  )
+  const externalStoreFlow = cart.groups.some((group) => group.store.isExternal)
+  const mixedStoreFlow = externalStoreFlow && cart.groups.some((group) => !group.store.isExternal)
+  const externalDeliveryAvailable = cart.groups.filter((group) => group.store.isExternal).every((group) => group.store.deliveryAvailable)
+  // Hors 2iE : retrait en boutique systématique, livraison seulement si tous les articles concernés l'autorisent.
+  const availableModes: DeliveryMode[] = externalStoreFlow
+    ? (externalDeliveryAvailable ? ['HAND_DELIVERY', 'COURIER_DELIVERY'] : ['HAND_DELIVERY'])
+    : cart.groups.reduce<DeliveryMode[]>(
+        (modes, group) => modes.filter((mode) => mode === 'COURIER_DELIVERY' ? group.store.deliveryModes.includes('HAND_DELIVERY') : group.store.deliveryModes.includes(mode)),
+        ['HAND_DELIVERY', 'MEETUP_POINT', 'COURIER_DELIVERY'],
+      )
   const selectedMode = availableModes.includes(deliveryMode)
     ? deliveryMode
     : (availableModes[0] ?? deliveryMode)
   const deliveryFeesCents = selectedMode === 'HAND_DELIVERY'
-    ? cart.groups.reduce((sum, group) => sum + group.deliveryFeeCents, 0)
+    ? cart.groups.reduce((sum, group) => sum + (group.store.isExternal ? 0 : group.deliveryFeeCents), 0)
     : 0
   const checkoutTotalCents = cart.totalCents + deliveryFeesCents
 
@@ -120,16 +125,20 @@ export default function CheckoutPage() {
   async function submit(event: FormEvent) {
     event.preventDefault()
     if (submitting || submittedRef.current || cart.groups.length === 0) return
+    if (mixedStoreFlow) {
+      setFormError('Les boutiques 2iE et les boutiques hors 2iE doivent être commandées séparément afin de conserver les bons lieux de remise.')
+      return
+    }
     setFieldErrors({})
     setFormError(null)
     submittedRef.current = true
     setSubmitting(true)
 
     try {
-      if (!isTwoIE && user?.id) {
+      if (((externalStoreFlow && selectedMode === 'COURIER_DELIVERY') || (!externalStoreFlow && !isTwoIE)) && user?.id) {
         try {
           const key = 'studify-delivery-location:' + user.id
-          if (rememberDeliveryLocation) window.localStorage.setItem(key, JSON.stringify({ type: deliveryLocationType, detail: deliveryLocationDetail.trim() }))
+          if (rememberDeliveryLocation) window.localStorage.setItem(key, JSON.stringify({ type: deliveryLocationType, detail: deliveryLocationDetail.trim(), city: deliveryCity.trim() }))
           else window.localStorage.removeItem(key)
         } catch {
           // L'enregistrement local est facultatif et ne doit jamais bloquer la commande.
@@ -144,9 +153,9 @@ export default function CheckoutPage() {
         floor: isTwoIE ? floor : 0,
         deliveryMode: selectedMode,
         meetingPointId: selectedMode === 'MEETUP_POINT' ? meetingPointId : null,
-        deliveryLocationType: isTwoIE ? null : deliveryLocationType,
-        deliveryLocationDetail: isTwoIE ? null : deliveryLocationDetail.trim(),
-        deliveryCity: selectedMode === 'COURIER_DELIVERY' ? (isTwoIE ? (site === 'KAMBOINSIN' ? 'Kamboinsin' : 'Ouagadougou') : deliveryCity.trim()) : null,
+        deliveryLocationType: externalStoreFlow ? selectedMode === 'COURIER_DELIVERY' ? deliveryLocationType : null : isTwoIE ? null : deliveryLocationType,
+        deliveryLocationDetail: externalStoreFlow ? selectedMode === 'COURIER_DELIVERY' ? deliveryLocationDetail.trim() : null : isTwoIE ? null : deliveryLocationDetail.trim(),
+        deliveryCity: selectedMode === 'COURIER_DELIVERY' ? (externalStoreFlow ? deliveryCity.trim() : isTwoIE ? (site === 'KAMBOINSIN' ? 'Kamboinsin' : 'Ouagadougou') : deliveryCity.trim()) : null,
       })
 
       // Certaines anciennes versions de l'API peuvent répondre avec un DTO incomplet.
@@ -310,7 +319,7 @@ export default function CheckoutPage() {
               </div>
             </Card>
 
-            {isTwoIE ? (
+            {isTwoIE && !externalStoreFlow ? (
             <Card className="p-5 sm:p-6">
               <div className="flex items-center gap-2">
                 <MapPin className="h-4 w-4 text-brand-600" />
@@ -384,7 +393,7 @@ export default function CheckoutPage() {
                 </span>
               </div>
             </Card>
-            ) : (
+            ) : (!externalStoreFlow || selectedMode === 'COURIER_DELIVERY') ? (
               <Card className="p-5 sm:p-6">
                 <div className="flex items-center gap-2">
                   <MapPin className="h-4 w-4 text-brand-600" />
@@ -418,7 +427,7 @@ export default function CheckoutPage() {
                   Enregistrer ce lieu pour mes prochaines commandes sur cet appareil
                 </label>
               </Card>
-            )}
+            ) : null}
 
             <Card className="p-5 sm:p-6">
               <div className="flex items-center gap-2">
@@ -428,8 +437,8 @@ export default function CheckoutPage() {
               <fieldset className="mt-5 space-y-3">
                 <legend className="sr-only">Choisissez le mode de remise</legend>
                 {([
-                  { value: 'HAND_DELIVERY' as const, description: 'Le commerçant vous remet la commande en main propre.' },
-                  { value: 'MEETUP_POINT' as const, description: 'Vous convenez d’un point de rendez-vous avec le commerçant.' },
+                  { value: 'HAND_DELIVERY' as const, description: externalStoreFlow ? 'Vous récupérez votre commande directement à la boutique.' : 'Le commerçant vous remet la commande en main propre.' },
+                  ...(!externalStoreFlow ? [{ value: 'MEETUP_POINT' as const, description: 'Vous convenez d’un point de rendez-vous avec le commerçant.' }] : []),
                   { value: 'COURIER_DELIVERY' as const, description: 'Un livreur indépendant vous apporte la commande. Son tarif sera convenu directement sur WhatsApp.' },
                 ].filter((option) => availableModes.includes(option.value))).map((option) => (
                   <label
@@ -450,7 +459,7 @@ export default function CheckoutPage() {
                       className="mt-1 h-4 w-4 accent-[#163274]"
                     />
                     <span>
-                      <span className="block text-sm font-bold text-ink">{deliveryModeLabels[option.value]}</span>
+                      <span className="block text-sm font-bold text-ink">{externalStoreFlow ? (option.value === 'HAND_DELIVERY' ? 'Se rendre à la boutique' : 'Se faire livrer') : deliveryModeLabels[option.value]}</span>
                       <span className="mt-0.5 block text-xs text-ink-muted">{option.description}</span>
                     </span>
                   </label>
@@ -528,10 +537,11 @@ export default function CheckoutPage() {
                         <span className="font-bold text-ink">Note :</span> {group.note}
                       </p>
                     )}
+                    <a href={`https://wa.me/${group.store.whatsappPhone.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-2 text-xs font-bold text-emerald-700 hover:underline"><Phone className="h-3.5 w-3.5" /> Contacter le vendeur sur WhatsApp</a>
                     <div className="mt-3 flex justify-between border-t border-line pt-2 text-xs font-bold text-brand-900">
                       <span>Sous-total</span><span>{formatPrice(group.subtotalCents)}</span>
                     </div>
-                    {selectedMode === 'HAND_DELIVERY' && group.deliveryFeeCents > 0 && <div className="mt-1 flex justify-between text-xs text-ink-muted">
+                    {selectedMode === 'HAND_DELIVERY' && (!externalStoreFlow || !group.store.isExternal) && group.deliveryFeeCents > 0 && <div className="mt-1 flex justify-between text-xs text-ink-muted">
                       <span>Livraison (une fois)</span><span>{formatPrice(group.deliveryFeeCents)}</span>
                     </div>}
                   </div>
@@ -539,8 +549,8 @@ export default function CheckoutPage() {
               </div>
 
               <div className="mt-4 space-y-2 border-t border-line pt-4 text-xs text-ink-muted">
-                <p className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500" /> Livraison : {deliveryModeLabels[selectedMode]}</p>
-                {isTwoIE ? <p className="flex items-start gap-2"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500" /> Site : {siteLabel(site)} · Réf. {locationRef || '—'}</p> : <p className="flex items-start gap-2"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500" /> Réception : {deliveryLocationType === 'SCHOOL' ? (user?.establishment?.name ?? 'À l’école') : 'À une adresse'} · {deliveryLocationDetail.trim() || 'À préciser'}</p>}
+                <p className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500" /> Mode : {externalStoreFlow ? (selectedMode === 'COURIER_DELIVERY' ? 'Se faire livrer' : 'Se rendre à la boutique') : deliveryModeLabels[selectedMode]}</p>
+                {isTwoIE && !externalStoreFlow ? <p className="flex items-start gap-2"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500" /> Site : {siteLabel(site)} · Réf. {locationRef || '—'}</p> : externalStoreFlow && selectedMode === 'COURIER_DELIVERY' ? <p className="flex items-start gap-2"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500" /> Livraison : {deliveryCity.trim()} · {deliveryLocationDetail.trim() || 'Lieu à préciser'}</p> : externalStoreFlow ? <p className="flex items-start gap-2"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500" /> Retrait directement à la boutique</p> : <p className="flex items-start gap-2"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500" /> Réception : {deliveryLocationType === 'SCHOOL' ? (user?.establishment?.name ?? 'À l’école') : 'À une adresse'} · {deliveryLocationDetail.trim() || 'À préciser'}</p>}
                 {selectedMode === 'MEETUP_POINT' && meetingPointId && (
                   <p className="flex items-start gap-2"><MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500" /> RDV : {meetingPoints.find((point) => point.id === meetingPointId)?.label ?? 'Point choisi'}</p>
                 )}
