@@ -125,6 +125,7 @@ export interface AdminOrderGroup {
   id: string
   reference: string
   status: OrderStatus
+  paymentStatus: string
   totalCents: number
   currency: string
   site: Site | null
