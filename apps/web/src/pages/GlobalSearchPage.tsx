@@ -1,0 +1,127 @@
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { Link, useNavigate, useSearch } from '@tanstack/react-router'
+import { CalendarDays, MapPin, Search, Store } from 'lucide-react'
+import { MarketplaceToolbar } from '../components/layout/MarketplaceToolbar'
+import { ListingCard } from '../components/market/ListingCard'
+import { EmptyState } from '../components/ui/EmptyState'
+import { Skeleton } from '../components/ui/Skeleton'
+import { useAuth } from '../context/AuthContext'
+import { assetUrl } from '../lib/auth'
+import { defaultSearchState, marketApi, type Listing, type StoreDirectoryItem } from '../lib/market'
+import { eventsApi, type StudifyEvent } from '../lib/events'
+
+type SearchTab = 'ALL' | 'LISTINGS' | 'STORES' | 'EVENTS'
+const tabs: Array<{ id: SearchTab; label: string }> = [
+  { id: 'ALL', label: 'Tout' },
+  { id: 'LISTINGS', label: 'Annonces' },
+  { id: 'STORES', label: 'Boutiques' },
+  { id: 'EVENTS', label: 'Événements' },
+]
+const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('fr')
+
+export default function GlobalSearchPage() {
+  const search = useSearch({ from: '/recherche' })
+  const navigate = useNavigate()
+  const { status, user } = useAuth()
+  const [queryInput, setQueryInput] = useState(search.q ?? '')
+  const [activeTab, setActiveTab] = useState<SearchTab>('ALL')
+  const [listings, setListings] = useState<Listing[]>([])
+  const [stores, setStores] = useState<StoreDirectoryItem[]>([])
+  const [events, setEvents] = useState<StudifyEvent[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  const q = (search.q ?? '').trim()
+  useEffect(() => setQueryInput(q), [q])
+
+  useEffect(() => {
+    if (status === 'loading') return
+    let active = true
+    setLoading(true)
+    setError('')
+    const establishmentId = user?.establishment?.id || undefined
+    Promise.allSettled([
+      marketApi.search({ ...defaultSearchState, q, establishmentId }),
+      marketApi.stores(establishmentId),
+      eventsApi.list(),
+    ]).then(([listingResult, storeResult, eventResult]) => {
+      if (!active) return
+      if (listingResult.status === 'fulfilled') setListings(listingResult.value.listings)
+      else setListings([])
+      if (storeResult.status === 'fulfilled') setStores(storeResult.value.stores)
+      else setStores([])
+      if (eventResult.status === 'fulfilled') setEvents(eventResult.value.events)
+      else setEvents([])
+      if ([listingResult, storeResult, eventResult].every((result) => result.status === 'rejected')) {
+        setError('La recherche est momentanément indisponible. Vérifiez votre connexion puis réessayez.')
+      }
+    }).finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [q, status, user?.establishment?.id])
+
+  const matchingStores = useMemo(() => {
+    const needle = normalize(q)
+    return stores.filter((store) => !needle || normalize([
+      store.name, store.slug, store.establishment?.name ?? '', store.establishment?.acronym ?? '',
+    ].join(' ')).includes(needle))
+  }, [stores, q])
+  const matchingEvents = useMemo(() => {
+    const needle = normalize(q)
+    return events.filter((event) => !needle || normalize([
+      event.title, event.description, event.location, event.establishment.name, event.establishment.acronym ?? '',
+    ].join(' ')).includes(needle))
+  }, [events, q])
+
+  function submit(event?: FormEvent) {
+    event?.preventDefault()
+    const nextQuery = queryInput.trim()
+    setQueryInput(nextQuery)
+    setActiveTab('ALL')
+    void navigate({ to: '/recherche', search: { ...search, q: nextQuery, page: 1 } })
+  }
+
+  const counts: Record<SearchTab, number> = {
+    ALL: listings.length + matchingStores.length + matchingEvents.length,
+    LISTINGS: listings.length,
+    STORES: matchingStores.length,
+    EVENTS: matchingEvents.length,
+  }
+  const showListings = activeTab === 'ALL' || activeTab === 'LISTINGS'
+  const showStores = activeTab === 'ALL' || activeTab === 'STORES'
+  const showEvents = activeTab === 'ALL' || activeTab === 'EVENTS'
+
+  return <main className="min-w-0 bg-canvas pb-16">
+    <div className="sticky top-0 z-[60] w-full bg-white">
+      <MarketplaceToolbar value={queryInput} onChange={setQueryInput} onSubmit={() => submit()} />
+    </div>
+    <div className="container-premium pt-5 lg:pt-7">
+      <div className="mb-5">
+        <p className="text-xs font-black uppercase tracking-[.16em] text-brand-600">Recherche Studify</p>
+        <h1 className="mt-1 text-2xl font-black tracking-tight text-ink sm:text-3xl">{q ? 'Résultats de recherche' : 'Explorer Studify'}</h1>
+        <p className="mt-1 text-sm text-ink-muted">{q ? <>Résultats pour <strong className="text-ink">« {q} »</strong> dans tout Studify.</> : 'Recherchez des annonces, des boutiques et des événements.'}</p>
+      </div>
+      <form onSubmit={submit} role="search" className="mb-5 flex h-12 items-center gap-2 rounded-2xl border border-neutral-200 bg-white px-3 shadow-sm">
+        <Search className="h-5 w-5 shrink-0 text-neutral-500" />
+        <input value={queryInput} onChange={(event) => setQueryInput(event.target.value)} placeholder="Une annonce, une boutique, un événement…" aria-label="Rechercher dans tout Studify" className="h-full min-w-0 flex-1 bg-transparent text-sm font-medium text-ink outline-none placeholder:text-neutral-400" />
+        <button type="submit" className="rounded-xl bg-black px-4 py-2 text-xs font-black text-white transition hover:bg-neutral-800">Rechercher</button>
+      </form>
+      <nav aria-label="Types de résultats" className="scrollbar-none mb-6 flex gap-2 overflow-x-auto border-b border-line pb-3">
+        {tabs.map((tab) => <button key={tab.id} type="button" onClick={() => setActiveTab(tab.id)} aria-pressed={activeTab === tab.id} className={activeTab === tab.id ? 'shrink-0 rounded-full bg-black px-4 py-2 text-xs font-black text-white' : 'shrink-0 rounded-full bg-white px-4 py-2 text-xs font-bold text-neutral-600 hover:bg-neutral-100'}>{tab.label}<span className={activeTab === tab.id ? 'ml-2 rounded-full bg-white/20 px-2 py-0.5' : 'ml-2 rounded-full bg-neutral-100 px-2 py-0.5'}>{counts[tab.id]}</span></button>)}
+      </nav>
+      {loading ? <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">{Array.from({ length: 8 }, (_, index) => <Skeleton key={index} className="h-64 rounded-2xl" />)}</div> : error ? <EmptyState title="Recherche impossible" description={error} /> : counts.ALL === 0 ? <EmptyState title="Aucun résultat" description="Aucune annonce, boutique ou événement ne correspond à votre recherche. Essayez d'autres mots-clés." /> : <div className="space-y-9">
+        {showListings && <section aria-label="Annonces">
+          <div className="mb-4 flex items-center justify-between"><h2 className="text-lg font-black text-ink">Annonces <span className="ml-1 text-sm font-bold text-neutral-400">{listings.length}</span></h2>{activeTab === 'ALL' && listings.length > 0 && <button type="button" onClick={() => setActiveTab('LISTINGS')} className="text-xs font-bold text-brand-800">Tout voir</button>}</div>
+          {listings.length ? <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">{listings.map((listing) => <ListingCard key={listing.id} listing={listing} />)}</div> : <p className="rounded-2xl bg-white p-5 text-sm text-neutral-500">Aucune annonce correspondante.</p>}
+        </section>}
+        {showStores && <section aria-label="Boutiques">
+          <div className="mb-4 flex items-center justify-between"><h2 className="text-lg font-black text-ink">Boutiques <span className="ml-1 text-sm font-bold text-neutral-400">{matchingStores.length}</span></h2>{activeTab === 'ALL' && matchingStores.length > 0 && <button type="button" onClick={() => setActiveTab('STORES')} className="text-xs font-bold text-brand-800">Tout voir</button>}</div>
+          {matchingStores.length ? <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 xl:grid-cols-4">{matchingStores.map((store) => <Link key={store.id} to="/boutique/$slug" params={{ slug: store.slug }} className="group min-w-0 overflow-hidden rounded-2xl border border-line bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-card"><div className="flex aspect-[1.2/1] items-center justify-center overflow-hidden bg-neutral-100">{store.coverUrl || store.logoUrl ? <img src={assetUrl(store.coverUrl ?? store.logoUrl) ?? ''} alt={'Visuel de ' + store.name} loading="lazy" className="h-full w-full object-cover" /> : <Store className="h-10 w-10 text-neutral-400" />}</div><div className="p-3"><h3 className="line-clamp-1 text-sm font-black text-ink">{store.name}</h3><p className="mt-1 line-clamp-1 text-xs text-ink-muted">{store.establishment?.acronym || store.establishment?.name || 'Studify'}</p><p className="mt-2 text-[11px] font-bold text-brand-800">{store.listingCount} annonce(s)</p></div></Link>)}</div> : <p className="rounded-2xl bg-white p-5 text-sm text-neutral-500">Aucune boutique correspondante.</p>}
+        </section>}
+        {showEvents && <section aria-label="Événements">
+          <div className="mb-4 flex items-center justify-between"><h2 className="text-lg font-black text-ink">Événements <span className="ml-1 text-sm font-bold text-neutral-400">{matchingEvents.length}</span></h2>{activeTab === 'ALL' && matchingEvents.length > 0 && <button type="button" onClick={() => setActiveTab('EVENTS')} className="text-xs font-bold text-brand-800">Tout voir</button>}</div>
+          {matchingEvents.length ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{matchingEvents.map((event) => <article key={event.id} className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm"><div className="aspect-[16/9] bg-neutral-100">{event.coverUrl && <img src={event.coverUrl} alt={'Affiche de ' + event.title} loading="lazy" className="h-full w-full object-cover" />}</div><div className="space-y-2 p-4"><p className="text-[11px] font-bold text-brand-700">{event.establishment.acronym ?? event.establishment.name}</p><h3 className="line-clamp-2 font-black text-ink">{event.title}</h3><p className="line-clamp-2 text-xs text-ink-muted">{event.description}</p><p className="flex items-center gap-1.5 text-xs text-ink-muted"><MapPin className="h-3.5 w-3.5" />{event.location}</p><p className="flex items-center gap-1.5 text-xs text-ink-muted"><CalendarDays className="h-3.5 w-3.5" />{new Date(event.startsAt).toLocaleDateString('fr-FR', { dateStyle: 'long' })}</p><button type="button" onClick={() => void navigate({ to: '/evenements/$id', params: { id: event.id } })} className="mt-2 w-full rounded-xl bg-black px-4 py-3 text-sm font-black text-white hover:bg-neutral-800">Voir l’événement</button></div></article>)}</div> : <p className="rounded-2xl bg-white p-5 text-sm text-neutral-500">Aucun événement correspondant.</p>}
+        </section>}
+      </div>}
+    </div>
+  </main>
+}

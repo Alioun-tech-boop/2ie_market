@@ -17,7 +17,7 @@ import { EditListingPage, NewListingPage } from './pages/PublishPage'
 import ProfilePage from './pages/ProfilePage'
 import RegisterPage from './pages/RegisterPage'
 import VerifyEmailPage from './pages/VerifyEmailPage'
-import SearchPage from './pages/SearchPage'
+import GlobalSearchPage from './pages/GlobalSearchPage'
 import StorePage from './pages/StorePage'
 import StoresPage from './pages/StoresPage'
 import LegalPage from './pages/LegalPage'
@@ -117,7 +117,7 @@ const searchRoute = createRoute({
       limit: defaultSearchState.limit,
     }
   },
-  component: SearchPage,
+  component: GlobalSearchPage,
 })
 const dashboardRoute = createRoute({
   getParentRoute: () => rootRoute,
