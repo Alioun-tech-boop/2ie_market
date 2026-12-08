@@ -22,8 +22,6 @@ import StorePage from './pages/StorePage'
 import StoresPage from './pages/StoresPage'
 import LegalPage from './pages/LegalPage'
 import EventsPage from './pages/EventsPage'
-import EventDetailPage from './pages/EventDetailPage'
-import MyTicketsPage from './pages/MyTicketsPage'
 import TicketScannerPage from './pages/TicketScannerPage'
 import type { Role } from './lib/auth'
 import {
@@ -43,9 +41,9 @@ const rootRoute = createRootRoute({ component: RootLayout })
 
 const indexRoute = createRoute({ getParentRoute: () => rootRoute, path: '/', component: HomePage })
 const eventsRoute = createRoute({ getParentRoute: () => rootRoute, path: '/evenements', component: EventsPage })
-const eventDetailRoute = createRoute({ getParentRoute: () => rootRoute, path: '/evenements/$id', component: EventDetailPage })
-const ticketsRoute = createRoute({ getParentRoute: () => rootRoute, path: '/billets', component: () => <RequireAuth roles={ALL_ROLES}><MyTicketsPage /></RequireAuth> })
-const ticketScannerRoute = createRoute({ getParentRoute: () => rootRoute, path: '/evenements/controle', component: () => <RequireAuth roles={ALL_ROLES}><TicketScannerPage /></RequireAuth> })
+const eventDetailRoute = createRoute({ getParentRoute: () => rootRoute, path: '/evenements/$id', component: () => { const { id } = useParams({ from: '/evenements/$id' }); return <EventsPage initialEventId={id} /> } })
+const ticketsRoute = createRoute({ getParentRoute: () => rootRoute, path: '/billets', component: () => <RequireAuth roles={ALL_ROLES}><EventsPage initialView="tickets" /></RequireAuth> })
+const ticketScannerRoute = createRoute({ getParentRoute: () => rootRoute, path: '/evenements/controle', component: () => <RequireAuth roles={ALL_ROLES}><EventsPage initialView="scanner" /></RequireAuth> })
 const sharedTicketScannerRoute = createRoute({ getParentRoute: () => rootRoute, path: '/evenements/scanner/$accessToken', component: () => { const { accessToken } = useParams({ from: '/evenements/scanner/$accessToken' }); return <TicketScannerPage accessToken={accessToken} /> } })
 const loginRoute = createRoute({ getParentRoute: () => rootRoute, path: '/connexion', component: () => <GuestOnly><LoginPage /></GuestOnly> })
 const registerRoute = createRoute({ getParentRoute: () => rootRoute, path: '/inscription', component: () => <GuestOnly><RegisterPage /></GuestOnly> })
