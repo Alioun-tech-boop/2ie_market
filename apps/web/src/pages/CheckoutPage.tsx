@@ -85,6 +85,7 @@ export default function CheckoutPage() {
   const [orderConfirmation, setOrderConfirmation] = useState<{ reference: string } | null>(null)
 
   const externalStoreFlow = cart.groups.some((group) => group.store.isExternal)
+  const mixedStoreFlow = externalStoreFlow && cart.groups.some((group) => !group.store.isExternal)
   const externalDeliveryAvailable = cart.groups.filter((group) => group.store.isExternal).every((group) => group.store.deliveryAvailable)
   // Hors 2iE : retrait en boutique systématique, livraison seulement si tous les articles concernés l'autorisent.
   const availableModes: DeliveryMode[] = externalStoreFlow
@@ -124,6 +125,10 @@ export default function CheckoutPage() {
   async function submit(event: FormEvent) {
     event.preventDefault()
     if (submitting || submittedRef.current || cart.groups.length === 0) return
+    if (mixedStoreFlow) {
+      setFormError('Les boutiques 2iE et les boutiques hors 2iE doivent être commandées séparément afin de conserver les bons lieux de remise.')
+      return
+    }
     setFieldErrors({})
     setFormError(null)
     submittedRef.current = true
