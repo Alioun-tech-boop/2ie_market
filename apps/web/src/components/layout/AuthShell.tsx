@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { ArrowLeft } from 'lucide-react'
 import { Card } from '../ui/Card'
@@ -18,35 +18,10 @@ export function AuthShell({
   footer?: ReactNode
 }) {
   const isRegistration = title === 'Créer un compte'
-  const videoRef = useRef<HTMLVideoElement>(null)
-
-  useEffect(() => {
-    const video = videoRef.current
-    if (!video) return
-    video.muted = true
-    const startPlayback = () => { void video.play().catch(() => undefined) }
-    startPlayback()
-    video.addEventListener('canplay', startPlayback)
-    return () => video.removeEventListener('canplay', startPlayback)
-  }, [])
 
   return (
     <main className="auth-experience">
-      <video
-        className="auth-background-video"
-        autoPlay
-        muted
-        loop
-        playsInline
-        preload="auto"
-        aria-hidden="true"
-        tabIndex={-1}
-      >
-        <source
-          src="https://videos.pexels.com/video-files/7567372/7567372-hd_1920_1080_25fps.mp4"
-          type="video/mp4"
-        />
-      </video>
+      <div className="auth-background-photo" aria-hidden="true" />
       <div className="auth-video-shade" aria-hidden="true" />
       <Link to="/" className="auth-back-button">
         <ArrowLeft className="h-4 w-4" />
