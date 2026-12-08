@@ -38,14 +38,14 @@ const selectClasses =
 
 type DeliveryLocationType = 'SCHOOL' | 'ADDRESS'
 
-function readSavedDeliveryLocation(userId?: string): { type: DeliveryLocationType; detail: string } | null {
+function readSavedDeliveryLocation(userId?: string): { type: DeliveryLocationType; detail: string; city: string } | null {
   if (!userId || typeof window === 'undefined') return null
   try {
     const raw = window.localStorage.getItem('studify-delivery-location:' + userId)
     if (!raw) return null
-    const value = JSON.parse(raw) as { type?: string; detail?: string }
+    const value = JSON.parse(raw) as { type?: string; detail?: string; city?: string }
     if ((value.type !== 'SCHOOL' && value.type !== 'ADDRESS') || typeof value.detail !== 'string') return null
-    return { type: value.type, detail: value.detail }
+    return { type: value.type, detail: value.detail, city: typeof value.city === 'string' ? value.city : '' }
   } catch { return null }
 }
 
@@ -72,7 +72,7 @@ export default function CheckoutPage() {
   const [floor, setFloor] = useState(user?.location?.floor ?? 0)
   const [deliveryLocationType, setDeliveryLocationType] = useState<DeliveryLocationType>(savedDeliveryLocation?.type ?? (isTwoIE ? 'SCHOOL' : 'ADDRESS'))
   const [deliveryLocationDetail, setDeliveryLocationDetail] = useState(savedDeliveryLocation?.detail ?? '')
-  const [deliveryCity, setDeliveryCity] = useState(user?.establishment?.city ?? 'Ouagadougou')
+  const [deliveryCity, setDeliveryCity] = useState(savedDeliveryLocation?.city || user?.establishment?.city || 'Ouagadougou')
   const [rememberDeliveryLocation, setRememberDeliveryLocation] = useState(Boolean(savedDeliveryLocation))
   const [deliveryMode, setDeliveryMode] = useState<DeliveryMode>('HAND_DELIVERY')
   const [meetingPointId, setMeetingPointId] = useState('')
@@ -138,7 +138,7 @@ export default function CheckoutPage() {
       if (((externalStoreFlow && selectedMode === 'COURIER_DELIVERY') || (!externalStoreFlow && !isTwoIE)) && user?.id) {
         try {
           const key = 'studify-delivery-location:' + user.id
-          if (rememberDeliveryLocation) window.localStorage.setItem(key, JSON.stringify({ type: deliveryLocationType, detail: deliveryLocationDetail.trim() }))
+          if (rememberDeliveryLocation) window.localStorage.setItem(key, JSON.stringify({ type: deliveryLocationType, detail: deliveryLocationDetail.trim(), city: deliveryCity.trim() }))
           else window.localStorage.removeItem(key)
         } catch {
           // L'enregistrement local est facultatif et ne doit jamais bloquer la commande.
