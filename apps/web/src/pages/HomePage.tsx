@@ -27,6 +27,8 @@ export default function HomePage() {
   const establishmentId = manualEstablishmentId ?? (status === 'authenticated' ? user?.establishment?.id ?? '' : '')
   const [categories, setCategories] = useState<PublicCategory[]>([])
   const [popular, setPopular] = useState<Listing[]>([])
+  const [forYou, setForYou] = useState<Listing[]>([])
+  const [forYouPersonalized, setForYouPersonalized] = useState(false)
   const [recent, setRecent] = useState<Listing[]>([])
   const [services, setServices] = useState<Listing[]>([])
   const [featuredEvents, setFeaturedEvents] = useState<StudifyEvent[]>([])
@@ -57,6 +59,8 @@ export default function HomePage() {
     let active = true
     setLoading(true)
     setPopular([])
+    setForYou([])
+    setForYouPersonalized(false)
     setRecent([])
     setServices([])
     const cacheKey = `studify-home-v2:${establishmentId || 'ALL'}`
@@ -68,7 +72,7 @@ export default function HomePage() {
       if (cached) {
         cachedSnapshot = JSON.parse(cached) as typeof cachedSnapshot
         if (cachedSnapshot.categories) setCategories(cachedSnapshot.categories)
-        if (cachedSnapshot.popular) setPopular(cachedSnapshot.popular)
+        if (cachedSnapshot.popular) { setPopular(cachedSnapshot.popular); setForYou(cachedSnapshot.popular) }
         if (cachedSnapshot.recent) setRecent(cachedSnapshot.recent)
         if (cachedSnapshot.services) setServices(cachedSnapshot.services)
         if (cachedSnapshot.categories || cachedSnapshot.popular || cachedSnapshot.recent || cachedSnapshot.services) setLoading(false)
@@ -78,17 +82,33 @@ export default function HomePage() {
     }
     ;(async () => {
       try {
-        const [categoryResult, popularResult, recentResult, serviceResult] = await Promise.allSettled([
+        const recommendationEstablishmentId =
+          manualEstablishmentId !== null
+            ? (manualEstablishmentId || 'ALL')
+            : (user?.establishment?.id ?? undefined)
+        const [categoryResult, popularResult, recentResult, serviceResult, recommendationResult] = await Promise.allSettled([
           marketApi.categories(),
           marketApi.search({ ...defaultSearchState, establishmentId, sort: 'popular', limit: 8 }),
           marketApi.search({ ...defaultSearchState, establishmentId, sort: 'recent', limit: 8 }),
           marketApi.search({ ...defaultSearchState, establishmentId, type: 'SERVICE', sort: 'popular', limit: 8 }),
+          status === 'authenticated'
+            ? marketApi.recommendations(recommendationEstablishmentId)
+            : Promise.resolve(null),
         ])
         if (!active) return
         if (categoryResult.status === 'fulfilled') setCategories(categoryResult.value.categories)
         if (popularResult.status === 'fulfilled') setPopular(popularResult.value.listings)
         if (recentResult.status === 'fulfilled') setRecent(recentResult.value.listings)
         if (serviceResult.status === 'fulfilled') setServices(serviceResult.value.listings)
+        const fallbackRecommendations = popularResult.status === 'fulfilled' ? popularResult.value.listings : []
+        if (recommendationResult.status === 'fulfilled' && recommendationResult.value) {
+          const recommendationFeed = recommendationResult.value
+          setForYou(recommendationFeed.listings.length > 0 ? recommendationFeed.listings : fallbackRecommendations)
+          setForYouPersonalized(recommendationFeed.personalized && recommendationFeed.listings.length > 0)
+        } else {
+          setForYou(fallbackRecommendations)
+          setForYouPersonalized(false)
+        }
 
         try {
           const snapshot = {
@@ -100,7 +120,7 @@ export default function HomePage() {
           window.localStorage.setItem(cacheKey, JSON.stringify(snapshot))
         } catch { /* Le cache reste facultatif si le stockage est plein ou désactivé. */ }
 
-        if ([categoryResult, popularResult, recentResult, serviceResult].some((result) => result.status === 'rejected')) {
+        if ([categoryResult, popularResult, recentResult, serviceResult, recommendationResult].some((result) => result.status === 'rejected')) {
           showToast({
             tone: 'info',
             title: 'Chargement partiel',
@@ -112,7 +132,7 @@ export default function HomePage() {
       }
     })()
     return () => { active = false }
-  }, [showToast, establishmentId, status])
+  }, [showToast, establishmentId, status, manualEstablishmentId, user?.id, user?.establishment?.id])
 
   const [eventsError, setEventsError] = useState(false)
   useEffect(() => {
@@ -181,11 +201,13 @@ export default function HomePage() {
         onSelect={(slug) => goSearch({ category: slug })}
       />
       <PopularProductsSection
-        id="produits"
+        id="pour-vous"
         eyebrow=""
-        title="Annonces populaires"
-        description=""
-        listings={popular}
+        title="Pour vous"
+        description={forYouPersonalized
+          ? 'Une sélection affinée selon vos consultations, favoris, paniers et achats.'
+          : 'Une sélection des annonces récentes et appréciées sur Studify.'}
+        listings={forYou}
         loading={loading}
         onSeeAll={() => goSearch({ sort: 'popular' })}
       />
