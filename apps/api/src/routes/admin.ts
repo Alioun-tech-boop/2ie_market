@@ -263,6 +263,7 @@ function toAdminOrderGroup(group: AdminOrderGroupRecord) {
     id: group.id,
     reference: group.reference,
     status: group.status,
+    paymentStatus: group.paymentStatus,
     totalCents: group.totalCents,
     currency: group.currency,
     site: group.snapshotSite,
