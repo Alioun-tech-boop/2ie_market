@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { CalendarDays, ChevronDown, MapPin } from 'lucide-react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { CategoriesSection } from '../components/sections/CategoriesSection'
 import { HomeDiscoverySection } from '../components/sections/HomeDiscoverySection'
@@ -6,6 +7,7 @@ import { HeroSection } from '../components/sections/HeroSection'
 import { PopularProductsSection } from '../components/sections/PopularProductsSection'
 import { useToast } from '../components/ui/Toast'
 import { useAuth } from '../context/AuthContext'
+import { eventsApi, type StudifyEvent } from '../lib/events'
 import type { SiteFilter } from '../components/ui/SearchBar'
 import {
   defaultSearchState,
@@ -30,6 +32,8 @@ export default function HomePage() {
   const [services, setServices] = useState<Listing[]>([])
   const [featured, setFeatured] = useState<Listing[]>([])
   const [promotions, setPromotions] = useState<Listing[]>([])
+  const [homeEvents, setHomeEvents] = useState<StudifyEvent[]>([])
+  const [expandedEventId, setExpandedEventId] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [activeHomeSection, setActiveHomeSection] = useState('pour-vous')
   const touchStartX = useRef<number | null>(null)
@@ -43,6 +47,16 @@ export default function HomePage() {
     setActiveHomeSection(nextSection)
     window.dispatchEvent(new CustomEvent('studify-home-section-change', { detail: nextSection }))
   }
+
+  useEffect(() => {
+    let active = true
+    eventsApi.list().then(({ events }) => {
+      if (active) setHomeEvents(events.filter((event) => event.status === 'PUBLISHED').slice(0, 6))
+    }).catch(() => {
+      if (active) setHomeEvents([])
+    })
+    return () => { active = false }
+  }, [])
 
   useEffect(() => {
     const onSectionChange = (event: Event) => setActiveHomeSection((event as CustomEvent<string>).detail)
@@ -181,6 +195,35 @@ export default function HomePage() {
         <>
           <CategoriesSection categories={categories} loading={loading} onSelect={(slug) => goSearch({ category: slug })} />
           <PopularProductsSection id="pour-vous" eyebrow="" title="Pour vous" listings={forYou} loading={loading} />
+          {homeEvents.length > 0 && (
+            <section className="container-premium py-6" aria-labelledby="home-events-title">
+              <div className="mb-4 flex items-center justify-between gap-3">
+                <div><p className="text-[11px] font-black uppercase tracking-[.16em] text-brand-600">La vie des campus</p><h2 id="home-events-title" className="mt-1 text-xl font-black text-ink sm:text-2xl">Événements à découvrir</h2></div>
+                <Link to="/evenements" className="shrink-0 text-xs font-extrabold text-brand-700 hover:underline">Tout voir</Link>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {homeEvents.map((event) => {
+                  const expanded = expandedEventId === event.id
+                  return (
+                    <article key={event.id} className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5 transition hover:shadow-md">
+                      <div className="relative aspect-[16/7] overflow-hidden bg-neutral-100">
+                        {event.coverUrl ? <img src={event.coverUrl} alt={event.title} loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-500 hover:scale-[1.02]" /> : <div className="flex h-full items-center justify-center text-brand-300"><CalendarDays className="h-9 w-9" /></div>}
+                        <span className="absolute bottom-2 left-2 rounded-full bg-black/75 px-3 py-1 text-[10px] font-extrabold text-white backdrop-blur">{event.establishment.acronym ?? event.establishment.name}</span>
+                      </div>
+                      <div className="p-4">
+                        <h3 className="line-clamp-2 text-base font-black text-ink">{event.title}</h3>
+                        <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] font-semibold text-ink-muted"><span className="inline-flex items-center gap-1"><CalendarDays className="h-3.5 w-3.5" />{new Date(event.startsAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })}</span><span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{event.location}</span></div>
+                        <button type="button" aria-expanded={expanded} onClick={() => setExpandedEventId(expanded ? null : event.id)} className="mt-3 flex w-full items-center justify-between rounded-xl bg-neutral-50 px-3 py-2.5 text-left text-xs font-extrabold text-ink transition hover:bg-neutral-100">
+                          {expanded ? 'Réduire' : 'Afficher les détails'}<ChevronDown className={`h-4 w-4 transition-transform ${expanded ? 'rotate-180' : ''}`} />
+                        </button>
+                        {expanded && <div className="mt-3 space-y-3"><p className="text-sm leading-relaxed text-ink-muted">{event.description}</p><Link to="/evenements" className="inline-flex w-full items-center justify-center rounded-xl bg-black px-4 py-3 text-xs font-black text-white transition hover:bg-neutral-800">Découvrir la billetterie</Link></div>}
+                      </div>
+                    </article>
+                  )
+                })}
+              </div>
+            </section>
+          )}
         </>
       )}
       {activeHomeSection === 'a-la-une' && (
