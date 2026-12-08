@@ -169,7 +169,7 @@ export default function HomePage() {
       />
       {activeHomeSection === 'pour-vous' && (
         <>
-          <PopularProductsSection id="pour-vous" eyebrow="" title="Pour vous" listings={forYou} loading={loading} onSeeAll={() => goSearch({ sort: 'popular' })} />
+          <CategoriesSection categories={categories} loading={loading} onSelect={(slug) => goSearch({ category: slug })} />
           <section className="container-premium py-5" aria-labelledby="home-events-title">
             <div className="mb-4 flex items-center justify-between gap-3">
               <h2 id="home-events-title" className="text-xl font-black text-ink">Événements</h2>
@@ -186,54 +186,51 @@ export default function HomePage() {
               </div>
             ) : <p className="text-sm text-ink-muted">Aucun événement à venir.</p>}
           </section>
-          <CategoriesSection categories={categories} loading={loading} onSelect={(slug) => goSearch({ category: slug })} />
+          <PopularProductsSection id="pour-vous" eyebrow="" title="Pour vous" listings={forYou} loading={loading} onSeeAll={() => goSearch({ sort: 'popular' })} />
         </>
       )}
       {activeHomeSection === 'a-la-une' && (
         <>
-          <PopularProductsSection id="a-la-une-produits" eyebrow="" title="À la une" listings={popular} loading={loading} onSeeAll={() => goSearch({ sort: 'popular' })} />
           <CategoriesSection categories={categories} loading={loading} onSelect={(slug) => goSearch({ category: slug })} />
+          <PopularProductsSection id="a-la-une-produits" eyebrow="" title="À la une" listings={popular} loading={loading} onSeeAll={() => goSearch({ sort: 'popular' })} />
         </>
       )}
       {activeHomeSection === 'nouveautes' && (
         <>
-          <PopularProductsSection id="nouveautes" eyebrow="" title="Nouveautés" listings={recent} loading={loading} onSeeAll={() => goSearch({ sort: 'recent' })} />
           <CategoriesSection categories={categories} loading={loading} onSelect={(slug) => goSearch({ category: slug })} />
+          <PopularProductsSection id="nouveautes" eyebrow="" title="Nouveautés" listings={recent} loading={loading} onSeeAll={() => goSearch({ sort: 'recent' })} />
         </>
       )}
       {activeHomeSection === 'exclusives' && (
         <>
-          <PopularProductsSection id="exclusives" eyebrow="" title="Exclusives" listings={[...forYou, ...popular, ...recent].filter((item, index, all) => item.isFeatured && all.findIndex((candidate) => candidate.id === item.id) === index)} loading={loading} onSeeAll={() => goSearch({ sort: 'popular' })} />
           <CategoriesSection categories={categories} loading={loading} onSelect={(slug) => goSearch({ category: slug })} />
+          <PopularProductsSection id="exclusives" eyebrow="" title="Exclusives" listings={[...forYou, ...popular, ...recent].filter((item, index, all) => item.isFeatured && all.findIndex((candidate) => candidate.id === item.id) === index)} loading={loading} onSeeAll={() => goSearch({ sort: 'popular' })} />
         </>
       )}
       {activeHomeSection === 'services' && (
         <>
-          <PopularProductsSection id="services" eyebrow="" title="Services" listings={services} loading={loading} onSeeAll={() => goSearch({ type: 'SERVICE' })} />
           <CategoriesSection categories={categories} loading={loading} onSelect={(slug) => goSearch({ category: slug })} />
+          <PopularProductsSection id="services" eyebrow="" title="Services" listings={services} loading={loading} onSeeAll={() => goSearch({ type: 'SERVICE' })} />
         </>
       )}
       {activeHomeSection === 'boutiques' && (
         <>
+          <CategoriesSection categories={categories} loading={loading} onSelect={(slug) => goSearch({ category: slug })} />
           <section className="container-premium py-5">
             <div className="mb-4 flex items-center justify-between"><h2 className="text-xl font-black text-ink">Boutiques</h2><Link to="/boutiques" className="text-xs font-bold text-brand-700">Tout voir</Link></div>
             <HomeDiscoverySection listings={[...popular, ...recent]} />
           </section>
-          <CategoriesSection categories={categories} loading={loading} onSelect={(slug) => goSearch({ category: slug })} />
         </>
       )}
       {activeHomeSection === 'evenements' && (
-        <>
-          <section className="container-premium py-5" aria-labelledby="home-events-only-title">
-            <div className="mb-4 flex items-center justify-between"><h2 id="home-events-only-title" className="text-xl font-black text-ink">Événements</h2><Link to="/evenements" className="text-xs font-bold text-brand-700">Tout voir</Link></div>
-            {eventsError ? <p role="status" className="text-sm text-ink-muted">Événements indisponibles.</p> : featuredEvents.length > 0 ? (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {featuredEvents.map((event) => <Link key={event.id} to="/evenements/$id" params={{ id: event.id }} className="group overflow-hidden rounded-2xl bg-white shadow-sm"><div className="aspect-[16/9] overflow-hidden bg-canvas"><img src={assetUrl(event.coverUrl) ?? event.coverUrl ?? ''} alt={event.title} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" /></div><div className="p-3"><p className="text-[11px] font-bold text-brand-700">{new Date(event.startsAt).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}</p><h3 className="mt-1 line-clamp-2 text-sm font-black text-ink">{event.title}</h3><p className="mt-1 line-clamp-1 text-xs text-ink-muted">{event.location}</p></div></Link>)}
-              </div>
-            ) : <p className="text-sm text-ink-muted">Aucun événement à venir.</p>}
-          </section>
-          <CategoriesSection categories={categories} loading={loading} onSelect={(slug) => goSearch({ category: slug })} />
-        </>
+        <section className="container-premium py-5" aria-labelledby="home-events-only-title">
+          <div className="mb-4 flex items-center justify-between"><h2 id="home-events-only-title" className="text-xl font-black text-ink">Événements</h2><Link to="/evenements" className="text-xs font-bold text-brand-700">Tout voir</Link></div>
+          {eventsError ? <p role="status" className="text-sm text-ink-muted">Événements indisponibles.</p> : featuredEvents.length > 0 ? (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {featuredEvents.map((event) => <Link key={event.id} to="/evenements/$id" params={{ id: event.id }} className="group overflow-hidden rounded-2xl bg-white shadow-sm"><div className="aspect-[16/9] overflow-hidden bg-canvas"><img src={assetUrl(event.coverUrl) ?? event.coverUrl ?? ''} alt={event.title} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" /></div><div className="p-3"><p className="text-[11px] font-bold text-brand-700">{new Date(event.startsAt).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}</p><h3 className="mt-1 line-clamp-2 text-sm font-black text-ink">{event.title}</h3><p className="mt-1 line-clamp-1 text-xs text-ink-muted">{event.location}</p></div></Link>)}
+            </div>
+          ) : <p className="text-sm text-ink-muted">Aucun événement à venir.</p>}
+        </section>
       )}
     </main>
   )
