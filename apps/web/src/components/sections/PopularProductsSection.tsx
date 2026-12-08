@@ -1,6 +1,5 @@
 import type { Listing } from '../../lib/market'
 import { ListingCard } from '../market/ListingCard'
-import { Button } from '../ui/Button'
 import { EmptyState } from '../ui/EmptyState'
 import { SectionHeader } from '../ui/SectionHeader'
 import { Skeleton } from '../ui/Skeleton'
@@ -12,7 +11,7 @@ export function PopularProductsSection({
   description,
   listings,
   loading,
-  actionLabel = 'Voir toutes les annonces',
+  actionLabel = '',
   onSeeAll,
 }: {
   id: string
@@ -22,7 +21,7 @@ export function PopularProductsSection({
   listings: Listing[]
   loading: boolean
   actionLabel?: string
-  onSeeAll: () => void
+  onSeeAll?: () => void
 }) {
   return (
     <section id={id} className="container-premium scroll-mt-24 py-14 lg:py-20">
@@ -52,13 +51,6 @@ export function PopularProductsSection({
         <EmptyState
           title="Aucune annonce pour le moment"
           description="Revenez bientôt : de nouvelles annonces sont publiées chaque jour sur la marketplace."
-          action={
-            actionLabel ? (
-              <Button variant="secondary" onClick={onSeeAll}>
-                {actionLabel}
-              </Button>
-            ) : undefined
-          }
         />
       )}
     </section>
