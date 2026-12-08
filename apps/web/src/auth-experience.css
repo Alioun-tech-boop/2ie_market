@@ -112,6 +112,22 @@
   border-top: 1px solid #edf0f5;
   font-size: 13px;
 }
+.auth-establishment-menu {
+  background: #fff !important;
+  background-color: #fff !important;
+  color: #080b14 !important;
+  opacity: 1 !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  isolation: isolate;
+}
+.auth-establishment-menu button {
+  background-color: #fff;
+}
+.auth-establishment-menu button:hover,
+.auth-establishment-menu button:focus-visible {
+  background-color: #eff6ff;
+}
 .auth-panel input:not([type="checkbox"]),
 .auth-panel textarea,
 .auth-panel select {
