@@ -446,7 +446,7 @@ export async function orderRoutes(app: FastifyInstance) {
       throw new HttpError(400, 'DELIVERY_NOT_APPLICABLE', 'Cette commande ne nécessite pas une livraison à domicile.')
     }
     if (!['CONFIRMED', 'PREPARING', 'READY', 'COMPLETED'].includes(order.status)) {
-      throw new HttpError(409, 'ORDER_NOT_CONFIRMED', 'Les livreurs sont accessibles après confirmation de la commande.')
+      throw new HttpError(409, 'ORDER_NOT_CONFIRMED', 'Les livreurs sont accessibles après acceptation de la commande.')
     }
     const city = order.orderGroup.snapshotDeliveryCity
     const nowParts = new Intl.DateTimeFormat('en-US', {
@@ -483,7 +483,7 @@ export async function orderRoutes(app: FastifyInstance) {
       throw new HttpError(400, 'DELIVERY_NOT_APPLICABLE', 'Cette commande ne nécessite pas une livraison à domicile.')
     }
     if (!['CONFIRMED', 'PREPARING', 'READY', 'COMPLETED'].includes(order.status)) {
-      throw new HttpError(409, 'ORDER_NOT_CONFIRMED', 'Confirmez la commande avant de choisir un livreur.')
+      throw new HttpError(409, 'ORDER_NOT_CONFIRMED', 'Acceptez la commande avant de choisir un livreur.')
     }
     const city = order.orderGroup.snapshotDeliveryCity
     const nowParts = new Intl.DateTimeFormat('en-US', {
