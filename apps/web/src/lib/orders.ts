@@ -82,6 +82,12 @@ export interface OrderDto {
     logoUrl: string | null
     site: Site | null
     phone: string | null
+    addressLine: string | null
+    city: string | null
+    district: string | null
+    landmark: string | null
+    latitude: number | null
+    longitude: number | null
   }
   items: OrderItemDto[]
 }

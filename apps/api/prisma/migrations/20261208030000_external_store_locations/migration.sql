@@ -1,0 +1,2 @@
+ALTER TABLE "stores" ADD COLUMN "address_line" VARCHAR(240), ADD COLUMN "city" VARCHAR(100), ADD COLUMN "district" VARCHAR(120), ADD COLUMN "landmark" VARCHAR(180), ADD COLUMN "latitude" DOUBLE PRECISION, ADD COLUMN "longitude" DOUBLE PRECISION;
+ALTER TABLE "stores" ADD CONSTRAINT "stores_coordinates_pair_check" CHECK (("latitude" IS NULL AND "longitude" IS NULL) OR ("latitude" IS NOT NULL AND "longitude" IS NOT NULL));

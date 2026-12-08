@@ -79,6 +79,8 @@ export interface OrderDto {
     logoUrl: string | null
     site: Site | null
     phone: string | null
+    addressLine: string | null; city: string | null; district: string | null; landmark: string | null
+    latitude: number | null; longitude: number | null
   }
   items: OrderItemDto[]
 }
@@ -166,6 +168,8 @@ export function toOrderDto(order: OrderRecord): OrderDto {
       logoUrl: order.store.logoUrl,
       site: order.store.location?.site ?? null,
       phone: order.store.owner.phoneE164,
+      addressLine: order.store.addressLine, city: order.store.city, district: order.store.district,
+      landmark: order.store.landmark, latitude: order.store.latitude, longitude: order.store.longitude,
     },
     items: order.items.map((item) => ({
       listingId: item.listingId,

@@ -267,6 +267,12 @@ model Store {
   whatsappE164  String        @map("whatsapp_e164") @db.VarChar(16)
   logoUrl       String?       @map("logo_url") @db.VarChar(500)
   coverUrl      String?       @map("cover_url") @db.VarChar(500)
+  addressLine   String?       @map("address_line") @db.VarChar(240)
+  city          String?       @db.VarChar(100)
+  district      String?       @db.VarChar(120)
+  landmark      String?       @db.VarChar(180)
+  latitude      Float?
+  longitude     Float?
   locationId    String?       @map("location_id") @db.Uuid
   location      Location?     @relation(fields: [locationId], references: [id])
   establishmentId String?     @map("establishment_id") @db.Uuid

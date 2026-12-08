@@ -32,6 +32,7 @@ import { DashboardSection } from '../components/dashboard/DashboardSection'
 import { DashboardShell, type DashboardNavItem } from '../components/dashboard/DashboardShell'
 import { ProfileSummaryPanel, SettingsPanel } from '../components/dashboard/AccountPanels'
 import { StatCard } from '../components/dashboard/StatCard'
+import { StoreLocationEditor } from '../components/dashboard/StoreLocationEditor'
 import { NotificationsPanel } from '../components/notifications/NotificationsPanel'
 import { Badge } from '../components/ui/Badge'
 import { Button, buttonStyles } from '../components/ui/Button'
@@ -287,7 +288,7 @@ export default function DashboardPage() {
     )
   }
 
-  const store = user?.store
+  const store = data?.store
   const publicStoreUrl = store && typeof window !== 'undefined'
     ? `${window.location.origin}/boutique/${encodeURIComponent(store.slug)}`
     : ''
@@ -762,7 +763,7 @@ export default function DashboardPage() {
                 </div>
                 <p className="mt-2 whitespace-pre-line text-xs leading-relaxed text-ink-muted">{store.description}</p>
                 <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-[11px] text-ink-muted">
-                  <span className="inline-flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 text-brand-500" /> {store.location ? `${siteLabel(store.location.site)} · ${store.location.reference}` : user.establishment?.name ?? 'Localisation non renseignée'}</span>
+                  <span className="inline-flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 text-brand-500" /> {store.isExternal ? [store.city, store.district, store.addressLine].filter(Boolean).join(' · ') || 'Localisation non renseignée' : user.establishment?.name ?? '2iE'}</span>
                 </div>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {store.deliveryModes.map((mode) => (
@@ -771,6 +772,7 @@ export default function DashboardPage() {
                 </div>
               </div>
             </div>
+            {store.isExternal && <div className="border-t border-line px-6 py-5"><StoreLocationEditor store={store} onSaved={(location) => setData((current) => current ? { ...current, store: { ...current.store, ...location } } : current)} /></div>}
             <div className="border-t border-line bg-canvas px-6 py-5">
               <p className="text-xs font-extrabold text-ink">Partager ma boutique</p>
               <p className="mt-1 text-xs text-ink-muted">Envoyez ce lien à vos clients pour leur permettre de consulter directement vos produits et services.</p>
