@@ -397,16 +397,30 @@ export async function eventRoutes(app: FastifyInstance) {
     if (!(await canViewEvent(offer.event, request.user!.id))) throw new HttpError(404, 'EVENT_NOT_FOUND', 'Événement introuvable.')
     if (offer.event.startsAt <= new Date()) throw new HttpError(409, 'EVENT_ALREADY_STARTED', 'La réservation des stands est fermée.')
     const buyer = await prisma.user.findUniqueOrThrow({ where: { id: request.user!.id }, select: { firstName: true, lastName: true, email: true, phoneE164: true } })
-    const booking = await prisma.$transaction(async (tx) => {
+    const reservation = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${offer.id + ':' + request.user!.id}, 0))`
+      const pending = await tx.eventStandBooking.findFirst({
+        where: { standOfferId: offer.id, userId: request.user!.id, paymentStatus: 'PENDING' },
+        orderBy: { createdAt: 'desc' },
+      })
+      if (pending) {
+        if (pending.checkoutUrl) return { booking: pending, reused: true }
+        throw new HttpError(409, 'STAND_PAYMENT_PENDING', 'Une réservation de stand est déjà en cours de paiement. Vérifiez vos réservations avant de recommencer.')
+      }
       const capacity = await tx.eventStandOffer.updateMany({
         where: { id: offer.id, isActive: true, soldCount: { lte: offer.quota - payload.quantity } },
         data: { soldCount: { increment: payload.quantity } },
       })
       if (capacity.count !== 1) throw new HttpError(409, 'EVENT_STAND_QUOTA_EXCEEDED', 'Il ne reste pas assez de stands.')
-      return tx.eventStandBooking.create({
+      const created = await tx.eventStandBooking.create({
         data: { reference: shortRef('STD'), eventId: offer.eventId, standOfferId: offer.id, userId: request.user!.id, quantity: payload.quantity, totalCents: offer.priceCents * payload.quantity },
       })
+      return { booking: created, reused: false }
     })
+    const booking = reservation.booking
+    if (reservation.reused) {
+      return reply.code(200).send({ booking: { id: booking.id, reference: booking.reference, quantity: booking.quantity, totalCents: booking.totalCents }, checkoutUrl: booking.checkoutUrl })
+    }
     try {
       const checkout = await createSasPayCheckout({
         amount: booking.totalCents, description: `Studify — ${payload.quantity} stand(s) pour ${offer.event.title}`,
@@ -486,6 +500,8 @@ export async function eventRoutes(app: FastifyInstance) {
       select: { firstName: true, lastName: true, email: true, phoneE164: true },
     })
     const reservation = await prisma.$transaction(async (tx) => {
+      // Sérialise les réservations d'un même utilisateur pour une catégorie.
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${type.id + ':' + request.user!.id}, 0))`
       const existing = await tx.eventBooking.findFirst({
         where: { userId: request.user!.id, ticketTypeId: type.id, paymentStatus: 'PENDING' },
         orderBy: { createdAt: 'desc' },
