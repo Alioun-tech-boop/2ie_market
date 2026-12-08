@@ -28,7 +28,7 @@ export function PopularProductsSection({
       />
 
       {loading ? (
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4 2xl:grid-cols-5">
           {Array.from({ length: 4 }).map((_, index) => (
             <div key={index} className="aspect-square overflow-hidden rounded-2xl">
               <Skeleton className="h-full w-full rounded-2xl" />
@@ -36,7 +36,7 @@ export function PopularProductsSection({
           ))}
         </div>
       ) : listings.length > 0 ? (
-        <div className="grid grid-cols-2 items-start gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="grid grid-cols-2 items-start gap-3 sm:gap-4 lg:grid-cols-4 2xl:grid-cols-5">
           {listings.map((listing) => (
             <ListingCard key={listing.id} listing={listing} shape="square" />
           ))}
