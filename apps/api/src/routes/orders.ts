@@ -128,6 +128,9 @@ export async function orderRoutes(app: FastifyInstance) {
 
     const externalStoreGroups = [...grouped.values()].filter((group) => group.store.establishmentId !== TWO_IE_ESTABLISHMENT_ID)
     const hasExternalStores = externalStoreGroups.length > 0
+    if (hasExternalStores && externalStoreGroups.length !== grouped.size) {
+      throw new HttpError(400, 'DELIVERY_MODE_UNAVAILABLE', 'Passez deux commandes distinctes pour les boutiques 2iE et les boutiques hors 2iE.')
+    }
     if (hasExternalStores && input.deliveryMode === 'COURIER_DELIVERY') {
       if (!input.deliveryLocationType || !input.deliveryLocationDetail?.trim()) {
         throw new HttpError(400, 'DELIVERY_LOCATION_REQUIRED', 'Indiquez une adresse précise de réception pour la livraison.')
