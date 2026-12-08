@@ -62,8 +62,9 @@ export function MarketplaceToolbar({ value, onChange, onSubmit }: Props) {
   function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); setPanel(null); onSubmit() }
 
   return <section className="w-full bg-white">
-    <div className="container-premium space-y-3 py-4 sm:space-y-4 sm:py-5">
-      <div className="flex w-full min-w-0 items-center justify-between gap-2 rounded-2xl bg-[#FF0000] px-3 py-2.5 text-white shadow-sm sm:px-4">
+    <div className="w-full bg-[#FF0000]">
+      <div className="container-premium py-2 sm:py-3">
+      <div className="flex w-full min-w-0 items-center justify-between gap-2 px-3 py-2.5 text-white sm:px-4">
         <div className="relative min-w-0 shrink-0">
           <button type="button" onClick={() => setPanel(panel === 'schools' ? null : 'schools')} aria-expanded={panel === 'schools'} aria-label="Filtrer par établissement" className="flex h-10 max-w-[7.5rem] items-center gap-1.5 rounded-xl border border-white/70 bg-transparent px-2.5 text-xs font-bold text-white hover:bg-white/15 sm:h-11 sm:max-w-[12rem] sm:px-3">
             <Building2 className="h-4 w-4 shrink-0 text-white" /><span className="truncate">{selected === 'ALL' ? 'Tout' : schools.find((school) => school.id === selected)?.acronym ?? schools.find((school) => school.id === selected)?.name ?? 'Écoles'}</span><ChevronDown className="h-3 w-3 shrink-0" />
@@ -103,7 +104,9 @@ export function MarketplaceToolbar({ value, onChange, onSubmit }: Props) {
           </div>
         </div>
       </div>
+      </div>
 
+      <div className="container-premium space-y-3 py-3 sm:py-4">
       <nav aria-label="Rubriques de l’accueil" className="-mx-1 flex items-center gap-1 overflow-x-auto border-b border-neutral-100 px-1 pb-2 scrollbar-none">
         {homeSections.map((section) => <button key={section.id} type="button" onClick={() => selectHomeSection(section.id)} aria-current={activeSection === section.id ? 'page' : undefined} className={`relative shrink-0 rounded-xl px-3.5 py-2.5 text-xs font-extrabold transition-all sm:px-4 sm:text-sm ${activeSection === section.id ? 'bg-[#FF0000] text-white shadow-md shadow-red-200' : 'bg-neutral-50 text-neutral-600 hover:bg-neutral-100 hover:text-black'}`}>{section.label}{activeSection === section.id && <span className="absolute -bottom-2 left-1/2 h-1 w-5 -translate-x-1/2 rounded-full bg-[#FF0000]" />}</button>)}
       </nav>
@@ -113,6 +116,6 @@ export function MarketplaceToolbar({ value, onChange, onSubmit }: Props) {
         <button type="submit" aria-label="Lancer la recherche" className="flex h-9 shrink-0 items-center justify-center rounded-xl bg-black px-4 text-xs font-bold text-white">Rechercher</button>
         <button type="button" onClick={() => setPanel(null)} aria-label="Fermer la recherche" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-neutral-100 text-neutral-600">×</button>
       </form>}
-    </div>
+      </div>
   </section>
 }
