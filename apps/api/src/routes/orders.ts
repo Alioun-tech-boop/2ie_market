@@ -132,11 +132,11 @@ export async function orderRoutes(app: FastifyInstance) {
       throw new HttpError(400, 'DELIVERY_MODE_UNAVAILABLE', 'Passez deux commandes distinctes pour les boutiques 2iE et les boutiques hors 2iE.')
     }
     if (hasExternalStores && input.deliveryMode === 'COURIER_DELIVERY') {
-      if (!input.deliveryLocationType || !input.deliveryLocationDetail?.trim()) {
-        throw new HttpError(400, 'DELIVERY_LOCATION_REQUIRED', 'Indiquez une adresse précise de réception pour la livraison.')
+      if (!input.deliveryLocationType || !input.deliveryLocationDetail?.trim() || !input.deliveryCity?.trim()) {
+        throw new HttpError(400, 'DELIVERY_LOCATION_REQUIRED', 'Indiquez la ville et l’adresse précise où recevoir votre commande.')
       }
       if (externalStoreGroups.some((group) => group.items.some((item) => !item.listing.deliveryEnabled))) {
-        throw new HttpError(400, 'DELIVERY_MODE_UNAVAILABLE', 'Au moins un article de cette commande ne propose pas la livraison. Choisissez le retrait en boutique.')
+        throw new HttpError(400, 'DELIVERY_MODE_UNAVAILABLE', 'Au moins un article de cette commande ne propose pas la livraison. Choisissez le retrait en boutique ou contactez le vendeur sur WhatsApp.')
       }
     } else if (!isTwoIE && !hasExternalStores && (!input.deliveryLocationType || !input.deliveryLocationDetail?.trim())) {
       throw new HttpError(400, 'DELIVERY_LOCATION_REQUIRED', 'Indiquez un lieu précis de réception avant de confirmer la commande.')
