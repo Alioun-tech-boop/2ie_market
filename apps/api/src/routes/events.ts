@@ -66,7 +66,7 @@ async function representativeFor(userId: string) {
   })
   if (establishment) return establishment
   const independent = await prisma.user.findFirst({
-    where: { id: userId, status: 'ACTIVE', isGlobalEventRepresentative: true },
+    where: { id: userId, status: 'ACTIVE', isStudent: false, establishmentId: null, isGlobalEventRepresentative: true },
     select: { id: true },
   })
   return independent ? { id: null, name: 'Représentant indépendant' } : null
