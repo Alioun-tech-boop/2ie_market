@@ -7,6 +7,15 @@ export type ReportReason = 'INAPPROPRIATE' | 'FRAUD' | 'PROHIBITED' | 'MISLEADIN
 export type ReportStatus = 'OPEN' | 'RESOLVED' | 'DISMISSED'
 export type ModerationAction = 'HIDE' | 'RESTORE' | 'DELETE'
 
+export interface AdminStoreOrderPayment {
+  id: string
+  name: string
+  slug: string
+  isActive: boolean
+  requiresSasPayForOrders: boolean
+  owner: { firstName: string; lastName: string; email: string }
+}
+
 export interface AdminCourier {
   id: string
   fullName: string
@@ -259,6 +268,9 @@ function withQuery(path: string, params: Record<string, string | number | undefi
 }
 
 export const adminApi = {
+  storesForOrderPayments: () => api<{ stores: AdminStoreOrderPayment[] }>('/admin/stores/order-payment'),
+  setStoreOrderPayment: (id: string, enabled: boolean) => api<{ store: { id: string; requiresSasPayForOrders: boolean } }>(`/admin/stores/${encodeURIComponent(id)}/order-payment`, { method: 'PATCH', body: JSON.stringify({ enabled }) }),
+
   paymentWallets: () => api<{ wallets: AdminPaymentWalletSummary[] }>('/admin/payments/wallets/summary'),
   eventPaymentWallets: () => api<{ wallets: AdminEventWallet[] }>('/admin/payments/events/wallets'),
   eventPaymentWallet: (id: string) => api<{ wallet: AdminEventWalletDetail }>(`/admin/payments/events/${encodeURIComponent(id)}/wallet`),
