@@ -253,6 +253,12 @@ export async function orderRoutes(app: FastifyInstance) {
             snapshotLocationRef: locationRef,
             snapshotSite: input.site,
             snapshotMeetingPointLabel: meetingPoint?.label ?? null,
+            snapshotStoreAddress: groupData.store.addressLine,
+            snapshotStoreCity: groupData.store.city,
+            snapshotStoreDistrict: groupData.store.district,
+            snapshotStoreLandmark: groupData.store.landmark,
+            snapshotStoreLatitude: groupData.store.latitude,
+            snapshotStoreLongitude: groupData.store.longitude,
             items: {
               create: groupData.items.map((item) => ({
                 listingId: item.listingId,
