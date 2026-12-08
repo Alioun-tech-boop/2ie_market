@@ -47,6 +47,8 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   )
   const [pushSupported] = useState(() => typeof window !== 'undefined' && window.isSecureContext && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window)
   const [pushEnabled, setPushEnabled] = useState(false)
+  const [showPermissionPrompt, setShowPermissionPrompt] = useState(false)
+  const [permissionPromptError, setPermissionPromptError] = useState('')
   const seenIds = useRef(new Set<string>())
   const requestVersion = useRef(0)
   const audioContext = useRef<AudioContext | null>(null)
@@ -130,8 +132,19 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   }, [pushSupported, status, notificationPermission])
 
   useEffect(() => {
-    if (status === 'guest') setPushEnabled(false)
-  }, [status])
+    if (status === 'guest') {
+      setPushEnabled(false)
+      setShowPermissionPrompt(false)
+      return
+    }
+    if (status === 'authenticated' && notificationPermission !== 'granted') {
+      // Réaffiche l'invitation à chaque nouvelle ouverture de l'application.
+      setShowPermissionPrompt(true)
+    } else if (notificationPermission === 'granted') {
+      setShowPermissionPrompt(false)
+      setPermissionPromptError('')
+    }
+  }, [status, notificationPermission])
 
   const playNotificationAlert = useCallback(() => {
     const context = audioContext.current
@@ -286,7 +299,40 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     [notifications, unreadCount, loading, refresh, markRead, markAllRead, notificationPermission, pushSupported, pushEnabled, enablePushNotifications, disablePushNotifications],
   )
 
-  return <NotificationsContext.Provider value={value}>{children}</NotificationsContext.Provider>
+  return (
+    <NotificationsContext.Provider value={value}>
+      {children}
+      {showPermissionPrompt && status === 'authenticated' && (
+        <div className="fixed inset-0 z-[140] flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="push-permission-title">
+          <div className="w-full max-w-md rounded-[28px] bg-white p-6 text-center shadow-2xl sm:p-8">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-950 text-white">
+              <svg viewBox="0 0 24 24" className="h-8 w-8" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
+              </svg>
+            </div>
+            <h2 id="push-permission-title" className="mt-5 text-2xl font-black tracking-tight text-slate-950">Ne manquez aucune notification</h2>
+            <p className="mt-3 text-sm leading-6 text-slate-600">Activez les notifications pour recevoir les nouvelles commandes, confirmations de paiement, mises à jour et informations importantes de Studify, même lorsque l’application est en arrière-plan.</p>
+            {permissionPromptError ? <p className="mt-4 rounded-xl bg-amber-50 p-3 text-left text-sm font-medium text-amber-900">{permissionPromptError}</p> : null}
+            {notificationPermission === 'denied' ? (
+              <p className="mt-4 rounded-xl bg-slate-100 p-3 text-left text-sm text-slate-700">Les notifications sont actuellement bloquées par votre navigateur. Ouvrez les paramètres du site Studify dans votre navigateur, autorisez les notifications, puis revenez dans l’application.</p>
+            ) : null}
+            <div className="mt-6 flex flex-col gap-3">
+              {notificationPermission !== 'denied' && pushSupported ? (
+                <button type="button" onClick={async () => {
+                  setPermissionPromptError('')
+                  const permission = await enablePushNotifications()
+                  if (permission === 'granted') setShowPermissionPrompt(false)
+                  else if (permission === 'denied') setPermissionPromptError('Le navigateur a refusé l’autorisation. Vous pouvez la modifier dans les paramètres du site.')
+                  else if (permission === 'unsupported') setPermissionPromptError('Ce navigateur ne prend pas en charge les notifications Push.')
+                }} className="w-full rounded-2xl bg-slate-950 px-5 py-4 text-sm font-extrabold text-white transition hover:bg-slate-800">Activer les notifications</button>
+              ) : null}
+              <button type="button" onClick={() => setShowPermissionPrompt(false)} className="w-full rounded-2xl px-5 py-3 text-sm font-bold text-slate-500 transition hover:bg-slate-100">Plus tard</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </NotificationsContext.Provider>
+  )
 }
 
 export function useNotifications() {
