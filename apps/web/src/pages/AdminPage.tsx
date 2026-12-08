@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Bike, Flag, LayoutDashboard, Package, RefreshCw, ScrollText, Settings, ShoppingBag, Tags, Users, Store, Wallet } from 'lucide-react'
+import { Bike, CreditCard, Flag, LayoutDashboard, Package, RefreshCw, ScrollText, Settings, ShoppingBag, Tags, Users, Store, Wallet } from 'lucide-react'
 import { AdminAuditPanel } from '../components/admin/AdminAuditPanel'
 import { AdminCategoriesPanel } from '../components/admin/AdminCategoriesPanel'
 import { AdminListingsPanel } from '../components/admin/AdminListingsPanel'
@@ -7,6 +7,7 @@ import { AdminMerchantApplicationsPanel } from '../components/admin/AdminMerchan
 import { AdminSubscriptionRenewalsPanel } from '../components/admin/AdminSubscriptionRenewalsPanel'
 import { AdminOrdersPanel } from '../components/admin/AdminOrdersPanel'
 import { AdminPaymentsPanel } from '../components/admin/AdminPaymentsPanel'
+import { AdminStoreOrderPaymentsPanel } from '../components/admin/AdminStoreOrderPaymentsPanel'
 import { AdminOverviewPanel } from '../components/admin/AdminOverviewPanel'
 import { AdminReportsPanel } from '../components/admin/AdminReportsPanel'
 import { AdminSettingsPanel } from '../components/admin/AdminSettingsPanel'
@@ -19,7 +20,7 @@ import { useToast } from '../components/ui/Toast'
 import { userErrorMessage } from '../lib/auth'
 import { adminApi, type AdminOverview } from '../lib/admin'
 
-const SECTIONS = ['overview', 'merchant-applications', 'subscription-renewals', 'users', 'listings', 'orders', 'payments', 'couriers', 'reports', 'categories', 'representatives', 'settings', 'audit'] as const
+const SECTIONS = ['overview', 'merchant-applications', 'subscription-renewals', 'users', 'listings', 'orders', 'payments', 'store-payments', 'couriers', 'reports', 'categories', 'representatives', 'settings', 'audit'] as const
 type SectionId = (typeof SECTIONS)[number]
 
 const COPY: Record<SectionId, { title: string; description: string }> = {
@@ -48,6 +49,7 @@ const COPY: Record<SectionId, { title: string; description: string }> = {
     description: 'Recherchez par référence, filtrez par site ou statut et consultez les statistiques générales.',
   },
   payments: { title: 'Portefeuilles SasPay', description: 'Suivez les encaissements Studify et les registres financiers propres à chaque événement.' },
+  'store-payments': { title: 'Paiement des commandes boutiques', description: 'Choisissez les boutiques dont les commandes classiques exigent un règlement SasPay avant transmission au vendeur.' },
   couriers: { title: 'Livreurs', description: 'Gérez les livreurs, leurs villes de couverture et leurs horaires de service.' },
   reports: {
     title: 'Signalements',
@@ -112,6 +114,7 @@ export default function AdminPage() {
     { id: 'listings', label: 'Annonces', icon: Package, badge: overview?.stats.listings },
     { id: 'orders', label: 'Commandes', icon: ShoppingBag, badge: overview?.stats.pendingOrders },
     { id: 'payments', label: 'Paiements SasPay', icon: Wallet },
+    { id: 'store-payments', label: 'Paiement boutiques', icon: CreditCard },
     { id: 'couriers', label: 'Livreurs', icon: Bike },
     { id: 'reports', label: 'Signalements', icon: Flag, badge: overview?.stats.openReports },
     { id: 'categories', label: 'Catégories', icon: Tags, badge: overview?.stats.categories },
@@ -155,6 +158,7 @@ export default function AdminPage() {
       {section === 'listings' && <AdminListingsPanel key={refreshKey} />}
       {section === 'orders' && <AdminOrdersPanel key={refreshKey} />}
       {section === 'payments' && <AdminPaymentsPanel key={refreshKey} />}
+      {section === 'store-payments' && <AdminStoreOrderPaymentsPanel key={refreshKey} />}
       {section === 'couriers' && <AdminCouriersPanel key={refreshKey} />}
       {section === 'reports' && <AdminReportsPanel key={refreshKey} />}
       {section === 'categories' && <AdminCategoriesPanel key={refreshKey} />}
