@@ -208,7 +208,7 @@ export default function HomePage() {
                     <article key={event.id} className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5 transition hover:shadow-md">
                       <div className="relative aspect-[16/7] overflow-hidden bg-neutral-100">
                         {event.coverUrl ? <img src={event.coverUrl} alt={event.title} loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-500 hover:scale-[1.02]" /> : <div className="flex h-full items-center justify-center text-brand-300"><CalendarDays className="h-9 w-9" /></div>}
-                        <span className="absolute bottom-2 left-2 rounded-full bg-black/75 px-3 py-1 text-[10px] font-extrabold text-white backdrop-blur">{event.establishment.acronym ?? event.establishment.name}</span>
+                        <span className="absolute bottom-2 left-2 rounded-full bg-black/75 px-3 py-1 text-[10px] font-extrabold text-white backdrop-blur">{event.establishment?.acronym ?? event.establishment?.name ?? 'Événement public'}</span>
                       </div>
                       <div className="p-4">
                         <h3 className="line-clamp-2 text-base font-black text-ink">{event.title}</h3>
