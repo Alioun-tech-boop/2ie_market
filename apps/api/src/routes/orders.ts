@@ -411,6 +411,8 @@ export async function orderRoutes(app: FastifyInstance) {
       include: orderInclude,
     })
     if (!existing) throw new HttpError(404, 'ORDER_NOT_FOUND', 'Commande introuvable.')
+    if (existing.orderGroup?.paymentStatus === 'PENDING') throw new HttpError(409, 'ORDER_PAYMENT_PENDING', 'Cette commande attend encore la confirmation du paiement du client.')
+    if (existing.orderGroup?.paymentStatus === 'FAILED') throw new HttpError(409, 'ORDER_PAYMENT_FAILED', 'Le paiement de cette commande a échoué. Elle ne peut pas être traitée.')
     if (!ORDER_STATUS_TRANSITIONS[existing.status].includes(status)) {
       throw new HttpError(400, 'INVALID_STATUS', `Transition impossible depuis « ${existing.status} ».`)
     }
