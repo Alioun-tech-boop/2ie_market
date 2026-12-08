@@ -58,7 +58,7 @@ const COPY: Record<SectionId, { title: string; description: string }> = {
     description: 'Créez, activez ou archivez les catégories utilisées par les annonces.',
   },
   representatives: {
-    title: 'Représentants des établissements',
+    title: 'Représentants des événements',
     description: 'Désignez des représentants d’établissement et un représentant indépendant chargé des événements publics.',
   },
   settings: {
