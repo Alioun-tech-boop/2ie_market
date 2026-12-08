@@ -40,6 +40,16 @@ Le serveur vérifie la signature HMAC-SHA256 sur `timestamp.rawBody`, refuse les
 
 **Limite importante :** l'API publique SasPay consultée documente le checkout et les webhooks, mais ne fournit pas d'endpoint public documenté permettant de débiter automatiquement un moyen de paiement enregistré à chaque échéance. Le renouvellement de la période est automatisé après paiement, mais le vendeur doit encore initier/autoriser son paiement à chaque échéance. Ne pas présenter cela comme un prélèvement automatique sans mandat ou fonctionnalité récurrente confirmée par SasPay.
 
+### Commandes classiques des boutiques
+
+- L'administrateur active ou désactive le paiement SasPay obligatoire dans « Paiement boutiques », boutique par boutique.
+- Le paramètre s'applique aux nouvelles commandes uniquement ; les commandes historiques gardent leur statut de paiement.
+- Si plusieurs boutiques sont présentes dans un même panier, elles doivent toutes avoir le même mode de paiement. Les paniers mixtes sont refusés afin d'éviter de faire payer en ligne une boutique configurée pour le règlement à la remise.
+- Le serveur calcule le montant à partir des articles et frais enregistrés, puis crée une session SasPay avec le groupe de commande comme référence métier.
+- Les vendeurs ne voient pas les commandes prépayées et ne peuvent pas les traiter tant que le webhook signé n'a pas confirmé le paiement.
+- Un échec ou une annulation confirmés libèrent les stocks réservés. Une création de session dont la réponse est incertaine conserve la réservation : ne pas relancer aveuglément une deuxième session.
+- Si la création de session réussit chez SasPay mais que l'enregistrement local échoue, la commande reste en attente de rapprochement. Le statut doit être vérifié dans le tableau de bord SasPay avant toute correction manuelle ; ne jamais marquer une commande comme payée sans preuve fournisseur.
+
 ### Tickets d'événement
 
 - 1 lot = 200 tickets.
