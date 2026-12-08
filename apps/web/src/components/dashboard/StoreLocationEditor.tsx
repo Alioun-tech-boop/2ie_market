@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
 import { MapPin, Navigation, Save } from 'lucide-react'
 import { Button } from '../ui/Button'
 import { useToast } from '../ui/Toast'
@@ -18,7 +18,7 @@ export function StoreLocationEditor({ store, onSaved }: { store: MerchantStorePr
     setLocating(true)
     navigator.geolocation.getCurrentPosition((position) => { setLatitude(position.coords.latitude.toFixed(7)); setLongitude(position.coords.longitude.toFixed(7)); setLocating(false); showToast({ tone: 'success', title: 'Position récupérée', description: 'Vérifiez que le repère correspond bien à votre boutique.' }) }, () => { setLocating(false); showToast({ tone: 'info', title: 'Position non récupérée', description: 'Autorisez la localisation ou saisissez les coordonnées manuellement.' }) }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 })
   }
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); const lat = latitude.trim() ? Number(latitude) : null; const lng = longitude.trim() ? Number(longitude) : null
     if ((lat == null) !== (lng == null) || (lat != null && (!Number.isFinite(lat) || lat < -90 || lat > 90)) || (lng != null && (!Number.isFinite(lng) || lng < -180 || lng > 180))) { showToast({ tone: 'info', title: 'Coordonnées invalides', description: 'Renseignez une latitude et une longitude valides, ou laissez les deux champs vides.' }); return }
     setSaving(true)
