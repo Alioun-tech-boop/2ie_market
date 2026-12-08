@@ -59,7 +59,7 @@ export function MarketplaceToolbar({ value, onChange, onSubmit }: Props) {
     }
     void navigate({ to: '/recherche', search: nextSearch })
   }
-  function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); onSubmit() }
+  function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); setPanel(null); onSubmit() }
 
   return <section className="w-full bg-white">
     <div className="container-premium space-y-3 py-4 sm:space-y-4 sm:py-5">
