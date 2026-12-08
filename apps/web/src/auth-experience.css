@@ -112,6 +112,25 @@
   border-top: 1px solid #edf0f5;
   font-size: 13px;
 }
+.auth-establishment-menu,
+.auth-establishment-menu button {
+  color: #111827 !important;
+}
+.auth-establishment-menu button > span > span:first-child {
+  color: #111827 !important;
+}
+.auth-establishment-menu button > span > span:last-child {
+  color: #64748b !important;
+}
+.auth-establishment-menu button > span:only-child {
+  color: #64748b !important;
+}
+.auth-establishment-menu button > span:last-child {
+  color: #1e40af !important;
+}
+.auth-establishment-menu p {
+  color: #475569 !important;
+}
 .auth-establishment-menu {
   background: #fff !important;
   background-color: #fff !important;
