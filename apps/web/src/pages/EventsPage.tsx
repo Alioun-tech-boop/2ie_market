@@ -69,8 +69,8 @@ export default function EventsPage({ initialView = 'discover', initialEventId }:
     {isRepresentative && <Link to="/evenements/controle" aria-current={activeView === 'scanner' ? 'page' : undefined} className={activeView === 'scanner' ? 'rounded-xl bg-black px-4 py-2.5 text-sm font-bold text-white' : 'rounded-xl px-4 py-2.5 text-sm font-bold text-neutral-600 hover:bg-neutral-100'}>Contrôle des billets</Link>}
   </nav>
 
-  if (activeView === 'tickets') return <main className="min-w-0 bg-canvas py-8 sm:py-12"><div className="container-premium max-w-6xl space-y-5">{moduleNavigation}<MyTicketsPage /></div></main>
-  if (activeView === 'scanner') return <main className="min-w-0 bg-canvas py-8 sm:py-12"><div className="container-premium max-w-6xl space-y-5">{moduleNavigation}<TicketScannerPage /></div></main>
+  if (activeView === 'tickets') return <main className="min-w-0 bg-canvas py-8 sm:py-12"><div className="container-premium max-w-6xl space-y-5">{moduleNavigation}<MyTicketsPage embedded /></div></main>
+  if (activeView === 'scanner') return <main className="min-w-0 bg-canvas py-8 sm:py-12"><div className="container-premium max-w-6xl space-y-5">{moduleNavigation}<TicketScannerPage embedded /></div></main>
 
   return <main className="min-w-0 bg-canvas py-8 sm:py-12">
     <div className="container-premium max-w-6xl space-y-5">{moduleNavigation}
