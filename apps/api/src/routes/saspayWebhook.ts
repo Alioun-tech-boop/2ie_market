@@ -403,6 +403,12 @@ export async function saspayWebhookRoutes(app: FastifyInstance) {
         await tx.sasPayWebhookEvent.create({
           data: { providerTransactionId: data.id, eventType: event.data.event, payload: parsed as Prisma.InputJsonValue },
         })
+      }, {
+        // Un paiement peut recevoir plusieurs callbacks distincts en parallèle.
+        // Serializable empêche deux transactions de valider le même enregistrement
+        // (et de créer deux billets, deux notifications ou deux remboursements de stock).
+        // En cas de conflit PostgreSQL, on renvoie 500 pour que SasPay réessaie.
+        isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
       })
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
