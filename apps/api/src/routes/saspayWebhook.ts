@@ -1,9 +1,10 @@
-import { createHmac, timingSafeEqual, randomBytes, createHash } from 'node:crypto'
+import { randomBytes, createHash } from 'node:crypto'
 import { Readable } from 'node:stream'
 import type { FastifyInstance } from 'fastify'
 import { Prisma } from '@prisma/client'
 import { z } from 'zod/v3'
 import { config } from '../config'
+import { verifySasPayWebhookSignature } from '../lib/saspayWebhookSecurity'
 import { HttpError } from '../lib/errors'
 import { prisma } from '../lib/prisma'
 import { sendSubscriptionRenewalEmail, sendTicketPaymentEmail, sendNewOrderEmail } from '../lib/transactionalEmails'
@@ -23,13 +24,7 @@ const webhookSchema = z.object({
 }).passthrough()
 
 function validSignature(rawBody: Buffer, signature: string, timestamp: string) {
-  if (!config.saspayWebhookSecret || !/^\d{10,}$/.test(timestamp) || !/^[a-f0-9]{64}$/.test(signature)) return false
-  const seconds = Number(timestamp)
-  if (!Number.isSafeInteger(seconds) || Math.abs(Math.floor(Date.now() / 1000) - seconds) > 300) return false
-  const expected = createHmac('sha256', config.saspayWebhookSecret)
-    .update(timestamp).update('.').update(rawBody).digest()
-  const supplied = Buffer.from(signature, 'hex')
-  return supplied.length === expected.length && timingSafeEqual(supplied, expected)
+  return verifySasPayWebhookSignature(rawBody, signature, timestamp, config.saspayWebhookSecret)
 }
 
 const qrDigest = (value: string) => createHash('sha256').update(value).digest('hex')
