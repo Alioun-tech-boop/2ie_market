@@ -41,6 +41,17 @@ const bookingInput = z.object({
 const scanInput = z.object({ token: z.string().min(4).max(256) }).strict()
 const digest = (token: string) => createHash('sha256').update(token).digest('hex')
 const shortRef = (prefix: string) => `${prefix}-${randomBytes(8).toString('hex').toUpperCase()}`
+// Ne jamais exposer les identifiants de session ou de transaction du prestataire
+// dans les réponses de consultation publique des événements.
+function toPublicEvent<T extends { creationFeeSasPaySessionId?: string | null; creationFeeProviderTransactionId?: string | null }>(event: T) {
+  const {
+    creationFeeSasPaySessionId: _sessionId,
+    creationFeeProviderTransactionId: _providerTransactionId,
+    ...safeEvent
+  } = event
+  return safeEvent
+}
+
 const eventInclude = {
   establishment: { select: { id: true, name: true, acronym: true } },
   ticketTypes: { where: { isActive: true }, orderBy: { priceCents: 'asc' as const } },
@@ -104,7 +115,7 @@ export async function eventRoutes(app: FastifyInstance) {
       orderBy: { startsAt: 'asc' },
       take: 100,
     })
-    return { events }
+    return { events: events.map(toPublicEvent) }
   })
 
   app.get('/events/:id', async (request) => {
@@ -118,7 +129,7 @@ export async function eventRoutes(app: FastifyInstance) {
     } else if (!(await canViewEvent(event, await optionalUserId(request)))) {
       throw new HttpError(404, 'EVENT_NOT_FOUND', 'Événement introuvable.')
     }
-    return { event }
+    return { event: toPublicEvent(event) }
   })
 
   app.post('/events/poster', { preHandler: authenticate }, async (request, reply) => {
