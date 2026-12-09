@@ -395,27 +395,24 @@ export async function catalogRoutes(app: FastifyInstance) {
     }
   })
 
-  app.get('/listings/:id', async (request) => {
+  app.get('/listings/:id', { config: { rateLimit: { max: 60, timeWindow: '1 minute' } } }, async (request) => {
     const { id } = idParam.parse(request.params)
     const query = z.object({ establishmentId: z.string().uuid().optional() }).parse(request.query)
 
-    const existing = await prisma.listing.findFirst({
+    const listing = await prisma.listing.findFirst({
       where: {
         id,
         status: 'PUBLISHED',
         AND: query.establishmentId ? [{ store: { establishmentId: query.establishmentId } }] : [],
         store: { isActive: true, approvalStatus: 'APPROVED', owner: { is: { status: 'ACTIVE' } } },
       },
-      select: { id: true },
-    })
-    if (!existing) throw new HttpError(404, 'LISTING_NOT_FOUND', 'Annonce introuvable.')
-
-    const listing = await prisma.listing.update({
-      where: { id },
-      data: { viewsCount: { increment: 1 } },
       include: listingInclude,
     })
+    if (!listing) throw new HttpError(404, 'LISTING_NOT_FOUND', 'Annonce introuvable.')
 
+    // Une requête GET publique ne doit pas produire une écriture en base à
+    // chaque rafraîchissement automatisé. Les vues sont comptées par POST
+    // /listings/:id/view, dédupliqué par utilisateur et par jour.
     return { listing: toPublicListing(listing) }
   })
 
