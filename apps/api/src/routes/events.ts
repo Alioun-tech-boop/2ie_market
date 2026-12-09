@@ -44,10 +44,11 @@ const digest = (token: string) => createHash('sha256').update(token).digest('hex
 const shortRef = (prefix: string) => `${prefix}-${randomBytes(8).toString('hex').toUpperCase()}`
 // Ne jamais exposer les identifiants de session ou de transaction du prestataire
 // dans les réponses de consultation publique des événements.
-function toPublicEvent<T extends { creationFeeSasPaySessionId?: string | null; creationFeeProviderTransactionId?: string | null }>(event: T) {
+function toPublicEvent<T extends { creationFeeSasPaySessionId?: string | null; creationFeeProviderTransactionId?: string | null; createdById?: string }>(event: T) {
   const {
     creationFeeSasPaySessionId: _sessionId,
     creationFeeProviderTransactionId: _providerTransactionId,
+    createdById: _creatorId,
     ...safeEvent
   } = event
   return safeEvent
