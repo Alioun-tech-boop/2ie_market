@@ -658,7 +658,7 @@ export async function eventRoutes(app: FastifyInstance) {
     const paidLots = await prisma.eventTicketLot.count({ where: { eventId: id, representativeUserId: request.user!.id, status: 'PAID' } })
     if (!paidLots) throw new HttpError(403, 'TICKET_LOT_PAYMENT_REQUIRED', 'Achetez au moins un lot de tickets avant de créer l’accès des collaborateurs.')
     const accessToken = randomBytes(32).toString('hex')
-    const password = randomBytes(5).toString('hex').toUpperCase()
+    const password = randomBytes(10).toString('hex').toUpperCase()
     const passwordHash = await hashPassword(password)
     const expiresAt = event.endsAt
       ? new Date(event.endsAt.getTime() + 12 * 60 * 60 * 1000)
