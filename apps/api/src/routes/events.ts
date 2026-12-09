@@ -447,14 +447,6 @@ export async function eventRoutes(app: FastifyInstance) {
     }
   })
 
-  app.post('/events/:eventId/bookings'
-          await tx.eventStandOffer.update({ where: { id: offer.id }, data: { soldCount: { decrement: payload.quantity } } })
-        })
-      }
-      throw error
-    }
-  })
-
   app.post('/events/:eventId/bookings', { preHandler: authenticate }, async (request, reply) => {
     const { eventId } = eventIdSchema.parse(request.params)
     const payload = bookingInput.parse(request.body)
