@@ -266,7 +266,7 @@ export async function eventRoutes(app: FastifyInstance) {
         where: { id },
         data: {
           ...eventFields,
-          ...(rep.id === null ? { visibility: 'PUBLIC' as const } : {}),
+          ...(rep?.id === null ? { visibility: 'PUBLIC' as const } : {}),
           ...(standOffers !== undefined ? {
             standOffers: {
               updateMany: { where: { isActive: true }, data: { isActive: false } },
