@@ -701,7 +701,7 @@ export async function eventRoutes(app: FastifyInstance) {
     const booking = await prisma.eventBooking.findUnique({
       where: { reference: token },
       include: {
-        event: { select: { id: true, title: true, establishmentId: true, createdById: true, startsAt: true, location: true } },
+        event: { select: { id: true, title: true, establishmentId: true, startsAt: true, location: true } },
         ticketType: { select: { name: true } },
         user: { select: { firstName: true, lastName: true } },
         tickets: { select: { id: true, reference: true, status: true, qrTokenHash: true } },
@@ -754,7 +754,7 @@ export async function eventRoutes(app: FastifyInstance) {
     const booking = await prisma.eventBooking.findUnique({
       where: { reference: token },
       include: {
-        event: { select: { id: true, title: true, establishmentId: true, startsAt: true, location: true } },
+        event: { select: { id: true, title: true, establishmentId: true, createdById: true, startsAt: true, location: true } },
         ticketType: { select: { name: true } },
         user: { select: { firstName: true, lastName: true } },
         tickets: { select: { id: true, reference: true, status: true, qrTokenHash: true } },
