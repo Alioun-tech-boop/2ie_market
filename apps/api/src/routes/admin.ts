@@ -737,6 +737,14 @@ export async function adminRoutes(app: FastifyInstance) {
       }
       const user = await tx.user.findUniqueOrThrow({ where: { id } })
 
+      // A role change alters the account's security boundary. Revoke every
+      // existing refresh session so the user must authenticate again with
+      // the new permissions on all devices.
+      await tx.refreshToken.updateMany({
+        where: { userId: id, revokedAt: null },
+        data: { revokedAt: new Date() },
+      })
+
       if (target.store) {
         if (role === 'MERCHANT') {
           if (target.store.approvalStatus !== 'APPROVED') {
