@@ -8,7 +8,7 @@
 - Never run a sandbox checkout against the production database: checkout creation reserves inventory and persists provider session identifiers.
 - Keep `SASPAY_BASE_URL=https://sandbox-api.saspay.me` and use sandbox-only API and webhook credentials.
 
-## Automated tests already in the API
+## Existing automated tests
 
 Run from the repository root:
 
@@ -20,17 +20,48 @@ The `apps/api/src/lib/saspay.test.ts` tests verify the sandbox API host, XOF/BF 
 
 The webhook HMAC/replay-window tests are in `apps/api/src/lib/saspayWebhookSecurity.test.ts`.
 
-## Full transaction test prerequisites
+## Validation Render service setup
 
-A real provider sandbox checkout requires:
-1. An isolated PostgreSQL database, separate from production Supabase, with the current Prisma migrations applied.
-2. A separate validation API service connected only to that database.
-3. Sandbox-only `SASPAY_API_KEY` and `SASPAY_WEBHOOK_SECRET` configured as protected environment variables on that validation service.
-4. A verified test client, an approved test merchant, and a dedicated published listing with quantity reserved for testing.
-5. The test merchant store configured with `requiresSasPayForOrders=true`.
-6. A synthetic phone number and controlled test email accepted by the provider sandbox.
+The existing Render validation resources are:
 
-Do not place sandbox keys in source control, chat, or build logs.
+- Web service: `studify-payment-validation` (`srv-dccgaba9lscs7386hk2g`), Frankfurt, Free.
+- Dedicated PostgreSQL: `studify-payment-validation-db` (`dpg-dccgfsmc6qcc73dm94p0-a`), Frankfurt, Free.
+- The PostgreSQL database currently has **zero public tables**.
+- The web service is suspended and its current start command is a placeholder HTTP server, not the Studify API.
+- Its only directly listed environment variable is `DATABASE_URL`. Its destination has not been verified, so do not start the API yet.
+
+In the Render Dashboard, open the validation web service, then Environment:
+
+1. Set `DATABASE_URL` using Render's **From Database** selector and choose only `studify-payment-validation-db`'s **Internal Database URL**. Do not paste the production Supabase URL.
+2. Add protected variables: `JWT_SECRET` (random, at least 32 characters), `FRONTEND_URL=https://studify-bf.netlify.app`, `SASPAY_BASE_URL=https://sandbox-api.saspay.me`, and sandbox-only `SASPAY_API_KEY` and `SASPAY_WEBHOOK_SECRET`.
+3. Do not add production SasPay credentials, production database credentials, or production Supabase credentials.
+4. Set the service Build Command to:
+
+```sh
+npm ci --include=dev && npm run prisma:generate -w @2ie/api && npm run build -w @2ie/api
+```
+
+5. Set the Start Command to:
+
+```sh
+npm run start -w @2ie/api
+```
+
+The API package's `prestart` lifecycle runs `prisma migrate deploy` and `prisma/seed.ts --bootstrap-only`. The bootstrap-only seed does not create demo shops/listings; it only creates an admin if `ADMIN_EMAIL` and `ADMIN_PASSWORD` are both configured. Do not configure those admin variables for this checkout test.
+
+Only after verifying that the service's `DATABASE_URL` is linked to the dedicated empty validation database should the service be resumed. The first startup will apply Prisma migrations to that database.
+
+The current available Render management integration can inspect service settings and variable names but cannot link a database variable using Render's From Database reference or edit the existing service's build/start commands. These dashboard steps are therefore required before resuming.
+
+## Test fixture and full transaction prerequisites
+
+A real provider sandbox checkout also requires:
+1. A verified synthetic test client.
+2. An approved test merchant, with its store configured as `requiresSasPayForOrders=true`.
+3. A dedicated published listing with available quantity.
+4. A synthetic phone number accepted by the provider sandbox and a controlled test email.
+
+Do not copy real user, merchant, listing, phone, or inventory data into validation.
 
 ## Expected end-to-end assertions
 
