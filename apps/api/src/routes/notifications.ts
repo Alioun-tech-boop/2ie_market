@@ -36,7 +36,7 @@ export async function notificationRoutes(app: FastifyInstance) {
 
   // Called only by Supabase Cron. A dedicated secret avoids exposing a public
   // scheduler endpoint or relying on an interactive user session.
-  app.post('/internal/notifications/process', async (request) => {
+  app.post('/internal/notifications/process', { config: { rateLimit: { max: 5, timeWindow: '1 minute' } } }, async (request) => {
     const expected = config.internalCronSecret
     const supplied = request.headers['x-studify-cron-secret']
     if (!expected || typeof supplied !== 'string') {
