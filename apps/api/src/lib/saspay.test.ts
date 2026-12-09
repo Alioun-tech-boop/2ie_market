@@ -63,14 +63,16 @@ test('rejects provider errors and malformed success responses', async () => {
   setupFetch((async () => new Response(JSON.stringify({ success: false, error: { message: 'Rejected by provider' } }), { status: 400 })) as typeof fetch)
   await assert.rejects(createSasPayCheckout(input), (error: any) => error.code === 'SASPAY_CHECKOUT_FAILED')
   setupFetch((async () => new Response('{invalid json', { status: 200 })) as typeof fetch)
-  await assert.rejects(createSasPayCheckout(input), (error: any) => error.code === 'SASPAY_INVALID_RESPONSE')
+  await assert.rejects(createSasPayCheckout(input), (error: any) => error.code === 'SASPAY_CHECKOUT_UNCERTAIN')
+  setupFetch((async () => new Response(JSON.stringify({ error: { message: 'Temporary provider failure' } }), { status: 503 })) as typeof fetch)
+  await assert.rejects(createSasPayCheckout(input), (error: any) => error.code === 'SASPAY_CHECKOUT_UNCERTAIN')
 })
 
 test('rejects checkout URLs outside the trusted SasPay domain', async () => {
   config.saspayApiKey = 'test-key'
   config.saspayBaseUrl = 'https://sandbox-api.saspay.me'
   setupFetch((async () => new Response(JSON.stringify({ success: true, data: { id: 'session-123', checkout_url: 'https://evil.example/pay' } }), { status: 200 })) as typeof fetch)
-  await assert.rejects(createSasPayCheckout(input), (error: any) => error.code === 'SASPAY_CHECKOUT_URL_INVALID')
+  await assert.rejects(createSasPayCheckout(input), (error: any) => error.code === 'SASPAY_CHECKOUT_UNCERTAIN')
 })
 
 test('does not retry an uncertain network failure that could have created a session', async () => {
