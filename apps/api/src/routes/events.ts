@@ -8,6 +8,7 @@ import { HttpError } from '../lib/errors'
 import { prisma } from '../lib/prisma'
 import { verifyAccessToken } from '../lib/tokens'
 import { createSasPayCheckout } from '../lib/saspay'
+import { persistProviderSession } from '../lib/saspaySessionPersistence'
 import { config } from '../config'
 import { storeOptimizedImage } from '../lib/images'
 
@@ -178,10 +179,10 @@ export async function eventRoutes(app: FastifyInstance) {
       providerSessionCreated = true
       // Le webhook peut arriver avant la fin de cette requête HTTP. Ne jamais
       // écraser un paiement déjà confirmé par un retour tardif de création de session.
-      await prisma.event.updateMany({
+      await persistProviderSession(() => prisma.event.updateMany({
         where: { id: event.id, creationFeeStatus: 'INITIATING' },
         data: { creationFeeStatus: 'PENDING', creationFeeSasPaySessionId: checkout.sessionId },
-      })
+      }))
       const updated = await prisma.event.findUniqueOrThrow({ where: { id: event.id }, include: eventInclude })
       return reply.code(201).send({ event: updated, checkoutUrl: checkout.checkoutUrl, creationFee: 1000 })
     } catch (error) {
@@ -216,10 +217,10 @@ export async function eventRoutes(app: FastifyInstance) {
         metadata: { purpose: 'EVENT_CREATION_FEE', record_id: event.id, event_id: event.id },
       })
       providerSessionCreated = true
-      await prisma.event.updateMany({
+      await persistProviderSession(() => prisma.event.updateMany({
         where: { id, creationFeeStatus: 'INITIATING' },
         data: { creationFeeStatus: 'PENDING', creationFeeSasPaySessionId: checkout.sessionId },
-      })
+      }))
       return reply.code(201).send({ checkoutUrl: checkout.checkoutUrl, creationFee: 1000 })
     } catch (error) {
       if (!providerSessionCreated && !(error instanceof HttpError && error.code === 'SASPAY_CHECKOUT_UNCERTAIN')) {
@@ -374,10 +375,10 @@ export async function eventRoutes(app: FastifyInstance) {
       }
       throw error
     }
-    const persisted = await prisma.eventTicketLot.updateMany({
+    const persisted = await persistProviderSession(() => prisma.eventTicketLot.updateMany({
       where: { id: lot.lot.id, status: 'INITIATING' },
       data: { status: 'PENDING', saspaySessionId: checkout.sessionId, checkoutUrl: checkout.checkoutUrl },
-    })
+    }))
     if (persisted.count !== 1) {
       const latest = await prisma.eventTicketLot.findUnique({ where: { id: lot.lot.id }, select: { status: true } })
       if (latest?.status !== 'PAID') throw new HttpError(409, 'TICKET_LOT_STATE_CHANGED', 'Le statut de cet achat a changé. Actualisez la page.')
@@ -434,7 +435,7 @@ export async function eventRoutes(app: FastifyInstance) {
         metadata: { purpose: 'EVENT_STAND_SALE', record_id: booking.id, event_id: params.eventId },
       })
       providerSessionCreated = true
-      const saved = await prisma.eventStandBooking.update({ where: { id: booking.id }, data: { saspaySessionId: checkout.sessionId, checkoutUrl: checkout.checkoutUrl } })
+      const saved = await persistProviderSession(() => prisma.eventStandBooking.update({ where: { id: booking.id }, data: { saspaySessionId: checkout.sessionId, checkoutUrl: checkout.checkoutUrl } }))
       return reply.code(201).send({ booking: { id: saved.id, reference: saved.reference, quantity: saved.quantity, totalCents: saved.totalCents }, checkoutUrl: checkout.checkoutUrl })
     } catch (error) {
       if (!providerSessionCreated && !(error instanceof HttpError && error.code === 'SASPAY_CHECKOUT_UNCERTAIN')) {
@@ -577,10 +578,10 @@ export async function eventRoutes(app: FastifyInstance) {
         metadata: { purpose: 'EVENT_TICKET_SALE', record_id: booking.id, event_id: eventId },
       })
       providerSessionCreated = true
-      await prisma.eventBooking.update({
+      await persistProviderSession(() => prisma.eventBooking.update({
         where: { id: booking.id },
         data: { saspaySessionId: checkout.sessionId, checkoutUrl: checkout.checkoutUrl },
-      })
+      }))
       return reply.code(201).send({
         booking: { id: booking.id, reference: booking.reference, paymentStatus: booking.paymentStatus, tickets: [] },
         checkoutUrl: checkout.checkoutUrl,
