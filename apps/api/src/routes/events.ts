@@ -352,7 +352,7 @@ export async function eventRoutes(app: FastifyInstance) {
       where: { id: eventId },
       select: { id: true, title: true, establishmentId: true, createdById: true, startsAt: true },
     })
-    if (!event || !rep || rep.id !== event.establishmentId) throw new HttpError(403, 'EVENT_REPRESENTATIVE_REQUIRED', 'Seul le représentant de l’établissement peut acheter des lots.')
+    if (!event || !canManageEvent(request.user!.id, rep, event)) throw new HttpError(403, 'EVENT_REPRESENTATIVE_REQUIRED', 'Seul le représentant de l’établissement peut acheter des lots.')
     if (event.startsAt <= new Date()) throw new HttpError(409, 'EVENT_ALREADY_STARTED', 'La vente de tickets est fermée.')
     const lot = await prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${eventId}, 0))`
@@ -654,7 +654,7 @@ export async function eventRoutes(app: FastifyInstance) {
     const { id } = idSchema.parse(request.params)
     const rep = await representativeFor(request.user!.id)
     const event = await prisma.event.findUnique({ where: { id }, select: { id: true, establishmentId: true, createdById: true } })
-    if (!event || !rep || rep.id !== event.establishmentId) throw new HttpError(404, 'EVENT_NOT_FOUND', 'Événement introuvable.')
+    if (!event || !canManageEvent(request.user!.id, rep, event)) throw new HttpError(404, 'EVENT_NOT_FOUND', 'Événement introuvable.')
     const paidLots = await prisma.eventTicketLot.count({ where: { eventId: id, representativeUserId: request.user!.id, status: 'PAID' } })
     const access = await prisma.eventScannerAccess.findUnique({ where: { eventId_representativeUserId: { eventId: id, representativeUserId: request.user!.id } }, select: { id: true, expiresAt: true, revokedAt: true } })
     return { eligible: paidLots > 0, active: Boolean(access && !access.revokedAt && access.expiresAt > new Date()), expiresAt: access?.expiresAt ?? null }
@@ -664,7 +664,7 @@ export async function eventRoutes(app: FastifyInstance) {
     const { id } = idSchema.parse(request.params)
     const rep = await representativeFor(request.user!.id)
     const event = await prisma.event.findUnique({ where: { id }, select: { id: true, title: true, establishmentId: true, createdById: true, startsAt: true, endsAt: true } })
-    if (!event || !rep || rep.id !== event.establishmentId) throw new HttpError(404, 'EVENT_NOT_FOUND', 'Événement introuvable.')
+    if (!event || !canManageEvent(request.user!.id, rep, event)) throw new HttpError(404, 'EVENT_NOT_FOUND', 'Événement introuvable.')
     const paidLots = await prisma.eventTicketLot.count({ where: { eventId: id, representativeUserId: request.user!.id, status: 'PAID' } })
     if (!paidLots) throw new HttpError(403, 'TICKET_LOT_PAYMENT_REQUIRED', 'Achetez au moins un lot de tickets avant de créer l’accès des collaborateurs.')
     const accessToken = randomBytes(32).toString('hex')
@@ -685,7 +685,7 @@ export async function eventRoutes(app: FastifyInstance) {
     const { id } = idSchema.parse(request.params)
     const rep = await representativeFor(request.user!.id)
     const event = await prisma.event.findUnique({ where: { id }, select: { establishmentId: true, createdById: true } })
-    if (!event || !rep || rep.id !== event.establishmentId) throw new HttpError(404, 'EVENT_NOT_FOUND', 'Événement introuvable.')
+    if (!event || !canManageEvent(request.user!.id, rep, event)) throw new HttpError(404, 'EVENT_NOT_FOUND', 'Événement introuvable.')
     await prisma.eventScannerAccess.updateMany({
       where: { eventId: id, representativeUserId: request.user!.id, revokedAt: null },
       data: { revokedAt: new Date() },
