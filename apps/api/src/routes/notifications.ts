@@ -90,8 +90,9 @@ export async function notificationRoutes(app: FastifyInstance) {
     return { ok: true }
   })
 
-  app.get('/notifications', guard, async (request) => {
-    await runSubscriptionReminders()
+  app.get('/notifications', { ...guard, config: { rateLimit: { max: 60, timeWindow: '1 minute' } } }, async (request) => {
+    // Les traitements globaux de rappels sont réservés à l'endpoint interne
+    // protégé par secret. Une lecture utilisateur ne doit jamais lancer un cron.
     const userId = request.user!.id
     const [notifications, unreadCount] = await Promise.all([
       prisma.notification.findMany({
