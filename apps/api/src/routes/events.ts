@@ -9,6 +9,7 @@ import { prisma } from '../lib/prisma'
 import { verifyAccessToken } from '../lib/tokens'
 import { createSasPayCheckout } from '../lib/saspay'
 import { persistProviderSession } from '../lib/saspaySessionPersistence'
+import { httpsUrlSchema } from '../lib/securityValidation'
 import { config } from '../config'
 import { storeOptimizedImage } from '../lib/images'
 
@@ -18,7 +19,7 @@ const eventInput = z.object({
   title: z.string().trim().min(3).max(180),
   description: z.string().trim().min(10).max(10000),
   location: z.string().trim().min(2).max(240),
-  coverUrl: z.string().url().max(500),
+  coverUrl: httpsUrlSchema,
   payoutProvider: z.enum(['ORANGE_MONEY', 'MOOV_MONEY']),
   payoutPhone: z.string().trim().transform((value) => value.replace(/[ ().-]/g, '')).refine((value) => /^(?:[+]226)?[0-9]{8}$/.test(value), 'Saisissez un numéro burkinabè valide de 8 chiffres, avec ou sans indicatif +226.').transform((value) => `+226${value.replace(/^[+]226/, '')}`),
   startsAt: z.string().datetime(),
