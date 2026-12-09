@@ -60,17 +60,26 @@ export async function createSasPayCheckout(input: CheckoutInput) {
   try {
     result = await response.json() as SasPayCheckoutResponse
   } catch {
-    throw new HttpError(502, 'SASPAY_INVALID_RESPONSE', 'SasPay a retourné une réponse illisible.')
+    // Une réponse illisible ne permet pas de savoir si le fournisseur a créé la session.
+    throw new HttpError(502, 'SASPAY_CHECKOUT_UNCERTAIN', 'La réponse de SasPay est illisible et la création de session est incertaine. Ne relancez pas le paiement.')
   }
-  if (!response.ok || result.success !== true || !result.data?.id || !result.data.checkout_url) {
-    throw new HttpError(502, 'SASPAY_CHECKOUT_FAILED', result.error?.message || 'SasPay n’a pas pu créer la session de paiement.')
+  if (!response.ok) {
+    if (response.status === 408 || response.status >= 500) {
+      throw new HttpError(502, 'SASPAY_CHECKOUT_UNCERTAIN', 'SasPay a rencontré une erreur après réception de la demande. Vérifiez le statut avant de recommencer.')
+    }
+    throw new HttpError(502, 'SASPAY_CHECKOUT_FAILED', result.error?.message || 'SasPay a refusé la création de la session de paiement.')
+  }
+  if (result.success !== true || !result.data?.id || !result.data.checkout_url) {
+    throw new HttpError(502, 'SASPAY_CHECKOUT_UNCERTAIN', 'SasPay n’a pas retourné les informations attendues. Vérifiez le statut avant de recommencer.')
   }
   let checkout: URL
   try { checkout = new URL(result.data.checkout_url) } catch {
     throw new HttpError(502, 'SASPAY_CHECKOUT_URL_INVALID', 'SasPay a retourné un lien de paiement invalide.')
   }
   if (checkout.protocol !== 'https:' || !(checkout.hostname === 'saspay.me' || checkout.hostname.endsWith('.saspay.me'))) {
-    throw new HttpError(502, 'SASPAY_CHECKOUT_URL_INVALID', 'Le domaine du lien de paiement SasPay est invalide.')
+    // L'identifiant de session existe : ne pas libérer les réservations tant que
+    // le statut de cette session fournisseur n'a pas été rapproché.
+    throw new HttpError(502, 'SASPAY_CHECKOUT_UNCERTAIN', 'SasPay a créé une session mais retourné un lien non fiable. Contactez le support avant toute nouvelle tentative.')
   }
   return { sessionId: result.data.id, checkoutUrl: checkout.toString() }
 }

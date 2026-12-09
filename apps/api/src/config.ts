@@ -13,11 +13,15 @@ if (!jwtSecret || jwtSecret.length < 32) {
   throw new Error('JWT_SECRET doit contenir au moins 32 caractères.')
 }
 
+const nodeEnv = process.env.NODE_ENV ?? 'development'
 const frontendUrl = process.env.FRONTEND_URL ?? 'http://localhost:5173'
 const frontendUrls = [...new Set([frontendUrl].map((value) => {
   try { return new URL(value.trim()).origin } catch { return null }
 }).filter((value): value is string => value !== null))]
-const secureCookies = process.env.NODE_ENV === 'production' || frontendUrls.some((origin) => origin.startsWith('https://'))
+if (nodeEnv === 'production' && (frontendUrls.length !== 1 || !frontendUrls[0]?.startsWith('https://'))) {
+  throw new Error('FRONTEND_URL doit être une URL HTTPS valide en production.')
+}
+const secureCookies = nodeEnv === 'production' || frontendUrls.some((origin) => origin.startsWith('https://'))
 
 export const config = {
   databaseUrl: process.env.DATABASE_URL ?? '',
@@ -25,7 +29,7 @@ export const config = {
   frontendUrl,
   frontendUrls,
   port: Number(process.env.PORT ?? process.env.API_PORT ?? 3000),
-  nodeEnv: process.env.NODE_ENV ?? (secureCookies ? 'production' : 'development'),
+  nodeEnv,
   secureCookies,
   uploadsDir: join(here, '..', 'uploads'),
   supabaseUrl: process.env.SUPABASE_URL?.replace(/\/+$/, '') ?? '',

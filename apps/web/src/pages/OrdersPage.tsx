@@ -40,6 +40,8 @@ function OrderList({ groups, title, empty }: { groups: OrderGroupDto[]; title: s
         </div>
         <div className="flex max-w-full flex-wrap items-center justify-start gap-2 sm:justify-end">
           <Badge tone={orderStatusTones[g.status]} dot>{orderStatusLabels[g.status]}</Badge>
+          {g.paymentStatus === 'PENDING' && <Badge tone="accent">Paiement en attente</Badge>}
+          {g.paymentStatus === 'FAILED' && <Badge tone="neutral">Paiement échoué</Badge>}
           <span className="whitespace-nowrap text-sm font-bold">{formatPrice(g.totalCents)}</span>
         </div>
       </div>
@@ -47,6 +49,7 @@ function OrderList({ groups, title, empty }: { groups: OrderGroupDto[]; title: s
         <StoreIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-600" />
         <span className="min-w-0 break-words">{g.orders.map((o) => o.merchant.name).join(' · ')}</span>
       </p>
+      {g.paymentStatus === 'PENDING' && g.checkoutUrl && <a href={g.checkoutUrl} target="_blank" rel="noopener noreferrer" className={`${buttonStyles({ variant: 'primary', size: 'sm' })} mt-3 mr-3`}>Reprendre le paiement</a>}
       <Link to="/commande/$reference" params={{ reference: g.reference }} search={{}} className="mt-3 inline-flex min-h-9 items-center text-xs font-bold text-brand-700">Voir le suivi →</Link>
     </Card>
   ))}</div>

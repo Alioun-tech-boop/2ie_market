@@ -6,11 +6,11 @@ import multipart from '@fastify/multipart'
 import rateLimit from '@fastify/rate-limit'
 import fastifyStatic from '@fastify/static'
 import { Prisma } from '@prisma/client'
-import ipaddr from 'ipaddr.js'
 import Fastify, { type FastifyError } from 'fastify'
 import { ZodError } from 'zod/v3'
 import { config } from './config'
 import { HttpError } from './lib/errors'
+import { normalizeClientNetwork } from './lib/rateLimitKey'
 import { adminRoutes } from './routes/admin'
 import { eventRoutes } from './routes/events'
 import { authRoutes } from './routes/auth'
@@ -24,23 +24,6 @@ import { subscriptionRoutes } from './routes/subscriptions'
 import { runSubscriptionReminders } from './lib/subscriptionReminders'
 import { saspayWebhookRoutes } from './routes/saspayWebhook'
 
-function normalizeClientNetwork(ip: string): string {
-  if (ipaddr.IPv6.isValid(ip)) {
-    const address = ipaddr.IPv6.parse(ip)
-    if (address.isIPv4MappedAddress()) {
-      return `ipv4:${address.toIPv4Address().toString()}`
-    }
-    // Une adresse IPv6 peut tourner à l'intérieur d'un /64.
-    // Regrouper les quatre premiers groupes (64 bits) empêche de contourner
-    // les quotas en changeant uniquement la partie hôte de l'adresse.
-    const prefix64 = address.parts.slice(0, 4).map((part) => part.toString(16)).join(':')
-    return `ipv6:${prefix64}::/64`
-  }
-  if (ipaddr.IPv4.isValid(ip)) {
-    return `ipv4:${ipaddr.IPv4.parse(ip).toString()}`
-  }
-  return 'unknown'
-}
 
 export async function buildApp() {
   const app = Fastify({
@@ -57,37 +40,12 @@ export async function buildApp() {
     max: 1000,
     timeWindow: '1 minute',
     hook: 'preHandler',
-    // Render achemine le trafic entrant via Cloudflare. CF-Connecting-IP
-    // est ajouté par l'edge Cloudflare avec l'adresse du visiteur.
-    // trustProxy reste désactivé : X-Forwarded-For et les autres en-têtes
-    // de proxy ne sont jamais interprétés par Fastify.
-    keyGenerator: (request) => {
-      const path = request.url.split('?')[0] ?? request.url
-
-      // N'accepter CF-Connecting-IP qu'après validation stricte IPv4/IPv6.
-      const cfConnectingIp = request.headers['cf-connecting-ip']
-      const clientIp =
-        typeof cfConnectingIp === 'string' &&
-        (ipaddr.IPv4.isValid(cfConnectingIp) || ipaddr.IPv6.isValid(cfConnectingIp))
-          ? cfConnectingIp
-          : request.ip
-      const ip = normalizeClientNetwork(clientIp)
-
-      // La combinaison IP + e-mail empêche un tiers de bloquer le quota
-      // d'une victime à distance en ne connaissant que son adresse e-mail.
-      if (path.endsWith('/auth/login') || path.endsWith('/auth/register')) {
-        const email = (request.body as { email?: unknown } | undefined)?.email
-        if (typeof email === 'string' && email.trim()) {
-          return `${ip}:auth:${path}:${email.trim().toLowerCase()}`
-        }
-      }
-
-      if (path.endsWith('/auth/refresh')) {
-        return `${ip}:refresh`
-      }
-
-      return ip
-    },
+    // N'utiliser que l'adresse du socket observée par Fastify.
+    // trustProxy=false est volontaire : les en-têtes transmis par le client
+    // (CF-Connecting-IP, X-Forwarded-For, X-Real-IP) ne sont pas des preuves.
+    // En cas de proxy partagé, cela peut rendre le quota plus strict, jamais
+    // permettre à un client de choisir son identité réseau.
+    keyGenerator: (request) => normalizeClientNetwork(request.ip),
   })
   await app.register(multipart, {
     limits: {

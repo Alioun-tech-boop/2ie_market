@@ -1,3 +1,4 @@
+import { TWO_IE_ESTABLISHMENT_ID } from '@2ie/shared'
 import {
   Prisma,
   type DeliveryMode,
@@ -90,6 +91,8 @@ export interface OrderGroupDto {
   id: string
   reference: string
   status: OrderStatus
+  paymentStatus: string
+  checkoutUrl: string | null
   totalCents: number
   deliveryFeeCents: number
   currency: string
@@ -206,6 +209,8 @@ export function toOrderGroupDto(group: OrderGroupRecord): OrderGroupDto {
     id: group.id,
     reference: group.reference,
     status: group.status,
+    paymentStatus: group.paymentStatus,
+    checkoutUrl: group.checkoutUrl,
     totalCents: group.totalCents,
     deliveryFeeCents: group.deliveryMode === 'COURIER_DELIVERY' ? 0 : group.deliveryFeeCents,
     currency: group.currency,

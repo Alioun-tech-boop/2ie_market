@@ -1,12 +1,14 @@
-import { createHmac, timingSafeEqual, randomBytes, createHash } from 'node:crypto'
+import { randomBytes, createHash } from 'node:crypto'
 import { Readable } from 'node:stream'
 import type { FastifyInstance } from 'fastify'
 import { Prisma } from '@prisma/client'
 import { z } from 'zod/v3'
 import { config } from '../config'
+import { verifySasPayWebhookSignature } from '../lib/saspayWebhookSecurity'
 import { HttpError } from '../lib/errors'
 import { prisma } from '../lib/prisma'
-import { sendSubscriptionRenewalEmail, sendTicketPaymentEmail } from '../lib/transactionalEmails'
+import { sendSubscriptionRenewalEmail, sendTicketPaymentEmail, sendNewOrderEmail } from '../lib/transactionalEmails'
+import { publishNotification, toNotificationDto, type NotificationDto } from '../lib/notifications'
 
 const webhookSchema = z.object({
   event: z.string().min(1).max(80),
@@ -22,13 +24,7 @@ const webhookSchema = z.object({
 }).passthrough()
 
 function validSignature(rawBody: Buffer, signature: string, timestamp: string) {
-  if (!config.saspayWebhookSecret || !/^\d{10,}$/.test(timestamp) || !/^[a-f0-9]{64}$/.test(signature)) return false
-  const seconds = Number(timestamp)
-  if (!Number.isSafeInteger(seconds) || Math.abs(Math.floor(Date.now() / 1000) - seconds) > 300) return false
-  const expected = createHmac('sha256', config.saspayWebhookSecret)
-    .update(timestamp).update('.').update(rawBody).digest()
-  const supplied = Buffer.from(signature, 'hex')
-  return supplied.length === expected.length && timingSafeEqual(supplied, expected)
+  return verifySasPayWebhookSignature(rawBody, signature, timestamp, config.saspayWebhookSecret)
 }
 
 const qrDigest = (value: string) => createHash('sha256').update(value).digest('hex')
@@ -54,7 +50,7 @@ async function recordPaymentLedger(
     payload: Prisma.InputJsonValue
   },
 ) {
-  const platformPurpose = ['MERCHANT_SUBSCRIPTION', 'EVENT_CREATION_FEE', 'EVENT_TICKET_LOT'].includes(input.purpose)
+  const platformPurpose = ['MERCHANT_SUBSCRIPTION', 'EVENT_CREATION_FEE', 'EVENT_TICKET_LOT', 'STORE_ORDER_GROUP'].includes(input.purpose)
   const destinationKey = platformPurpose ? 'STUDIFY_PLATFORM' : `EVENT:${input.eventId ?? 'UNASSIGNED'}`
   await tx.paymentLedgerEntry.upsert({
     where: { providerTransactionId: input.transactionId },
@@ -83,7 +79,21 @@ async function recordPaymentLedger(
   })
 }
 
-export async function saspayWebhookRoutes(app: FastifyInstance) {
+export async function saspayWebhookRoutes(
+  app: FastifyInstance,
+  dependencies: {
+    prisma?: typeof prisma
+    publishNotification?: typeof publishNotification
+    sendSubscriptionRenewalEmail?: typeof sendSubscriptionRenewalEmail
+    sendTicketPaymentEmail?: typeof sendTicketPaymentEmail
+    sendNewOrderEmail?: typeof sendNewOrderEmail
+  } = {},
+) {
+  const db = dependencies.prisma ?? prisma
+  const notify = dependencies.publishNotification ?? publishNotification
+  const sendRenewalEmail = dependencies.sendSubscriptionRenewalEmail ?? sendSubscriptionRenewalEmail
+  const sendTicketEmail = dependencies.sendTicketPaymentEmail ?? sendTicketPaymentEmail
+  const sendOrderEmail = dependencies.sendNewOrderEmail ?? sendNewOrderEmail
   app.post('/webhooks/saspay', {
     bodyLimit: 256 * 1024,
     preParsing: async (request, _reply, payload) => {
@@ -125,7 +135,7 @@ export async function saspayWebhookRoutes(app: FastifyInstance) {
     const recordId = typeof metadata.record_id === 'string' ? metadata.record_id : ''
     const rawEventId = typeof metadata.event_id === 'string' ? metadata.event_id : (purpose === 'EVENT_CREATION_FEE' ? recordId : '')
     const eventId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(rawEventId) ? rawEventId : null
-    if (!recordId || !['MERCHANT_SUBSCRIPTION', 'EVENT_CREATION_FEE', 'EVENT_TICKET_LOT', 'EVENT_TICKET_SALE', 'EVENT_STAND_SALE'].includes(String(purpose))) {
+    if (!recordId || !['MERCHANT_SUBSCRIPTION', 'EVENT_CREATION_FEE', 'EVENT_TICKET_LOT', 'EVENT_TICKET_SALE', 'EVENT_STAND_SALE', 'STORE_ORDER_GROUP'].includes(String(purpose))) {
       return reply.code(200).send({ ok: true })
     }
 
@@ -134,20 +144,78 @@ export async function saspayWebhookRoutes(app: FastifyInstance) {
     if (!succeeded && !failed) return reply.code(200).send({ ok: true })
 
     const receivedAmount = Number(data.amount)
+    const orderNotifications: Array<{ userId: string; notification: NotificationDto }> = []
     if (!Number.isFinite(receivedAmount) || !Number.isInteger(receivedAmount) || data.currency !== 'XOF') {
       request.log.warn({ providerTransactionId: data.id }, 'SasPay webhook amount or currency rejected')
       return reply.code(200).send({ ok: true })
     }
 
     try {
-      await prisma.$transaction(async (tx) => {
-        await tx.sasPayWebhookEvent.create({
-          data: {
-            providerTransactionId: data.id,
-            eventType: event.data.event,
+      await db.$transaction(async (tx) => {
+        if (purpose === 'STORE_ORDER_GROUP') {
+          const group = await tx.orderGroup.findUnique({
+            where: { id: recordId },
+            include: { orders: { include: { items: true, store: { select: { id: true, name: true, ownerId: true } } } } },
+          })
+          if (!group || group.paymentStatus !== 'PENDING' || group.totalCents !== receivedAmount) return
+          if (succeeded) {
+            await tx.orderGroup.update({
+              where: { id: group.id },
+              data: { paymentStatus: 'PAID', providerTransactionId: data.id },
+            })
+            for (const order of group.orders) {
+              const notification = await tx.notification.create({
+                data: {
+                  userId: order.store.ownerId,
+                  type: 'NEW_ORDER',
+                  payload: {
+                    groupReference: group.reference,
+                    orderNumber: order.orderNumber,
+                    totalCents: order.totalCents,
+                    storeName: order.store.name,
+                    clientName: order.snapshotClientName,
+                    locationRef: order.snapshotLocationRef,
+                    itemsCount: order.items.length,
+                  },
+                },
+              })
+              orderNotifications.push({ userId: order.store.ownerId, notification: toNotificationDto(notification) })
+            }
+          } else {
+            await tx.orderGroup.update({
+              where: { id: group.id },
+              data: { paymentStatus: 'FAILED', status: 'CANCELLED' },
+            })
+            for (const order of group.orders) {
+              await tx.order.updateMany({
+                where: { id: order.id, status: 'PENDING' },
+                data: { status: 'CANCELLED', statusUpdatedAt: new Date() },
+              })
+              for (const item of order.items) {
+                if (!item.listingId) continue
+                await tx.listing.updateMany({
+                  where: { id: item.listingId },
+                  data: { quantity: { increment: item.quantity }, availability: 'AVAILABLE' },
+                })
+              }
+            }
+          }
+          await recordPaymentLedger(tx, {
+            transactionId: data.id,
+            purpose: String(purpose),
+            recordId,
+            eventId: null,
+            amount: receivedAmount,
+            chargedAmount: optionalInteger(data.charged),
+            netAmount: optionalInteger(data.net_amount),
+            status: succeeded ? 'SUCCEEDED' : 'FAILED',
             payload: parsed as Prisma.InputJsonValue,
-          },
-        })
+          })
+          await tx.sasPayWebhookEvent.create({
+            data: { providerTransactionId: data.id, eventType: event.data.event, payload: parsed as Prisma.InputJsonValue },
+          })
+          return
+        }
 
         if (purpose === 'MERCHANT_SUBSCRIPTION') {
           const payment = await tx.merchantSubscriptionPayment.findUnique({
@@ -190,6 +258,9 @@ export async function saspayWebhookRoutes(app: FastifyInstance) {
             status: succeeded ? 'SUCCEEDED' : 'FAILED',
             payload: parsed as Prisma.InputJsonValue,
           })
+          await tx.sasPayWebhookEvent.create({
+            data: { providerTransactionId: data.id, eventType: event.data.event, payload: parsed as Prisma.InputJsonValue },
+          })
           return
         }
 
@@ -221,6 +292,9 @@ export async function saspayWebhookRoutes(app: FastifyInstance) {
             netAmount: optionalInteger(data.net_amount),
             status: succeeded ? 'SUCCEEDED' : 'FAILED',
             payload: parsed as Prisma.InputJsonValue,
+          })
+          await tx.sasPayWebhookEvent.create({
+            data: { providerTransactionId: data.id, eventType: event.data.event, payload: parsed as Prisma.InputJsonValue },
           })
           return
         }
@@ -255,6 +329,9 @@ export async function saspayWebhookRoutes(app: FastifyInstance) {
             status: succeeded ? 'SUCCEEDED' : 'FAILED',
             payload: parsed as Prisma.InputJsonValue,
           })
+          await tx.sasPayWebhookEvent.create({
+            data: { providerTransactionId: data.id, eventType: event.data.event, payload: parsed as Prisma.InputJsonValue },
+          })
           return
         }
 
@@ -281,6 +358,9 @@ export async function saspayWebhookRoutes(app: FastifyInstance) {
             netAmount: optionalInteger(data.net_amount),
             status: succeeded ? 'SUCCEEDED' : 'FAILED',
             payload: parsed as Prisma.InputJsonValue,
+          })
+          await tx.sasPayWebhookEvent.create({
+            data: { providerTransactionId: data.id, eventType: event.data.event, payload: parsed as Prisma.InputJsonValue },
           })
           return
         }
@@ -329,7 +409,15 @@ export async function saspayWebhookRoutes(app: FastifyInstance) {
             status: succeeded ? 'SUCCEEDED' : 'FAILED',
             payload: parsed as Prisma.InputJsonValue,
           })
-          
+        await tx.sasPayWebhookEvent.create({
+          data: { providerTransactionId: data.id, eventType: event.data.event, payload: parsed as Prisma.InputJsonValue },
+        })
+      }, {
+        // Un paiement peut recevoir plusieurs callbacks distincts en parallèle.
+        // Serializable empêche deux transactions de valider le même enregistrement
+        // (et de créer deux billets, deux notifications ou deux remboursements de stock).
+        // En cas de conflit PostgreSQL, on renvoie 500 pour que SasPay réessaie.
+        isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
       })
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
@@ -338,14 +426,41 @@ export async function saspayWebhookRoutes(app: FastifyInstance) {
       request.log.error({ err: error, providerTransactionId: data.id }, 'SasPay webhook processing failed')
       return reply.code(500).send({ ok: false })
     }
+    for (const pending of orderNotifications) notify(pending.userId, pending.notification)
     try {
+      if (succeeded && purpose === 'STORE_ORDER_GROUP') {
+        const group = await db.orderGroup.findUnique({
+          where: { id: recordId },
+          include: {
+            orders: {
+              include: {
+                items: true,
+                store: { include: { owner: { select: { id: true, email: true, firstName: true } } } },
+              },
+            },
+          },
+        })
+        if (group?.paymentStatus === 'PAID') {
+          for (const order of group.orders) {
+            void sendOrderEmail({
+              to: order.store.owner.email,
+              firstName: order.store.owner.firstName,
+              storeName: order.store.name,
+              orderNumber: order.orderNumber,
+              totalCents: order.totalCents,
+              clientName: order.snapshotClientName,
+              items: order.items.map((item) => ({ title: item.snapshotTitle, quantity: item.quantity, lineTotalCents: item.lineTotalCents })),
+            }).catch((error) => request.log.error({ err: error, orderId: order.id }, 'Unable to send paid order email'))
+          }
+        }
+      }
       if (succeeded && purpose === 'MERCHANT_SUBSCRIPTION') {
-      const payment = await prisma.merchantSubscriptionPayment.findUnique({
+      const payment = await db.merchantSubscriptionPayment.findUnique({
         where: { id: recordId },
         include: { store: { include: { owner: { select: { email: true, firstName: true } } } } },
       })
       if (payment?.status === 'APPROVED' && payment.store.subscriptionExpiresAt) {
-        void sendSubscriptionRenewalEmail({
+        void sendRenewalEmail({
           to: payment.store.owner.email,
           firstName: payment.store.owner.firstName,
           storeName: payment.store.name,
@@ -356,7 +471,7 @@ export async function saspayWebhookRoutes(app: FastifyInstance) {
       }
     }
     if (succeeded && purpose === 'EVENT_TICKET_SALE') {
-      const booking = await prisma.eventBooking.findUnique({
+      const booking = await db.eventBooking.findUnique({
         where: { id: recordId },
         include: {
           event: { select: { title: true, startsAt: true, location: true } },
@@ -365,7 +480,7 @@ export async function saspayWebhookRoutes(app: FastifyInstance) {
         },
       })
       if (booking?.paymentStatus === 'PAID') {
-        void sendTicketPaymentEmail({
+        void sendTicketEmail({
           to: booking.user.email,
           firstName: booking.user.firstName,
           eventTitle: booking.event.title,

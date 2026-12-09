@@ -100,6 +100,8 @@ export interface OrderGroupDto {
   id: string
   reference: string
   status: OrderStatus
+  paymentStatus: 'NOT_REQUIRED' | 'PENDING' | 'PAID' | 'FAILED'
+  checkoutUrl: string | null
   totalCents: number
   deliveryFeeCents: number
   currency: string
@@ -153,7 +155,7 @@ export const ordersApi = {
   list: () => api<{ groups: OrderGroupDto[] }>('/orders'),
   getOrder: (reference: string) =>
     api<{ group: OrderGroupDto }>(`/orders/${encodeURIComponent(reference)}`),
-  checkout: (payload: CheckoutPayload) => api<{ group: OrderGroupDto }>('/orders', jsonBody('POST', payload)),
+  checkout: (payload: CheckoutPayload) => api<{ group: OrderGroupDto; checkoutUrl?: string }>('/orders', jsonBody('POST', payload)),
   availableCouriers: (id: string) => api<{ city: string; couriers: Array<{ id: string; fullName: string; phoneE164: string; coverageCities: string[]; serviceDays: string[]; startTime: string; endTime: string; availableNow: boolean }>; assignedCourier: { id: string; fullName: string } | null }>(`/me/orders/${encodeURIComponent(id)}/couriers`),
   assignCourier: (id: string, courierId: string) => api<{ whatsappUrl: string; courier: { fullName: string } }>(`/me/orders/${encodeURIComponent(id)}/courier`, jsonBody('POST', { courierId })),
   updateStatus: (id: string, status: OrderStatus) =>

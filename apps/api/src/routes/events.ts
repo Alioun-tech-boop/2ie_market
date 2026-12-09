@@ -8,6 +8,8 @@ import { HttpError } from '../lib/errors'
 import { prisma } from '../lib/prisma'
 import { verifyAccessToken } from '../lib/tokens'
 import { createSasPayCheckout } from '../lib/saspay'
+import { persistProviderSession } from '../lib/saspaySessionPersistence'
+import { httpsUrlSchema } from '../lib/securityValidation'
 import { config } from '../config'
 import { storeOptimizedImage } from '../lib/images'
 
@@ -17,7 +19,7 @@ const eventInput = z.object({
   title: z.string().trim().min(3).max(180),
   description: z.string().trim().min(10).max(10000),
   location: z.string().trim().min(2).max(240),
-  coverUrl: z.string().url().max(500),
+  coverUrl: httpsUrlSchema,
   payoutProvider: z.enum(['ORANGE_MONEY', 'MOOV_MONEY']),
   payoutPhone: z.string().trim().transform((value) => value.replace(/[ ().-]/g, '')).refine((value) => /^(?:[+]226)?[0-9]{8}$/.test(value), 'Saisissez un numéro burkinabè valide de 8 chiffres, avec ou sans indicatif +226.').transform((value) => `+226${value.replace(/^[+]226/, '')}`),
   startsAt: z.string().datetime(),
@@ -164,6 +166,7 @@ export async function eventRoutes(app: FastifyInstance) {
       where: { id: request.user!.id },
       select: { firstName: true, lastName: true, email: true, phoneE164: true },
     })
+    let providerSessionCreated = false
     try {
       const checkout = await createSasPayCheckout({
         amount: 1000,
@@ -174,17 +177,18 @@ export async function eventRoutes(app: FastifyInstance) {
         returnUrl: `${config.frontendUrl}/evenements/${event.id}?payment=event-creation`,
         metadata: { purpose: 'EVENT_CREATION_FEE', record_id: event.id, event_id: event.id },
       })
+      providerSessionCreated = true
       // Le webhook peut arriver avant la fin de cette requête HTTP. Ne jamais
       // écraser un paiement déjà confirmé par un retour tardif de création de session.
-      await prisma.event.updateMany({
+      await persistProviderSession(() => prisma.event.updateMany({
         where: { id: event.id, creationFeeStatus: 'INITIATING' },
         data: { creationFeeStatus: 'PENDING', creationFeeSasPaySessionId: checkout.sessionId },
-      })
+      }))
       const updated = await prisma.event.findUniqueOrThrow({ where: { id: event.id }, include: eventInclude })
       return reply.code(201).send({ event: updated, checkoutUrl: checkout.checkoutUrl, creationFee: 1000 })
     } catch (error) {
-      if (!(error instanceof HttpError && error.code === 'SASPAY_CHECKOUT_UNCERTAIN')) {
-        await prisma.event.update({ where: { id: event.id }, data: { creationFeeStatus: 'FAILED' } })
+      if (!providerSessionCreated && !(error instanceof HttpError && error.code === 'SASPAY_CHECKOUT_UNCERTAIN')) {
+        await prisma.event.updateMany({ where: { id: event.id, creationFeeStatus: 'INITIATING' }, data: { creationFeeStatus: 'FAILED' } })
       }
       throw error
     }
@@ -202,6 +206,7 @@ export async function eventRoutes(app: FastifyInstance) {
     })
     if (started.count !== 1) throw new HttpError(409, 'EVENT_CREATION_PAYMENT_PENDING', 'Un paiement est déjà en cours ou doit être réconcilié. Ne relancez pas le paiement.')
     const buyer = await prisma.user.findUniqueOrThrow({ where: { id: request.user!.id }, select: { firstName: true, lastName: true, email: true, phoneE164: true } })
+    let providerSessionCreated = false
     try {
       const checkout = await createSasPayCheckout({
         amount: 1000,
@@ -212,13 +217,14 @@ export async function eventRoutes(app: FastifyInstance) {
         returnUrl: `${config.frontendUrl}/evenements/${event.id}?payment=event-creation`,
         metadata: { purpose: 'EVENT_CREATION_FEE', record_id: event.id, event_id: event.id },
       })
-      await prisma.event.updateMany({
+      providerSessionCreated = true
+      await persistProviderSession(() => prisma.event.updateMany({
         where: { id, creationFeeStatus: 'INITIATING' },
         data: { creationFeeStatus: 'PENDING', creationFeeSasPaySessionId: checkout.sessionId },
-      })
+      }))
       return reply.code(201).send({ checkoutUrl: checkout.checkoutUrl, creationFee: 1000 })
     } catch (error) {
-      if (!(error instanceof HttpError && error.code === 'SASPAY_CHECKOUT_UNCERTAIN')) {
+      if (!providerSessionCreated && !(error instanceof HttpError && error.code === 'SASPAY_CHECKOUT_UNCERTAIN')) {
         await prisma.event.updateMany({ where: { id, creationFeeStatus: 'INITIATING' }, data: { creationFeeStatus: 'FAILED' } })
       }
       throw error
@@ -370,10 +376,10 @@ export async function eventRoutes(app: FastifyInstance) {
       }
       throw error
     }
-    const persisted = await prisma.eventTicketLot.updateMany({
+    const persisted = await persistProviderSession(() => prisma.eventTicketLot.updateMany({
       where: { id: lot.lot.id, status: 'INITIATING' },
       data: { status: 'PENDING', saspaySessionId: checkout.sessionId, checkoutUrl: checkout.checkoutUrl },
-    })
+    }))
     if (persisted.count !== 1) {
       const latest = await prisma.eventTicketLot.findUnique({ where: { id: lot.lot.id }, select: { status: true } })
       if (latest?.status !== 'PAID') throw new HttpError(409, 'TICKET_LOT_STATE_CHANGED', 'Le statut de cet achat a changé. Actualisez la page.')
@@ -397,16 +403,31 @@ export async function eventRoutes(app: FastifyInstance) {
     if (!(await canViewEvent(offer.event, request.user!.id))) throw new HttpError(404, 'EVENT_NOT_FOUND', 'Événement introuvable.')
     if (offer.event.startsAt <= new Date()) throw new HttpError(409, 'EVENT_ALREADY_STARTED', 'La réservation des stands est fermée.')
     const buyer = await prisma.user.findUniqueOrThrow({ where: { id: request.user!.id }, select: { firstName: true, lastName: true, email: true, phoneE164: true } })
-    const booking = await prisma.$transaction(async (tx) => {
+    const reservation = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${offer.id + ':' + request.user!.id}, 0))`
+      const pending = await tx.eventStandBooking.findFirst({
+        where: { standOfferId: offer.id, userId: request.user!.id, paymentStatus: 'PENDING' },
+        orderBy: { createdAt: 'desc' },
+      })
+      if (pending) {
+        if (pending.checkoutUrl) return { booking: pending, reused: true }
+        throw new HttpError(409, 'STAND_PAYMENT_PENDING', 'Une réservation de stand est déjà en cours de paiement. Vérifiez vos réservations avant de recommencer.')
+      }
       const capacity = await tx.eventStandOffer.updateMany({
         where: { id: offer.id, isActive: true, soldCount: { lte: offer.quota - payload.quantity } },
         data: { soldCount: { increment: payload.quantity } },
       })
       if (capacity.count !== 1) throw new HttpError(409, 'EVENT_STAND_QUOTA_EXCEEDED', 'Il ne reste pas assez de stands.')
-      return tx.eventStandBooking.create({
+      const created = await tx.eventStandBooking.create({
         data: { reference: shortRef('STD'), eventId: offer.eventId, standOfferId: offer.id, userId: request.user!.id, quantity: payload.quantity, totalCents: offer.priceCents * payload.quantity },
       })
+      return { booking: created, reused: false }
     })
+    const booking = reservation.booking
+    if (reservation.reused) {
+      return reply.code(200).send({ booking: { id: booking.id, reference: booking.reference, quantity: booking.quantity, totalCents: booking.totalCents }, checkoutUrl: booking.checkoutUrl })
+    }
+    let providerSessionCreated = false
     try {
       const checkout = await createSasPayCheckout({
         amount: booking.totalCents, description: `Studify — ${payload.quantity} stand(s) pour ${offer.event.title}`,
@@ -414,13 +435,14 @@ export async function eventRoutes(app: FastifyInstance) {
         returnUrl: `${config.frontendUrl}/evenements/${params.eventId}?payment=stand`,
         metadata: { purpose: 'EVENT_STAND_SALE', record_id: booking.id, event_id: params.eventId },
       })
-      const saved = await prisma.eventStandBooking.update({ where: { id: booking.id }, data: { saspaySessionId: checkout.sessionId, checkoutUrl: checkout.checkoutUrl } })
+      providerSessionCreated = true
+      const saved = await persistProviderSession(() => prisma.eventStandBooking.update({ where: { id: booking.id }, data: { saspaySessionId: checkout.sessionId, checkoutUrl: checkout.checkoutUrl } }))
       return reply.code(201).send({ booking: { id: saved.id, reference: saved.reference, quantity: saved.quantity, totalCents: saved.totalCents }, checkoutUrl: checkout.checkoutUrl })
     } catch (error) {
-      if (!(error instanceof HttpError && error.code === 'SASPAY_CHECKOUT_UNCERTAIN')) {
+      if (!providerSessionCreated && !(error instanceof HttpError && error.code === 'SASPAY_CHECKOUT_UNCERTAIN')) {
         await prisma.$transaction(async (tx) => {
-          await tx.eventStandBooking.update({ where: { id: booking.id }, data: { paymentStatus: 'FAILED' } })
-          await tx.eventStandOffer.update({ where: { id: offer.id }, data: { soldCount: { decrement: payload.quantity } } })
+          const failed = await tx.eventStandBooking.updateMany({ where: { id: booking.id, paymentStatus: 'PENDING' }, data: { paymentStatus: 'FAILED' } })
+          if (failed.count === 1) await tx.eventStandOffer.update({ where: { id: offer.id }, data: { soldCount: { decrement: booking.quantity } } })
         })
       }
       throw error
@@ -486,6 +508,8 @@ export async function eventRoutes(app: FastifyInstance) {
       select: { firstName: true, lastName: true, email: true, phoneE164: true },
     })
     const reservation = await prisma.$transaction(async (tx) => {
+      // Sérialise les réservations d'un même utilisateur pour une catégorie.
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${type.id + ':' + request.user!.id}, 0))`
       const existing = await tx.eventBooking.findFirst({
         where: { userId: request.user!.id, ticketTypeId: type.id, paymentStatus: 'PENDING' },
         orderBy: { createdAt: 'desc' },
@@ -543,6 +567,7 @@ export async function eventRoutes(app: FastifyInstance) {
       return reply.code(200).send({ booking: { id: booking.id, reference: booking.reference, paymentStatus: booking.paymentStatus, tickets: [] }, checkoutUrl: booking.checkoutUrl })
     }
 
+    let providerSessionCreated = false
     try {
       const checkout = await createSasPayCheckout({
         amount: booking.totalCents,
@@ -553,18 +578,20 @@ export async function eventRoutes(app: FastifyInstance) {
         returnUrl: `${config.frontendUrl}/evenements/${eventId}?payment=tickets`,
         metadata: { purpose: 'EVENT_TICKET_SALE', record_id: booking.id, event_id: eventId },
       })
-      await prisma.eventBooking.update({
+      providerSessionCreated = true
+      await persistProviderSession(() => prisma.eventBooking.update({
         where: { id: booking.id },
         data: { saspaySessionId: checkout.sessionId, checkoutUrl: checkout.checkoutUrl },
-      })
+      }))
       return reply.code(201).send({
         booking: { id: booking.id, reference: booking.reference, paymentStatus: booking.paymentStatus, tickets: [] },
         checkoutUrl: checkout.checkoutUrl,
       })
     } catch (error) {
-      if (!(error instanceof HttpError && error.code === 'SASPAY_CHECKOUT_UNCERTAIN')) {
+      if (!providerSessionCreated && !(error instanceof HttpError && error.code === 'SASPAY_CHECKOUT_UNCERTAIN')) {
         await prisma.$transaction(async (tx) => {
-          await tx.eventBooking.update({ where: { id: booking.id }, data: { paymentStatus: 'CANCELLED' } })
+          const cancelled = await tx.eventBooking.updateMany({ where: { id: booking.id, paymentStatus: 'PENDING' }, data: { paymentStatus: 'CANCELLED' } })
+          if (cancelled.count !== 1) return
           await tx.eventTicketType.update({ where: { id: type.id }, data: { soldCount: { decrement: payload.quantity } } })
           const allocations = await tx.eventTicketLotAllocation.findMany({ where: { bookingId: booking.id } })
           for (const allocation of allocations) {

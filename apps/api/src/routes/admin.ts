@@ -263,6 +263,7 @@ function toAdminOrderGroup(group: AdminOrderGroupRecord) {
     id: group.id,
     reference: group.reference,
     status: group.status,
+    paymentStatus: group.paymentStatus,
     totalCents: group.totalCents,
     currency: group.currency,
     site: group.snapshotSite,
@@ -314,6 +315,53 @@ function toAuditDto(entry: AuditRecord) {
 }
 
 export async function adminRoutes(app: FastifyInstance) {
+  app.get('/stores/order-payment', adminGuard, async () => {
+    const stores = await prisma.store.findMany({
+      where: { approvalStatus: 'APPROVED' },
+      select: {
+        id: true, name: true, slug: true, isActive: true,
+        requiresSasPayForOrders: true,
+        owner: { select: { firstName: true, lastName: true, email: true } },
+      },
+      orderBy: { name: 'asc' },
+      take: 500,
+    })
+    return { stores }
+  })
+
+  app.patch('/stores/:id/order-payment', adminWriteGuard, async (request) => {
+    const { id } = idParamSchema.parse(request.params)
+    const { enabled } = z.object({ enabled: z.boolean() }).strict().parse(request.body)
+    const store = await prisma.store.findUnique({
+      where: { id },
+      select: { id: true, name: true, approvalStatus: true, requiresSasPayForOrders: true },
+    })
+    if (!store || store.approvalStatus !== 'APPROVED') {
+      throw new HttpError(404, 'STORE_NOT_FOUND', 'Boutique validée introuvable.')
+    }
+    const updated = await prisma.$transaction(async (tx) => {
+      const changed = await tx.store.updateMany({
+        where: { id, approvalStatus: 'APPROVED', requiresSasPayForOrders: store.requiresSasPayForOrders },
+        data: { requiresSasPayForOrders: enabled },
+      })
+      if (changed.count !== 1) throw new HttpError(409, 'STORE_PAYMENT_SETTING_CHANGED', 'Le paramètre de paiement a changé. Actualisez la liste.')
+      await tx.auditLog.create({
+        data: {
+          actorId: request.user!.id,
+          action: enabled ? 'STORE_SASPAY_ORDERS_ENABLED' : 'STORE_SASPAY_ORDERS_DISABLED',
+          targetType: 'Store',
+          targetId: id,
+          meta: { storeName: store.name, previous: store.requiresSasPayForOrders, next: enabled },
+        },
+      })
+      return tx.store.findUniqueOrThrow({
+        where: { id },
+        select: { id: true, requiresSasPayForOrders: true },
+      })
+    })
+    return { store: updated }
+  })
+
   app.get('/private-proofs/:filename', adminGuard, async (request, reply) => {
     const { filename } = z.object({
       filename: z.string().regex(/^[0-9a-f-]{36}\.(?:pdf|webp)$/i),
