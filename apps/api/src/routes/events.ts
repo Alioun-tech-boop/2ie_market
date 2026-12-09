@@ -12,6 +12,7 @@ import { persistProviderSession } from '../lib/saspaySessionPersistence'
 import { httpsUrlSchema } from '../lib/securityValidation'
 import { config } from '../config'
 import { storeOptimizedImage } from '../lib/images'
+import { canManageEvent } from '../lib/eventAuthorization'
 
 const idSchema = z.object({ id: z.string().uuid() })
 const eventIdSchema = z.object({ eventId: z.string().uuid() })
@@ -70,17 +71,6 @@ async function canViewEvent(event: { visibility: 'PUBLIC' | 'ESTABLISHMENT'; est
   if (!userId || !event.establishmentId) return false
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { establishmentId: true, status: true } })
   return user?.status === 'ACTIVE' && user.establishmentId === event.establishmentId
-}
-
-function canManageEvent(
-  userId: string,
-  rep: { id: string | null } | null,
-  event: { establishmentId: string | null; createdById: string },
-): boolean {
-  if (!rep) return false
-  if (event.establishmentId) return rep.id === event.establishmentId
-  // Les événements indépendants ne sont gérés que par leur créateur exact.
-  return rep.id === null && event.createdById === userId
 }
 
 async function representativeFor(userId: string) {
