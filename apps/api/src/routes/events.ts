@@ -749,7 +749,7 @@ export async function eventRoutes(app: FastifyInstance) {
     }
   })
 
-  app.post('/events/tickets/scan', { preHandler: [authenticate], config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (request) => {
+  app.post('/events/tickets/scan', { preHandler: [authenticate], config: { rateLimit: { max: 120, timeWindow: '1 minute', keyGenerator: (request) => request.cookies.refresh_token ? `session:${digest(request.cookies.refresh_token)}` : request.ip } } }, async (request) => {
     const { token: suppliedToken } = scanInput.parse(request.body)
     const token = suppliedToken.replace(/^studify-booking:/i, '')
     const booking = await prisma.eventBooking.findUnique({
