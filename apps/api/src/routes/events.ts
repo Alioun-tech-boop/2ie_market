@@ -127,7 +127,7 @@ export async function eventRoutes(app: FastifyInstance) {
     if (event.status !== 'PUBLISHED') {
       const userId = await optionalUserId(request)
       const rep = userId ? await representativeFor(userId) : null
-      if (!canManageEvent(userId, rep, event)) throw new HttpError(404, 'EVENT_NOT_FOUND', 'Événement introuvable.')
+      if (!userId || !canManageEvent(userId, rep, event)) throw new HttpError(404, 'EVENT_NOT_FOUND', 'Événement introuvable.')
     } else if (!(await canViewEvent(event, await optionalUserId(request)))) {
       throw new HttpError(404, 'EVENT_NOT_FOUND', 'Événement introuvable.')
     }
