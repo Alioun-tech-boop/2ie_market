@@ -72,6 +72,17 @@ async function canViewEvent(event: { visibility: 'PUBLIC' | 'ESTABLISHMENT'; est
   return user?.status === 'ACTIVE' && user.establishmentId === event.establishmentId
 }
 
+function canManageEvent(
+  userId: string,
+  rep: { id: string | null } | null,
+  event: { establishmentId: string | null; createdById: string },
+): boolean {
+  if (!rep) return false
+  if (event.establishmentId) return rep.id === event.establishmentId
+  // Les événements indépendants ne sont gérés que par leur créateur exact.
+  return rep.id === null && event.createdById === userId
+}
+
 async function representativeFor(userId: string) {
   const establishment = await prisma.establishment.findFirst({
     where: { representativeUserId: userId, isActive: true, users: { some: { id: userId, status: 'ACTIVE' } } },
@@ -125,7 +136,7 @@ export async function eventRoutes(app: FastifyInstance) {
     if (event.status !== 'PUBLISHED') {
       const userId = await optionalUserId(request)
       const rep = userId ? await representativeFor(userId) : null
-      if (!rep || rep.id !== event.establishmentId) throw new HttpError(404, 'EVENT_NOT_FOUND', 'Événement introuvable.')
+      if (!canManageEvent(userId, rep, event)) throw new HttpError(404, 'EVENT_NOT_FOUND', 'Événement introuvable.')
     } else if (!(await canViewEvent(event, await optionalUserId(request)))) {
       throw new HttpError(404, 'EVENT_NOT_FOUND', 'Événement introuvable.')
     }
@@ -208,8 +219,8 @@ export async function eventRoutes(app: FastifyInstance) {
   app.post('/events/:id/creation-fee/checkout', { preHandler: authenticate }, async (request, reply) => {
     const { id } = idSchema.parse(request.params)
     const rep = await representativeFor(request.user!.id)
-    const event = await prisma.event.findUnique({ where: { id }, select: { id: true, title: true, establishmentId: true, status: true, creationFeeStatus: true } })
-    if (!event || !rep || rep.id !== event.establishmentId) throw new HttpError(404, 'EVENT_NOT_FOUND', 'Événement introuvable.')
+    const event = await prisma.event.findUnique({ where: { id }, select: { id: true, title: true, establishmentId: true, createdById: true, status: true, creationFeeStatus: true } })
+    if (!event || !canManageEvent(request.user!.id, rep, event)) throw new HttpError(404, 'EVENT_NOT_FOUND', 'Événement introuvable.')
     if (event.status !== 'DRAFT' || event.creationFeeStatus === 'PAID') throw new HttpError(409, 'EVENT_CREATION_FEE_NOT_REQUIRED', 'Les frais de création sont déjà réglés ou l’événement est publié.')
     const started = await prisma.event.updateMany({
       where: { id, creationFeeStatus: { in: ['FAILED', 'UNPAID'] } },
@@ -247,10 +258,10 @@ export async function eventRoutes(app: FastifyInstance) {
     const payload = eventInput.partial().omit({ ticketTypes: true, status: true }).strict().parse(request.body)
     const existing = await prisma.event.findUnique({
       where: { id },
-      select: { establishmentId: true, startsAt: true, endsAt: true, payoutAccount: { select: { provider: true, phone: true } } },
+      select: { establishmentId: true, createdById: true, startsAt: true, endsAt: true, payoutAccount: { select: { provider: true, phone: true } } },
     })
     const rep = await representativeFor(request.user!.id)
-    if (!existing || (!rep || rep.id !== existing.establishmentId)) throw new HttpError(404, 'EVENT_NOT_FOUND', 'Événement introuvable.')
+    if (!existing || !canManageEvent(request.user!.id, rep, existing)) throw new HttpError(404, 'EVENT_NOT_FOUND', 'Événement introuvable.')
     const nextStartsAt = payload.startsAt ? new Date(payload.startsAt) : existing.startsAt
     const nextEndsAt = payload.endsAt !== undefined ? (payload.endsAt ? new Date(payload.endsAt) : null) : existing.endsAt
     if (payload.startsAt !== undefined && nextStartsAt <= new Date()) {
@@ -307,7 +318,7 @@ export async function eventRoutes(app: FastifyInstance) {
   app.get('/events/:id/ticket-stock', { preHandler: authenticate }, async (request) => {
     const { id } = idSchema.parse(request.params)
     const rep = await representativeFor(request.user!.id)
-    const event = await prisma.event.findUnique({ where: { id }, select: { id: true, establishmentId: true } })
+    const event = await prisma.event.findUnique({ where: { id }, select: { id: true, establishmentId: true, createdById: true } })
     if (!event || !rep || rep.id !== event.establishmentId) throw new HttpError(404, 'EVENT_NOT_FOUND', 'Événement introuvable.')
     const [lots, totals] = await Promise.all([
       prisma.eventTicketLot.findMany({
@@ -673,7 +684,7 @@ export async function eventRoutes(app: FastifyInstance) {
   app.delete('/events/:id/scanner-access', { preHandler: authenticate }, async (request) => {
     const { id } = idSchema.parse(request.params)
     const rep = await representativeFor(request.user!.id)
-    const event = await prisma.event.findUnique({ where: { id }, select: { establishmentId: true } })
+    const event = await prisma.event.findUnique({ where: { id }, select: { establishmentId: true, createdById: true } })
     if (!event || !rep || rep.id !== event.establishmentId) throw new HttpError(404, 'EVENT_NOT_FOUND', 'Événement introuvable.')
     await prisma.eventScannerAccess.updateMany({
       where: { eventId: id, representativeUserId: request.user!.id, revokedAt: null },
@@ -767,7 +778,7 @@ export async function eventRoutes(app: FastifyInstance) {
     // Toujours vérifier le périmètre du contrôleur avant toute écriture, y
     // compris les journaux d'échec. Cela évite un DoS par références étrangères.
     const rep = await representativeFor(request.user!.id)
-    if (request.user!.role !== 'ADMIN' && (!rep || rep.id !== booking.event.establishmentId)) {
+    if (request.user!.role !== 'ADMIN' && !canManageEvent(request.user!.id, rep, booking.event)) {
       throw new HttpError(403, 'TICKET_SCAN_FORBIDDEN', 'Vous ne pouvez pas contrôler les billets de cet établissement.')
     }
     if (booking.paymentStatus !== 'PAID' && booking.paymentStatus !== 'FREE_CONFIRMED') {
@@ -897,7 +908,7 @@ export async function eventRoutes(app: FastifyInstance) {
     const { id } = idSchema.parse(request.params)
     const rep = await representativeFor(request.user!.id)
     const event = await prisma.event.findUnique({ where: { id }, select: { establishmentId: true } })
-    if (!event || (request.user!.role !== 'ADMIN' && (!rep || rep.id !== event.establishmentId))) {
+    if (!event || (request.user!.role !== 'ADMIN' && !canManageEvent(request.user!.id, rep, event))) {
       throw new HttpError(404, 'EVENT_NOT_FOUND', 'Événement introuvable.')
     }
     const scans = await prisma.eventTicketScanLog.findMany({
