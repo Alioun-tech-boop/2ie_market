@@ -1,3 +1,4 @@
+import { TWO_IE_ESTABLISHMENT_ID } from '@2ie/shared'
 import {
   Prisma,
   type DeliveryMode,
