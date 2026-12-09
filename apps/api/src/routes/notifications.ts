@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify'
-import { timingSafeEqual } from 'node:crypto'
+import { createHash, timingSafeEqual } from 'node:crypto'
 import { z } from 'zod/v3'
 import { config } from '../config'
 import { HttpError } from '../lib/errors'
@@ -90,7 +90,7 @@ export async function notificationRoutes(app: FastifyInstance) {
     return { ok: true }
   })
 
-  app.get('/notifications', { ...guard, config: { rateLimit: { max: 60, timeWindow: '1 minute' } } }, async (request) => {
+  app.get('/notifications', { ...guard, config: { rateLimit: { max: 60, timeWindow: '1 minute', keyGenerator: (request) => request.cookies.refresh_token ? `session:${createHash('sha256').update(request.cookies.refresh_token).digest('hex')}` : request.ip } } }, async (request) => {
     // Les traitements globaux de rappels sont réservés à l'endpoint interne
     // protégé par secret. Une lecture utilisateur ne doit jamais lancer un cron.
     const userId = request.user!.id
