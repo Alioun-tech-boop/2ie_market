@@ -395,7 +395,7 @@ export async function catalogRoutes(app: FastifyInstance) {
     }
   })
 
-  app.get('/listings/:id', { config: { rateLimit: { max: 60, timeWindow: '1 minute' } } }, async (request) => {
+  app.get('/listings/:id', async (request) => {
     const { id } = idParam.parse(request.params)
     const query = z.object({ establishmentId: z.string().uuid().optional() }).parse(request.query)
 
