@@ -79,7 +79,21 @@ async function recordPaymentLedger(
   })
 }
 
-export async function saspayWebhookRoutes(app: FastifyInstance) {
+export async function saspayWebhookRoutes(
+  app: FastifyInstance,
+  dependencies: {
+    prisma?: typeof prisma
+    publishNotification?: typeof publishNotification
+    sendSubscriptionRenewalEmail?: typeof sendSubscriptionRenewalEmail
+    sendTicketPaymentEmail?: typeof sendTicketPaymentEmail
+    sendNewOrderEmail?: typeof sendNewOrderEmail
+  } = {},
+) {
+  const db = dependencies.prisma ?? prisma
+  const notify = dependencies.publishNotification ?? publishNotification
+  const sendRenewalEmail = dependencies.sendSubscriptionRenewalEmail ?? sendSubscriptionRenewalEmail
+  const sendTicketEmail = dependencies.sendTicketPaymentEmail ?? sendTicketPaymentEmail
+  const sendOrderEmail = dependencies.sendNewOrderEmail ?? sendNewOrderEmail
   app.post('/webhooks/saspay', {
     bodyLimit: 256 * 1024,
     preParsing: async (request, _reply, payload) => {
@@ -137,7 +151,7 @@ export async function saspayWebhookRoutes(app: FastifyInstance) {
     }
 
     try {
-      await prisma.$transaction(async (tx) => {
+      await db.$transaction(async (tx) => {
         if (purpose === 'STORE_ORDER_GROUP') {
           const group = await tx.orderGroup.findUnique({
             where: { id: recordId },
@@ -412,10 +426,10 @@ export async function saspayWebhookRoutes(app: FastifyInstance) {
       request.log.error({ err: error, providerTransactionId: data.id }, 'SasPay webhook processing failed')
       return reply.code(500).send({ ok: false })
     }
-    for (const pending of orderNotifications) publishNotification(pending.userId, pending.notification)
+    for (const pending of orderNotifications) notify(pending.userId, pending.notification)
     try {
       if (succeeded && purpose === 'STORE_ORDER_GROUP') {
-        const group = await prisma.orderGroup.findUnique({
+        const group = await db.orderGroup.findUnique({
           where: { id: recordId },
           include: {
             orders: {
@@ -428,7 +442,7 @@ export async function saspayWebhookRoutes(app: FastifyInstance) {
         })
         if (group?.paymentStatus === 'PAID') {
           for (const order of group.orders) {
-            void sendNewOrderEmail({
+            void sendOrderEmail({
               to: order.store.owner.email,
               firstName: order.store.owner.firstName,
               storeName: order.store.name,
@@ -441,12 +455,12 @@ export async function saspayWebhookRoutes(app: FastifyInstance) {
         }
       }
       if (succeeded && purpose === 'MERCHANT_SUBSCRIPTION') {
-      const payment = await prisma.merchantSubscriptionPayment.findUnique({
+      const payment = await db.merchantSubscriptionPayment.findUnique({
         where: { id: recordId },
         include: { store: { include: { owner: { select: { email: true, firstName: true } } } } },
       })
       if (payment?.status === 'APPROVED' && payment.store.subscriptionExpiresAt) {
-        void sendSubscriptionRenewalEmail({
+        void sendRenewalEmail({
           to: payment.store.owner.email,
           firstName: payment.store.owner.firstName,
           storeName: payment.store.name,
@@ -457,7 +471,7 @@ export async function saspayWebhookRoutes(app: FastifyInstance) {
       }
     }
     if (succeeded && purpose === 'EVENT_TICKET_SALE') {
-      const booking = await prisma.eventBooking.findUnique({
+      const booking = await db.eventBooking.findUnique({
         where: { id: recordId },
         include: {
           event: { select: { title: true, startsAt: true, location: true } },
@@ -466,7 +480,7 @@ export async function saspayWebhookRoutes(app: FastifyInstance) {
         },
       })
       if (booking?.paymentStatus === 'PAID') {
-        void sendTicketPaymentEmail({
+        void sendTicketEmail({
           to: booking.user.email,
           firstName: booking.user.firstName,
           eventTitle: booking.event.title,
