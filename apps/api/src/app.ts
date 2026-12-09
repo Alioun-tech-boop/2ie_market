@@ -28,7 +28,15 @@ import { saspayWebhookRoutes } from './routes/saspayWebhook'
 export async function buildApp() {
   const app = Fastify({
     trustProxy: false,
-    logger: { level: config.nodeEnv === 'production' ? 'info' : 'warn' },
+    logger: {
+      level: config.nodeEnv === 'production' ? 'info' : 'warn',
+      // Les URL de scanner contiennent un jeton bearer. Ne jamais conserver
+      // les URL brutes ni les cookies/tokens d'authentification dans les logs.
+      redact: {
+        paths: ['req.url', 'req.headers.authorization', 'req.headers.cookie', "req.headers['x-studify-cron-secret']"],
+        censor: '[REDACTED]',
+      },
+    },
   })
 
   mkdirSync(config.uploadsDir, { recursive: true })
