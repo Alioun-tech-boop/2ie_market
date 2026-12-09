@@ -736,7 +736,7 @@ export async function eventRoutes(app: FastifyInstance) {
     }
   })
 
-  app.post('/events/tickets/scan', { preHandler: [authenticate] }, async (request) => {
+  app.post('/events/tickets/scan', { preHandler: [authenticate], config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (request) => {
     const { token: suppliedToken } = scanInput.parse(request.body)
     const token = suppliedToken.replace(/^studify-booking:/i, '')
     const booking = await prisma.eventBooking.findUnique({
