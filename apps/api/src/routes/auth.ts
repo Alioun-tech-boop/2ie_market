@@ -17,6 +17,7 @@ import { authorize } from '../middlewares/authorize'
 import { clearAuthCookies, setAuthCookies } from '../lib/cookies'
 import { toSelfUser, type SelfUser } from '../lib/dto'
 import { HttpError } from '../lib/errors'
+import { escapeHtml } from '../lib/htmlEscape'
 import { sendTransactionalEmail } from '../lib/email'
 import { sendWelcomeEmail } from '../lib/transactionalEmails'
 import { storeOptimizedImage } from '../lib/images'
@@ -63,8 +64,7 @@ async function sendEmailVerificationCode(user: { id: string; email: string; firs
       data: { userId: user.id, codeHash, expiresAt: new Date(Date.now() + 10 * 60 * 1000) },
     })
   })
-  const htmlEscape: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
-  const safeFirstName = user.firstName.replace(/[&<>"']/g, (character) => htmlEscape[character] ?? character)
+  const safeFirstName = escapeHtml(user.firstName)
   try {
     await sendTransactionalEmail({
       to: user.email,
@@ -305,8 +305,7 @@ export async function authRoutes(app: FastifyInstance) {
       })
 
       try {
-        const htmlEscape: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
-        const safeFirstName = user.firstName.replace(/[&<>"']/g, (character) => htmlEscape[character] ?? character)
+        const safeFirstName = escapeHtml(user.firstName)
         await sendTransactionalEmail({
           to: user.email,
           subject: 'Votre code de réinitialisation Studify',
