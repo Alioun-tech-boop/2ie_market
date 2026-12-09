@@ -748,13 +748,20 @@ export async function eventRoutes(app: FastifyInstance) {
         tickets: { select: { id: true, reference: true, status: true, qrTokenHash: true } },
       },
     })
-    if (!booking || booking.paymentStatus !== 'PAID' && booking.paymentStatus !== 'FREE_CONFIRMED') {
-      await prisma.eventTicketScanLog.create({ data: { scannerId: request.user!.id, result: 'INVALID', tokenHash: digest(token) } })
+    // Une référence inconnue ne révèle aucun événement : ne pas écrire de ligne
+    // de journal pour chaque valeur arbitraire envoyée par un compte connecté.
+    if (!booking) {
       return { valid: false, result: 'INVALID', message: 'Réservation introuvable ou non payée.' }
     }
+    // Toujours vérifier le périmètre du contrôleur avant toute écriture, y
+    // compris les journaux d'échec. Cela évite un DoS par références étrangères.
     const rep = await representativeFor(request.user!.id)
     if (request.user!.role !== 'ADMIN' && (!rep || rep.id !== booking.event.establishmentId)) {
       throw new HttpError(403, 'TICKET_SCAN_FORBIDDEN', 'Vous ne pouvez pas contrôler les billets de cet établissement.')
+    }
+    if (booking.paymentStatus !== 'PAID' && booking.paymentStatus !== 'FREE_CONFIRMED') {
+      await prisma.eventTicketScanLog.create({ data: { eventId: booking.event.id, scannerId: request.user!.id, result: 'INVALID', tokenHash: digest(token) } })
+      return { valid: false, result: 'INVALID', message: 'Réservation introuvable ou non payée.' }
     }
     if (booking.tickets.length !== booking.quantity || booking.tickets.some((ticket) => ticket.status !== 'VALID')) {
       return { valid: false, result: 'REVOKED', message: 'Certains billets de cette réservation sont annulés ou indisponibles.' }
