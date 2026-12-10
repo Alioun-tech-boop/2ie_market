@@ -20,7 +20,7 @@
     "@fastify/cors": "^11.4.3",
     "@fastify/multipart": "^10.1.9",
     "@fastify/rate-limit": "^11.3.0",
-    "@fastify/static": "^10.1.12",
+    "@fastify/static": "^11.0.0",
     "@node-rs/argon2": "^2.0.2",
     "@prisma/client": "^6.2.1",
     "@2ie/shared": "*",
