@@ -27,3 +27,5 @@ export function hashRefreshToken(token: string): string {
 }
 
 export const REFRESH_TTL_MS = 7 * 24 * 60 * 60 * 1000
+// A sliding refresh window must still have a finite lifetime from session creation.
+export const REFRESH_ABSOLUTE_TTL_MS = 30 * 24 * 60 * 60 * 1000
