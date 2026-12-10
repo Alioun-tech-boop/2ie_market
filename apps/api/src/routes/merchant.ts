@@ -320,7 +320,7 @@ export async function merchantRoutes(app: FastifyInstance) {
     return { ok: true }
   })
 
-  app.post('/me/listings/:id/photos', guard, async (request, reply) => {
+  app.post('/me/listings/:id/photos', { ...guard, config: { rateLimit: { max: 10, timeWindow: '1 hour', keyGenerator: (request) => request.cookies.refresh_token ? `session:${createHash('sha256').update(request.cookies.refresh_token).digest('hex')}` : request.ip } } }, async (request, reply) => {
     const { id } = idParam.parse(request.params)
     const current = await ownedListing(request.user!.id, id)
     const remaining = config.maxPhotosPerListing - current.photos.length
