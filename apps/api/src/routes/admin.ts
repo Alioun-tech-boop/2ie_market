@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { categorySchema, ORDER_STATUSES, SITES, slugify, updateCategorySchema } from '@2ie/shared'
@@ -78,10 +79,18 @@ const settingsSchema = z
   .strict()
 
 const idParamSchema = z.object({ id: z.string().uuid('Identifiant invalide.') })
-const adminGuard = { preHandler: [authenticate, authorize('ADMIN')] }
+const adminSessionKey = (request: { cookies: { refresh_token?: string }; ip: string }) =>
+  request.cookies.refresh_token
+    ? `admin-session:${createHash('sha256').update(request.cookies.refresh_token).digest('hex')}`
+    : request.ip
+
+const adminGuard = {
+  preHandler: [authenticate, authorize('ADMIN')],
+  config: { rateLimit: { max: 120, timeWindow: '1 minute', keyGenerator: adminSessionKey } },
+}
 const adminWriteGuard = {
   ...adminGuard,
-  config: { rateLimit: { max: 60, timeWindow: '1 minute' } },
+  config: { rateLimit: { max: 60, timeWindow: '1 minute', keyGenerator: adminSessionKey } },
 }
 
 const adminUserInclude = {
