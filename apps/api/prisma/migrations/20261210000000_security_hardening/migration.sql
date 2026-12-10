@@ -1,6 +1,7 @@
 -- Defense in depth for the Supabase public schema.
--- The application accesses PostgreSQL through its trusted server-side Prisma
--- connection (the Supabase database role was verified to have BYPASSRLS).
+-- The inspected Supabase SQL connection runs as postgres (BYPASSRLS). Before
+-- deployment, confirm Render's DATABASE_URL uses the same bypass-capable role;
+-- otherwise Prisma requests would be subject to RLS and need table policies.
 -- anon/authenticated currently have no direct table grants; do not grant them
 -- access without first designing table-specific RLS policies.
 -- The migration role is postgres. Supabase's separate supabase_admin role has
