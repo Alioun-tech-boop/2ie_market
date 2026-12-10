@@ -53,7 +53,7 @@ export async function buildApp() {
     // (CF-Connecting-IP, X-Forwarded-For, X-Real-IP) ne sont pas des preuves.
     // En cas de proxy partagé, cela peut rendre le quota plus strict, jamais
     // permettre à un client de choisir son identité réseau.
-    keyGenerator: (request) => normalizeClientNetwork(request.ip),
+    keyGenerator: (request) => rateLimitIdentity(request),
   })
   await app.register(multipart, {
     limits: {
