@@ -7,7 +7,7 @@ import { EmptyState } from '../components/ui/EmptyState'
 import { Skeleton } from '../components/ui/Skeleton'
 import { useAuth } from '../context/AuthContext'
 import { assetUrl } from '../lib/auth'
-import { defaultSearchState, marketApi, type Listing, type StoreDirectoryItem } from '../lib/market'
+import { defaultSearchState, marketApi, type Listing, type PublicCategory, type StoreDirectoryItem } from '../lib/market'
 import { eventsApi, type StudifyEvent } from '../lib/events'
 
 type SearchTab = 'ALL' | 'LISTINGS' | 'STORES' | 'EVENTS'
@@ -26,13 +26,23 @@ export default function GlobalSearchPage() {
   const [queryInput, setQueryInput] = useState(search.q ?? '')
   const [activeTab, setActiveTab] = useState<SearchTab>('ALL')
   const [listings, setListings] = useState<Listing[]>([])
+  const [categories, setCategories] = useState<PublicCategory[]>([])
   const [stores, setStores] = useState<StoreDirectoryItem[]>([])
   const [events, setEvents] = useState<StudifyEvent[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
   const q = (search.q ?? '').trim()
+  const category = search.category ?? ''
   useEffect(() => setQueryInput(q), [q])
+
+  useEffect(() => {
+    marketApi.categories().then(({ categories: result }) => setCategories(result)).catch(() => setCategories([]))
+  }, [])
+
+  useEffect(() => {
+    if (category) setActiveTab('LISTINGS')
+  }, [category])
 
   // Apply the search while the user types, with a short debounce to avoid
   // firing a network request for every keystroke.
@@ -53,7 +63,7 @@ export default function GlobalSearchPage() {
     setError('')
     const establishmentId = user?.establishment?.id || undefined
     Promise.allSettled([
-      marketApi.search({ ...defaultSearchState, q, establishmentId }),
+      marketApi.search({ ...defaultSearchState, q, category, establishmentId }),
       marketApi.stores(establishmentId),
       eventsApi.list(),
     ]).then(([listingResult, storeResult, eventResult]) => {
@@ -69,7 +79,7 @@ export default function GlobalSearchPage() {
       }
     }).finally(() => { if (active) setLoading(false) })
     return () => { active = false }
-  }, [q, status, user?.establishment?.id])
+  }, [q, category, status, user?.establishment?.id])
 
   const matchingStores = useMemo(() => {
     const needle = normalize(q)
@@ -99,8 +109,8 @@ export default function GlobalSearchPage() {
     EVENTS: matchingEvents.length,
   }
   const showListings = activeTab === 'ALL' || activeTab === 'LISTINGS'
-  const showStores = activeTab === 'ALL' || activeTab === 'STORES'
-  const showEvents = activeTab === 'ALL' || activeTab === 'EVENTS'
+  const showStores = !category && (activeTab === 'ALL' || activeTab === 'STORES')
+  const showEvents = !category && (activeTab === 'ALL' || activeTab === 'EVENTS')
 
   return <main className="global-search-page min-w-0 bg-canvas pb-16">
     <div className="sticky top-0 z-[60] w-full bg-white">
@@ -117,6 +127,12 @@ export default function GlobalSearchPage() {
         <input value={queryInput} onChange={(event) => setQueryInput(event.target.value)} placeholder="Une annonce, une boutique, un événement…" aria-label="Rechercher dans tout Studify" className="h-full min-w-0 flex-1 bg-transparent text-sm font-medium text-ink outline-none placeholder:text-neutral-400" />
         <button type="submit" className="rounded-xl bg-black px-4 py-2 text-xs font-black text-white transition hover:bg-neutral-800">Rechercher</button>
       </form>
+      <nav aria-label="Filtrer par catégorie" className="scrollbar-none mb-4 flex gap-2 overflow-x-auto pb-1">
+        <button type="button" onClick={() => { setActiveTab('ALL'); void navigate({ to: '/recherche', search: { ...search, category: '', page: 1 } }) }} aria-pressed={!category} className={!category ? 'shrink-0 rounded-full bg-black px-4 py-2 text-xs font-black text-white' : 'shrink-0 rounded-full border border-line bg-white px-4 py-2 text-xs font-bold text-neutral-600'}>
+          Toutes les catégories
+        </button>
+        {categories.map((item) => <button key={item.id} type="button" onClick={() => { setActiveTab('LISTINGS'); void navigate({ to: '/recherche', search: { ...search, category: item.slug, page: 1 } }) }} aria-pressed={category === item.slug} className={category === item.slug ? 'shrink-0 rounded-full bg-black px-4 py-2 text-xs font-black text-white' : 'shrink-0 rounded-full border border-line bg-white px-4 py-2 text-xs font-bold text-neutral-600'}>{item.name}<span className={category === item.slug ? 'ml-2 rounded-full bg-white/20 px-2 py-0.5' : 'ml-2 rounded-full bg-neutral-100 px-2 py-0.5'}>{item.count}</span></button>)}
+      </nav>
       <nav aria-label="Types de résultats" className="scrollbar-none mb-6 flex gap-2 overflow-x-auto border-b border-line pb-3">
         {tabs.map((tab) => <button key={tab.id} type="button" onClick={() => setActiveTab(tab.id)} aria-pressed={activeTab === tab.id} className={activeTab === tab.id ? 'shrink-0 rounded-full bg-black px-4 py-2 text-xs font-black text-white' : 'shrink-0 rounded-full bg-white px-4 py-2 text-xs font-bold text-neutral-600 hover:bg-neutral-100'}>{tab.label}<span className={activeTab === tab.id ? 'ml-2 rounded-full bg-white/20 px-2 py-0.5' : 'ml-2 rounded-full bg-neutral-100 px-2 py-0.5'}>{counts[tab.id]}</span></button>)}
       </nav>
