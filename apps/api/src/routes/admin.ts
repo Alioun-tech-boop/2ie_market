@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { categorySchema, ORDER_STATUSES, SITES, slugify, updateCategorySchema } from '@2ie/shared'
@@ -16,6 +15,7 @@ import { readMultipart } from '../lib/multipart'
 import { getPlatformSettings, toPlatformDto } from '../lib/platform'
 import { prisma } from '../lib/prisma'
 import { sendAccountSuspensionEmail, sendListingSuspensionEmail } from '../lib/transactionalEmails'
+import { rateLimitIdentity } from '../lib/rateLimitKey'
 
 function addOneMonth(from: Date): Date {
   const next = new Date(from)
@@ -79,10 +79,7 @@ const settingsSchema = z
   .strict()
 
 const idParamSchema = z.object({ id: z.string().uuid('Identifiant invalide.') })
-const adminSessionKey = (request: { cookies: { refresh_token?: string }; ip: string }) =>
-  request.cookies.refresh_token
-    ? `admin-session:${createHash('sha256').update(request.cookies.refresh_token).digest('hex')}`
-    : request.ip
+const adminSessionKey = (request: Parameters<typeof rateLimitIdentity>[0]) => `admin:${rateLimitIdentity(request)}`
 
 const adminGuard = {
   preHandler: [authenticate, authorize('ADMIN')],
