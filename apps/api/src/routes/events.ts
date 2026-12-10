@@ -13,6 +13,7 @@ import { httpsUrlSchema } from '../lib/securityValidation'
 import { config } from '../config'
 import { storeOptimizedImage } from '../lib/images'
 import { canManageEvent } from '../lib/eventAuthorization'
+import { rateLimitIdentity } from '../lib/rateLimitKey'
 
 const idSchema = z.object({ id: z.string().uuid() })
 const eventIdSchema = z.object({ eventId: z.string().uuid() })
@@ -46,8 +47,7 @@ const sessionRateLimit = (max: number, timeWindow: string) => ({
     rateLimit: {
       max,
       timeWindow,
-      keyGenerator: (request: { cookies: { refresh_token?: string }; ip: string }) =>
-        request.cookies.refresh_token ? 'session:' + digest(request.cookies.refresh_token) : request.ip,
+      keyGenerator: (request) => rateLimitIdentity(request),
     },
   },
 })
@@ -759,7 +759,7 @@ export async function eventRoutes(app: FastifyInstance) {
     }
   })
 
-  app.post('/events/tickets/scan', { preHandler: [authenticate], config: { rateLimit: { max: 120, timeWindow: '1 minute', keyGenerator: (request) => request.cookies.refresh_token ? `session:${digest(request.cookies.refresh_token)}` : request.ip } } }, async (request) => {
+  app.post('/events/tickets/scan', { preHandler: [authenticate], config: { rateLimit: { max: 120, timeWindow: '1 minute', keyGenerator: (request) => rateLimitIdentity(request) } } }, async (request) => {
     const { token: suppliedToken } = scanInput.parse(request.body)
     const token = suppliedToken.replace(/^studify-booking:/i, '')
     const booking = await prisma.eventBooking.findUnique({
