@@ -1,13 +1,10 @@
 import { config } from '../config'
 import { sendTransactionalEmail } from './email'
+import { formatCentsAsFcfa, formatFcfaAmount } from './money'
 
 function escapeHtml(value: string): string {
   const entities: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
   return value.replace(/[&<>"']/g, (character) => entities[character] ?? character)
-}
-
-function money(amount: number): string {
-  return new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(amount) + ' FCFA'
 }
 
 function date(value: Date): string {
@@ -43,9 +40,9 @@ export async function sendNewOrderEmail(input: {
   to: string; firstName: string; storeName: string; orderNumber: string; totalCents: number;
   clientName: string; items: Array<{ title: string; quantity: number; lineTotalCents: number }>
 }): Promise<void> {
-  const rows = input.items.map((item) => '<tr><td style="padding:8px;border-bottom:1px solid #e5eaf2">' + escapeHtml(item.title) + '</td><td style="padding:8px;text-align:center;border-bottom:1px solid #e5eaf2">' + item.quantity + '</td><td style="padding:8px;text-align:right;border-bottom:1px solid #e5eaf2">' + money(item.lineTotalCents) + '</td></tr>').join('')
-  const text = 'Bonjour ' + input.firstName + ', nouvelle commande ' + input.orderNumber + ' pour ' + input.storeName + '. Client : ' + input.clientName + '. Total : ' + money(input.totalCents) + '.'
-  const html = layout('Nouvelle commande reçue', '<p>Bonjour ' + escapeHtml(input.firstName) + ',</p><p>Une nouvelle commande vient d’être passée dans votre boutique <strong>' + escapeHtml(input.storeName) + '</strong>.</p><p><strong>Commande :</strong> ' + escapeHtml(input.orderNumber) + '<br><strong>Client :</strong> ' + escapeHtml(input.clientName) + '</p><table style="width:100%;border-collapse:collapse"><thead><tr><th align="left">Article</th><th>Qté</th><th align="right">Montant</th></tr></thead><tbody>' + rows + '</tbody></table><p style="font-size:18px"><strong>Total : ' + money(input.totalCents) + '</strong></p>', { label: 'Voir mes commandes', url: config.frontendUrl + '/tableau-de-bord?section=orders' })
+  const rows = input.items.map((item) => '<tr><td style="padding:8px;border-bottom:1px solid #e5eaf2">' + escapeHtml(item.title) + '</td><td style="padding:8px;text-align:center;border-bottom:1px solid #e5eaf2">' + item.quantity + '</td><td style="padding:8px;text-align:right;border-bottom:1px solid #e5eaf2">' + formatCentsAsFcfa(item.lineTotalCents) + '</td></tr>').join('')
+  const text = 'Bonjour ' + input.firstName + ', nouvelle commande ' + input.orderNumber + ' pour ' + input.storeName + '. Client : ' + input.clientName + '. Total : ' + formatCentsAsFcfa(input.totalCents) + '.'
+  const html = layout('Nouvelle commande reçue', '<p>Bonjour ' + escapeHtml(input.firstName) + ',</p><p>Une nouvelle commande vient d’être passée dans votre boutique <strong>' + escapeHtml(input.storeName) + '</strong>.</p><p><strong>Commande :</strong> ' + escapeHtml(input.orderNumber) + '<br><strong>Client :</strong> ' + escapeHtml(input.clientName) + '</p><table style="width:100%;border-collapse:collapse"><thead><tr><th align="left">Article</th><th>Qté</th><th align="right">Montant</th></tr></thead><tbody>' + rows + '</tbody></table><p style="font-size:18px"><strong>Total : ' + formatCentsAsFcfa(input.totalCents) + '</strong></p>', { label: 'Voir mes commandes', url: config.frontendUrl + '/tableau-de-bord?section=orders' })
   await deliver(input.to, 'Nouvelle commande ' + input.orderNumber + ' — Studify', text, html)
 }
 
@@ -55,7 +52,7 @@ export async function sendTicketPaymentEmail(input: {
 }): Promise<void> {
   const start = date(input.eventStartsAt)
   const text = 'Bonjour ' + input.firstName + ', votre paiement est confirmé pour ' + input.eventTitle + '. ' + input.quantity + ' billet(s), référence ' + input.bookingReference + '.'
-  const html = layout('Paiement de vos billets confirmé', '<p>Bonjour ' + escapeHtml(input.firstName) + ',</p><p>Votre paiement a bien été confirmé. Vos billets sont maintenant disponibles dans votre espace Studify, rubrique <strong>Mes billets</strong>.</p><p><strong>Événement :</strong> ' + escapeHtml(input.eventTitle) + '<br><strong>Date :</strong> ' + escapeHtml(start) + '<br><strong>Lieu :</strong> ' + escapeHtml(input.location) + '<br><strong>Type :</strong> ' + escapeHtml(input.ticketType) + '<br><strong>Quantité :</strong> ' + input.quantity + '<br><strong>Référence :</strong> ' + escapeHtml(input.bookingReference) + '<br><strong>Montant payé :</strong> ' + money(input.totalCents) + '</p><p>Ouvrez chaque billet dans Studify pour afficher son QR code à présenter à l’entrée.</p>', { label: 'Ouvrir Studify', url: config.frontendUrl })
+  const html = layout('Paiement de vos billets confirmé', '<p>Bonjour ' + escapeHtml(input.firstName) + ',</p><p>Votre paiement a bien été confirmé. Vos billets sont maintenant disponibles dans votre espace Studify, rubrique <strong>Mes billets</strong>.</p><p><strong>Événement :</strong> ' + escapeHtml(input.eventTitle) + '<br><strong>Date :</strong> ' + escapeHtml(start) + '<br><strong>Lieu :</strong> ' + escapeHtml(input.location) + '<br><strong>Type :</strong> ' + escapeHtml(input.ticketType) + '<br><strong>Quantité :</strong> ' + input.quantity + '<br><strong>Référence :</strong> ' + escapeHtml(input.bookingReference) + '<br><strong>Montant payé :</strong> ' + formatCentsAsFcfa(input.totalCents) + '</p><p>Ouvrez chaque billet dans Studify pour afficher son QR code à présenter à l’entrée.</p>', { label: 'Ouvrir Studify', url: config.frontendUrl })
   await deliver(input.to, 'Paiement confirmé — billets pour ' + input.eventTitle, text, html)
 }
 
@@ -64,8 +61,8 @@ export async function sendSubscriptionRenewalEmail(input: {
 }): Promise<void> {
   const expiry = date(input.expiresAt)
   const plan = input.durationMonths === 12 ? '12 mois' : input.durationMonths + ' mois'
-  const text = 'Bonjour ' + input.firstName + ', votre renouvellement d’abonnement Studify pour ' + input.storeName + ' est confirmé. Montant : ' + money(input.amount) + '. Nouvelle expiration : ' + expiry + '.'
-  const html = layout('Renouvellement d’abonnement confirmé', '<p>Bonjour ' + escapeHtml(input.firstName) + ',</p><p>Le paiement de votre abonnement vendeur pour <strong>' + escapeHtml(input.storeName) + '</strong> a été confirmé.</p><p><strong>Montant :</strong> ' + money(input.amount) + '<br><strong>Durée :</strong> ' + escapeHtml(plan) + '<br><strong>Nouvelle date d’expiration :</strong> ' + escapeHtml(expiry) + '</p>', { label: 'Accéder à ma boutique', url: config.frontendUrl + '/profil' })
+  const text = 'Bonjour ' + input.firstName + ', votre renouvellement d’abonnement Studify pour ' + input.storeName + ' est confirmé. Montant : ' + formatFcfaAmount(input.amount) + '. Nouvelle expiration : ' + expiry + '.'
+  const html = layout('Renouvellement d’abonnement confirmé', '<p>Bonjour ' + escapeHtml(input.firstName) + ',</p><p>Le paiement de votre abonnement vendeur pour <strong>' + escapeHtml(input.storeName) + '</strong> a été confirmé.</p><p><strong>Montant :</strong> ' + formatFcfaAmount(input.amount) + '<br><strong>Durée :</strong> ' + escapeHtml(plan) + '<br><strong>Nouvelle date d’expiration :</strong> ' + escapeHtml(expiry) + '</p>', { label: 'Accéder à ma boutique', url: config.frontendUrl + '/profil' })
   await deliver(input.to, 'Abonnement renouvelé — ' + input.storeName, text, html)
 }
 
