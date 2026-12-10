@@ -21,6 +21,7 @@ type RateLimitRequest = {
   cookies?: { access_token?: string; refresh_token?: string }
   ip: string
   body?: unknown
+  params?: unknown
 }
 
 /**
@@ -40,6 +41,11 @@ export function rateLimitIdentity(request: RateLimitRequest): string {
 
   const refreshToken = request.cookies?.refresh_token
   if (refreshToken) return `session:${createHash('sha256').update(refreshToken).digest('hex')}`
+
+  const params = request.params
+  if (params && typeof params === 'object' && 'accessToken' in params && typeof (params as { accessToken?: unknown }).accessToken === 'string') {
+    return `capability:${createHash('sha256').update((params as { accessToken: string }).accessToken).digest('hex')}`
+  }
 
   const body = request.body
   if (body && typeof body === 'object' && 'email' in body && typeof (body as { email?: unknown }).email === 'string') {
