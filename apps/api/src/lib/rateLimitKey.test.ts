@@ -19,3 +19,29 @@ test('does not derive a network identity from malformed input', () => {
   assert.equal(normalizeClientNetwork('forged, 192.0.2.1'), 'unknown')
   assert.equal(normalizeClientNetwork(''), 'unknown')
 })
+
+import { rateLimitIdentity } from './rateLimitKey'
+
+test('refresh-session quota does not change when VPN IP changes', () => {
+  const cookies = { access_token: 'invalid', refresh_token: 'same-session-token' }
+  const first = rateLimitIdentity({ ip: '198.51.100.10', cookies })
+  const second = rateLimitIdentity({ ip: '203.0.113.20', cookies })
+  assert.equal(first, second)
+  assert.match(first, /^session:[a-f0-9]{64}$/)
+})
+
+test('pre-authentication quota uses normalized hashed email', () => {
+  const first = rateLimitIdentity({ ip: '198.51.100.10', body: { email: 'User@Example.com' } })
+  const second = rateLimitIdentity({ ip: '203.0.113.20', body: { email: ' user@example.com ' } })
+  assert.equal(first, second)
+  assert.match(first, /^email:[a-f0-9]{64}$/)
+  assert.equal(first.includes('user@example.com'), false)
+})
+
+test('scanner capability quota is hashed and independent from VPN IP', () => {
+  const first = rateLimitIdentity({ ip: '198.51.100.10', params: { accessToken: 'scanner-secret' } })
+  const second = rateLimitIdentity({ ip: '203.0.113.20', params: { accessToken: 'scanner-secret' } })
+  assert.equal(first, second)
+  assert.match(first, /^capability:[a-f0-9]{64}$/)
+  assert.equal(first.includes('scanner-secret'), false)
+})
