@@ -41,6 +41,16 @@ const bookingInput = z.object({
 }).strict()
 const scanInput = z.object({ token: z.string().min(4).max(256) }).strict()
 const digest = (token: string) => createHash('sha256').update(token).digest('hex')
+const sessionRateLimit = (max: number, timeWindow: string) => ({
+  config: {
+    rateLimit: {
+      max,
+      timeWindow,
+      keyGenerator: (request: { cookies: { refresh_token?: string }; ip: string }) =>
+        request.cookies.refresh_token ? 'session:' + digest(request.cookies.refresh_token) : request.ip,
+    },
+  },
+})
 const shortRef = (prefix: string) => `${prefix}-${randomBytes(8).toString('hex').toUpperCase()}`
 // Ne jamais exposer les identifiants de session ou de transaction du prestataire
 // dans les réponses de consultation publique des événements.
@@ -134,7 +144,7 @@ export async function eventRoutes(app: FastifyInstance) {
     return { event: toPublicEvent(event) }
   })
 
-  app.post('/events/poster', { preHandler: authenticate }, async (request, reply) => {
+  app.post('/events/poster', { preHandler: authenticate, ...sessionRateLimit(8, '1 hour') }, async (request, reply) => {
     const establishment = await representativeFor(request.user!.id)
     if (!establishment) throw new HttpError(403, 'EVENT_REPRESENTATIVE_REQUIRED', 'Seul le représentant désigné de votre établissement peut gérer les événements.')
     const file = await request.file()
@@ -143,7 +153,7 @@ export async function eventRoutes(app: FastifyInstance) {
     return reply.code(201).send({ coverUrl: image.url, width: image.width, height: image.height })
   })
 
-  app.post('/events', { preHandler: authenticate }, async (request, reply) => {
+  app.post('/events', { preHandler: authenticate, ...sessionRateLimit(5, '1 hour') }, async (request, reply) => {
     const payload = eventInput.parse(request.body)
     const establishment = await representativeFor(request.user!.id)
     if (!establishment) throw new HttpError(403, 'EVENT_REPRESENTATIVE_REQUIRED', 'Seul le représentant désigné de votre établissement peut gérer les événements.')
@@ -207,7 +217,7 @@ export async function eventRoutes(app: FastifyInstance) {
     }
   })
 
-  app.post('/events/:id/creation-fee/checkout', { preHandler: authenticate }, async (request, reply) => {
+  app.post('/events/:id/creation-fee/checkout', { preHandler: authenticate, ...sessionRateLimit(3, '1 hour') }, async (request, reply) => {
     const { id } = idSchema.parse(request.params)
     const rep = await representativeFor(request.user!.id)
     const event = await prisma.event.findUnique({ where: { id }, select: { id: true, title: true, establishmentId: true, createdById: true, status: true, creationFeeStatus: true } })
@@ -335,7 +345,7 @@ export async function eventRoutes(app: FastifyInstance) {
     }
   })
 
-  app.post('/events/:eventId/ticket-lots/checkout', { preHandler: authenticate }, async (request, reply) => {
+  app.post('/events/:eventId/ticket-lots/checkout', { preHandler: authenticate, ...sessionRateLimit(5, '1 hour') }, async (request, reply) => {
     const { eventId } = eventIdSchema.parse(request.params)
     const payload = z.object({ lotCount: z.number().int().min(1).max(500) }).strict().parse(request.body)
     const rep = await representativeFor(request.user!.id)
@@ -405,7 +415,7 @@ export async function eventRoutes(app: FastifyInstance) {
   })
 
 
-  app.post('/events/:eventId/stands/:offerId/checkout', { preHandler: authenticate }, async (request, reply) => {
+  app.post('/events/:eventId/stands/:offerId/checkout', { preHandler: authenticate, ...sessionRateLimit(5, '1 hour') }, async (request, reply) => {
     const params = z.object({ eventId: z.string().uuid(), offerId: z.string().uuid() }).parse(request.params)
     const payload = z.object({ quantity: z.number().int().min(1).max(10) }).strict().parse(request.body)
     const offer = await prisma.eventStandOffer.findUnique({
@@ -462,7 +472,7 @@ export async function eventRoutes(app: FastifyInstance) {
     }
   })
 
-  app.post('/events/:eventId/bookings', { preHandler: authenticate }, async (request, reply) => {
+  app.post('/events/:eventId/bookings', { preHandler: authenticate, ...sessionRateLimit(10, '1 hour') }, async (request, reply) => {
     const { eventId } = eventIdSchema.parse(request.params)
     const payload = bookingInput.parse(request.body)
     const type = await prisma.eventTicketType.findUnique({
@@ -651,7 +661,7 @@ export async function eventRoutes(app: FastifyInstance) {
     return { eligible: paidLots > 0, active: Boolean(access && !access.revokedAt && access.expiresAt > new Date()), expiresAt: access?.expiresAt ?? null }
   })
 
-  app.post('/events/:id/scanner-access/regenerate', { preHandler: authenticate }, async (request) => {
+  app.post('/events/:id/scanner-access/regenerate', { preHandler: authenticate, ...sessionRateLimit(5, '1 hour') }, async (request) => {
     const { id } = idSchema.parse(request.params)
     const rep = await representativeFor(request.user!.id)
     const event = await prisma.event.findUnique({ where: { id }, select: { id: true, title: true, establishmentId: true, createdById: true, startsAt: true, endsAt: true } })
@@ -815,7 +825,7 @@ export async function eventRoutes(app: FastifyInstance) {
     return { users, current }
   })
 
-  app.patch('/admin/global-event-representatives', { preHandler: [authenticate, authorize('ADMIN')] }, async (request) => {
+  app.patch('/admin/global-event-representatives', { preHandler: [authenticate, authorize('ADMIN')], ...sessionRateLimit(20, '1 hour') }, async (request) => {
     const payload = z.object({ userId: z.string().uuid().nullable() }).strict().parse(request.body)
     let selected = null
     await prisma.$transaction(async (tx) => {
