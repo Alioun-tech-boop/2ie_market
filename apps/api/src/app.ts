@@ -10,7 +10,7 @@ import Fastify, { type FastifyError } from 'fastify'
 import { ZodError } from 'zod/v3'
 import { config } from './config'
 import { HttpError } from './lib/errors'
-import { normalizeClientNetwork } from './lib/rateLimitKey'
+import { rateLimitIdentity } from './lib/rateLimitKey'
 import { adminRoutes } from './routes/admin'
 import { eventRoutes } from './routes/events'
 import { authRoutes } from './routes/auth'
@@ -46,7 +46,7 @@ export async function buildApp() {
     // (CF-Connecting-IP, X-Forwarded-For, X-Real-IP) ne sont pas des preuves.
     // En cas de proxy partagé, cela peut rendre le quota plus strict, jamais
     // permettre à un client de choisir son identité réseau.
-    keyGenerator: (request) => normalizeClientNetwork(request.ip),
+    keyGenerator: (request) => rateLimitIdentity(request),
   })
   await app.register(multipart, {
     limits: {
