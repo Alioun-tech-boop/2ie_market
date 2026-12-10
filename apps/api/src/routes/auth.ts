@@ -1,4 +1,4 @@
-import { createHmac, randomInt, timingSafeEqual } from 'node:crypto'
+import { createHash, createHmac, randomInt, timingSafeEqual } from 'node:crypto'
 import type { DeliveryMode } from '@prisma/client'
 import type { FastifyInstance, FastifyReply } from 'fastify'
 import {
@@ -495,7 +495,7 @@ export async function authRoutes(app: FastifyInstance) {
     return { user: await currentUserDto(request.user!.id) }
   })
 
-  app.post('/me/photo', { preHandler: authenticate }, async (request) => {
+  app.post('/me/photo', { preHandler: authenticate, config: { rateLimit: { max: 10, timeWindow: '1 hour', keyGenerator: (request) => request.cookies.refresh_token ? `session:${createHash('sha256').update(request.cookies.refresh_token).digest('hex')}` : request.ip } } }, async (request) => {
     const part = await request.file({ limits: { fileSize: config.maxPhotoBytes, files: 1 } })
     if (!part) throw new HttpError(400, 'MISSING_FILE', 'Aucune image reçue.')
 
