@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 import { unlink } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { Prisma } from '@prisma/client'
@@ -13,6 +13,7 @@ import { storeOptimizedImage } from '../lib/images'
 import { parseJsonField, readMultipart } from '../lib/multipart'
 import { toMerchantListing, toMerchantOrder, type ListingWithRelations } from '../lib/marketDto'
 import { prisma } from '../lib/prisma'
+import { rateLimitIdentity } from '../lib/rateLimitKey'
 
 const listingInclude = {
   photos: true,
@@ -180,7 +181,7 @@ export async function merchantRoutes(app: FastifyInstance) {
     return { listing: toMerchantListing(await ownedListing(request.user!.id, id)) }
   })
 
-  app.post('/me/listings', { ...guard, config: { rateLimit: { max: 10, timeWindow: '1 hour', keyGenerator: (request) => request.cookies.refresh_token ? `session:${createHash('sha256').update(request.cookies.refresh_token).digest('hex')}` : request.ip } } }, async (request, reply) => {
+  app.post('/me/listings', { ...guard, config: { rateLimit: { max: 10, timeWindow: '1 hour', keyGenerator: (request) => rateLimitIdentity(request) } } }, async (request, reply) => {
     const store = await prisma.store.findUnique({
       where: { ownerId: request.user!.id },
       select: { id: true, establishmentId: true },
