@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify'
-import { createHash, timingSafeEqual } from 'node:crypto'
+import { timingSafeEqual } from 'node:crypto'
 import { z } from 'zod/v3'
 import { config } from '../config'
 import { HttpError } from '../lib/errors'
@@ -8,6 +8,7 @@ import { prisma } from '../lib/prisma'
 import { authenticate } from '../middlewares/authenticate'
 import { runSubscriptionReminders } from '../lib/subscriptionReminders'
 import { runPendingOrderReminders } from '../lib/orderReminders'
+import { rateLimitIdentity } from '../lib/rateLimitKey'
 
 const idParam = z.object({ id: z.string().uuid('Notification invalide.') })
 const pushSubscriptionSchema = z.object({
@@ -90,7 +91,7 @@ export async function notificationRoutes(app: FastifyInstance) {
     return { ok: true }
   })
 
-  app.get('/notifications', { ...guard, config: { rateLimit: { max: 60, timeWindow: '1 minute', keyGenerator: (request) => request.cookies.refresh_token ? `session:${createHash('sha256').update(request.cookies.refresh_token).digest('hex')}` : request.ip } } }, async (request) => {
+  app.get('/notifications', { ...guard, config: { rateLimit: { max: 60, timeWindow: '1 minute', keyGenerator: (request) => rateLimitIdentity(request) } } }, async (request) => {
     // Les traitements globaux de rappels sont réservés à l'endpoint interne
     // protégé par secret. Une lecture utilisateur ne doit jamais lancer un cron.
     const userId = request.user!.id
