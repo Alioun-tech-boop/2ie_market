@@ -1030,7 +1030,7 @@ export async function adminRoutes(app: FastifyInstance) {
     return { settings: toPlatformDto(settings) }
   })
 
-  app.post('/settings/logo', adminWriteGuard, async (request) => {
+  app.post('/settings/logo', { ...adminWriteGuard, config: { rateLimit: { max: 10, timeWindow: '1 hour', keyGenerator: adminSessionKey } } }, async (request) => {
     const { files } = await readMultipart(request, 1)
     const file = files[0]
     if (!file) throw new HttpError(400, 'FILE_REQUIRED', 'Sélectionnez un logo.')
