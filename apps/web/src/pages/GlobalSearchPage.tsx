@@ -102,8 +102,9 @@ export default function GlobalSearchPage() {
     void navigate({ to: '/recherche', search: { ...search, q: nextQuery, page: 1 } })
   }
 
+  const visibleTabs = category ? tabs.filter((tab) => tab.id === 'LISTINGS') : tabs
   const counts: Record<SearchTab, number> = {
-    ALL: listings.length + matchingStores.length + matchingEvents.length,
+    ALL: category ? listings.length : listings.length + matchingStores.length + matchingEvents.length,
     LISTINGS: listings.length,
     STORES: matchingStores.length,
     EVENTS: matchingEvents.length,
@@ -134,7 +135,7 @@ export default function GlobalSearchPage() {
         {categories.map((item) => <button key={item.id} type="button" onClick={() => { setActiveTab('LISTINGS'); void navigate({ to: '/recherche', search: { ...search, category: item.slug, page: 1 } }) }} aria-pressed={category === item.slug} className={category === item.slug ? 'shrink-0 rounded-full bg-black px-4 py-2 text-xs font-black text-white' : 'shrink-0 rounded-full border border-line bg-white px-4 py-2 text-xs font-bold text-neutral-600'}>{item.name}<span className={category === item.slug ? 'ml-2 rounded-full bg-white/20 px-2 py-0.5' : 'ml-2 rounded-full bg-neutral-100 px-2 py-0.5'}>{item.count}</span></button>)}
       </nav>
       <nav aria-label="Types de résultats" className="scrollbar-none mb-6 flex gap-2 overflow-x-auto border-b border-line pb-3">
-        {tabs.map((tab) => <button key={tab.id} type="button" onClick={() => setActiveTab(tab.id)} aria-pressed={activeTab === tab.id} className={activeTab === tab.id ? 'shrink-0 rounded-full bg-black px-4 py-2 text-xs font-black text-white' : 'shrink-0 rounded-full bg-white px-4 py-2 text-xs font-bold text-neutral-600 hover:bg-neutral-100'}>{tab.label}<span className={activeTab === tab.id ? 'ml-2 rounded-full bg-white/20 px-2 py-0.5' : 'ml-2 rounded-full bg-neutral-100 px-2 py-0.5'}>{counts[tab.id]}</span></button>)}
+        {visibleTabs.map((tab) => <button key={tab.id} type="button" onClick={() => setActiveTab(tab.id)} aria-pressed={activeTab === tab.id} className={activeTab === tab.id ? 'shrink-0 rounded-full bg-black px-4 py-2 text-xs font-black text-white' : 'shrink-0 rounded-full bg-white px-4 py-2 text-xs font-bold text-neutral-600 hover:bg-neutral-100'}>{tab.label}<span className={activeTab === tab.id ? 'ml-2 rounded-full bg-white/20 px-2 py-0.5' : 'ml-2 rounded-full bg-neutral-100 px-2 py-0.5'}>{counts[tab.id]}</span></button>)}
       </nav>
       {loading ? <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">{Array.from({ length: 8 }, (_, index) => <Skeleton key={index} className="h-64 rounded-2xl" />)}</div> : error ? <EmptyState title="Recherche impossible" description={error} /> : counts.ALL === 0 ? <EmptyState title="Aucun résultat" description="Aucune annonce, boutique ou événement ne correspond à votre recherche. Essayez d'autres mots-clés." /> : <div className="space-y-9">
         {showListings && <section aria-label="Annonces">
