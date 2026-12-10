@@ -22,6 +22,7 @@ import { notificationRoutes } from './routes/notifications'
 import { orderRoutes } from './routes/orders'
 import { subscriptionRoutes } from './routes/subscriptions'
 import { runSubscriptionReminders } from './lib/subscriptionReminders'
+import { prisma } from './lib/prisma'
 import { saspayWebhookRoutes } from './routes/saspayWebhook'
 
 
@@ -151,6 +152,17 @@ export async function buildApp() {
 
   let subscriptionReminderTimer: ReturnType<typeof setInterval> | undefined
   app.addHook('onReady', async () => {
+    // Log only the effective PostgreSQL role and its RLS bypass flag.
+    // Never log DATABASE_URL, host, username credentials, or connection strings.
+    try {
+      const [dbSecurity] = await prisma.$queryRaw<Array<{ role: string; bypassRls: boolean }>>`
+        SELECT current_user::text AS role,
+               COALESCE((SELECT rolbypassrls FROM pg_roles WHERE rolname = current_user), false) AS "bypassRls"
+      `
+      app.log.info({ databaseRole: dbSecurity?.role ?? 'unknown', bypassRls: dbSecurity?.bypassRls ?? false }, 'Database RLS runtime check')
+    } catch (error) {
+      app.log.error({ err: error }, 'Database RLS runtime check failed')
+    }
     void runSubscriptionReminders().catch((error) => app.log.error(error, 'Subscription reminder job failed'))
     subscriptionReminderTimer = setInterval(() => {
       void runSubscriptionReminders().catch((error) => app.log.error(error, 'Subscription reminder job failed'))
