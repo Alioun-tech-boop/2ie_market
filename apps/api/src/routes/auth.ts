@@ -30,6 +30,7 @@ import {
   hashRefreshToken,
   newRefreshToken,
   REFRESH_TTL_MS,
+  REFRESH_ABSOLUTE_TTL_MS,
   signAccessToken,
   verifyAccessToken,
 } from '../lib/tokens'
@@ -122,9 +123,16 @@ async function rotateRefresh(reply: FastifyReply, token: string): Promise<SelfUs
   // request caused concurrent tabs/session probes to invalidate one another:
   // one request won the rotation while another cleared the newly-issued cookies.
   // The token remains random, HTTP-only, stored only as a hash, and revocable.
+  const absoluteExpiry = record.createdAt.getTime() + REFRESH_ABSOLUTE_TTL_MS
+  const renewedExpiry = new Date(Math.min(now.getTime() + REFRESH_TTL_MS, absoluteExpiry))
+  if (renewedExpiry <= now) {
+    await prisma.refreshToken.updateMany({ where: { id: record.id, revokedAt: null }, data: { revokedAt: now } })
+    clearAuthCookies(reply)
+    return null
+  }
   const renewed = await prisma.refreshToken.updateMany({
     where: { id: record.id, revokedAt: null, expiresAt: { gt: now } },
-    data: { expiresAt: new Date(now.getTime() + REFRESH_TTL_MS) },
+    data: { expiresAt: renewedExpiry },
   })
 
   if (renewed.count !== 1) {
