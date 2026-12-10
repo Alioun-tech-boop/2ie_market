@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { normalizeClientNetwork } from './rateLimitKey'
+import { normalizeClientNetwork, rateLimitIdentity } from './rateLimitKey'
+import { signAccessToken } from './tokens'
 
 test('normalizes IPv4 addresses', () => {
   assert.equal(normalizeClientNetwork('192.0.2.10'), 'ipv4:192.0.2.10')
@@ -20,7 +21,6 @@ test('does not derive a network identity from malformed input', () => {
   assert.equal(normalizeClientNetwork(''), 'unknown')
 })
 
-import { rateLimitIdentity } from './rateLimitKey'
 
 test('refresh-session quota does not change when VPN IP changes', () => {
   const cookies = { access_token: 'invalid', refresh_token: 'same-session-token' }
@@ -44,4 +44,12 @@ test('scanner capability quota is hashed and independent from VPN IP', () => {
   assert.equal(first, second)
   assert.match(first, /^capability:[a-f0-9]{64}$/)
   assert.equal(first.includes('scanner-secret'), false)
+})
+
+test('verified account quota does not change when VPN IP changes', () => {
+  const accessToken = signAccessToken('user-123')
+  const first = rateLimitIdentity({ ip: '198.51.100.10', cookies: { access_token: accessToken } })
+  const second = rateLimitIdentity({ ip: '203.0.113.20', cookies: { access_token: accessToken } })
+  assert.equal(first, 'user:user-123')
+  assert.equal(second, first)
 })
