@@ -2,7 +2,7 @@
 
 [build]
   # Validate the API before building the frontend on every deploy preview.
-  command = "npm run prisma:generate && npm run build -w @2ie/api && npm test -w @2ie/api && npm run build --workspace=@2ie/web"
+  command = "npm run prisma:generate && npm run build -w @2ie/api && JWT_SECRET=studify-netlify-preview-test-secret-2026-32chars npm test -w @2ie/api && npm run build --workspace=@2ie/web"
   publish = "apps/web/dist"
 
 [build.environment]
