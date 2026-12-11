@@ -73,13 +73,20 @@ export default function OrdersPage() {
   const [loading, setLoading] = useState(true)
   const seen = useRef<string | null>(null)
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (silent = false) => {
     try { setGroups((await ordersApi.list()).groups) }
-    catch { showToast({ tone: 'info', title: 'Commandes indisponibles', description: 'Réessayez.' }) }
+    catch { if (!silent) showToast({ tone: 'info', title: 'Commandes indisponibles', description: 'Réessayez.' }) }
     finally { setLoading(false) }
   }, [showToast])
 
   useEffect(() => { void load() }, [load])
+  // Après un retour SasPay, la confirmation arrive côté serveur via webhook.
+  // Rafraîchir tant qu'un paiement reste en attente, sans jamais déduire le statut de l'URL.
+  useEffect(() => {
+    if (!groups.some((group) => group.paymentStatus === 'PENDING')) return
+    const timer = window.setInterval(() => { void load(true) }, 4000)
+    return () => window.clearInterval(timer)
+  }, [groups, load])
   useEffect(() => {
     const latest = notifications[0]
     if (!latest || latest.id === seen.current) return
