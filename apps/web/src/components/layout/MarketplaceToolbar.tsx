@@ -6,9 +6,9 @@ import { useNotifications } from '../../context/NotificationsContext'
 import { marketApi, defaultSearchState, SEARCH_TYPE_FILTERS, SITE_FILTERS, AVAILABILITY_FILTERS, SEARCH_SORT_FILTERS, type Establishment, type SearchState } from '../../lib/market'
 import { NotificationsPanel } from '../notifications/NotificationsPanel'
 
-type Props = { value: string; onChange: (value: string) => void; onSubmit: () => void }
+type Props = { value: string; onChange: (value: string) => void; onSubmit: () => void; showHomeSections?: boolean }
 
-export function MarketplaceToolbar({ value, onChange, onSubmit }: Props) {
+export function MarketplaceToolbar({ value, onChange, onSubmit, showHomeSections = false }: Props) {
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as Record<string, unknown>
   const { user } = useAuth()
@@ -114,9 +114,9 @@ export function MarketplaceToolbar({ value, onChange, onSubmit }: Props) {
     </div>
 
       <div className="container-premium space-y-3 py-3 sm:py-4">
-      <nav aria-label="Rubriques de l’accueil" className="-mx-1 flex items-center gap-1 overflow-x-auto border-b border-neutral-100 px-1 pb-2 scrollbar-none">
+      {showHomeSections && <nav aria-label="Rubriques de l’accueil" className="-mx-1 flex items-center gap-1 overflow-x-auto border-b border-neutral-100 px-1 pb-2 scrollbar-none">
         {homeSections.map((section) => <button key={section.id} type="button" onClick={() => selectHomeSection(section.id)} aria-current={activeSection === section.id ? 'page' : undefined} className={`relative shrink-0 rounded-xl px-3 py-2 text-xs font-extrabold transition-all sm:px-3.5 sm:text-sm ${activeSection === section.id ? 'bg-[#000000] text-white shadow-md shadow-neutral-300' : 'bg-neutral-50 text-neutral-600 hover:bg-neutral-100 hover:text-black'}`}>{section.label}{activeSection === section.id && <span className="absolute -bottom-2 left-1/2 h-1 w-5 -translate-x-1/2 rounded-full bg-[#000000]" />}</button>)}
-      </nav>
+      </nav>}
       {panel === 'search' && <form onSubmit={submit} role="search" className="flex h-11 w-full min-w-0 animate-in slide-in-from-top-1 items-center gap-2 rounded-full bg-neutral-100 px-2 duration-200">
         <Search className="ml-2 h-4 w-4 shrink-0 text-neutral-500" />
         <input autoFocus id="marketplace-search" type="search" value={value} onChange={(event) => onChange(event.target.value)} placeholder="Que recherchez-vous ?" aria-label="Rechercher un produit ou un service" className="h-full min-w-0 flex-1 bg-transparent text-sm font-medium text-black outline-none placeholder:text-neutral-400" />
