@@ -432,7 +432,7 @@ export async function eventRoutes(app: FastifyInstance) {
       const checkout = await createSasPayCheckout({
         amount: booking.totalCents, description: `Studify — ${payload.quantity} stand(s) pour ${offer.event.title}`,
         customerName: `${buyer.firstName} ${buyer.lastName}`, customerEmail: buyer.email, customerPhone: buyer.phoneE164,
-        returnUrl: `${config.frontendUrl}/evenements/${params.eventId}?payment=stand`,
+        returnUrl: `${config.frontendUrl}/billets?payment=stand`,
         metadata: { purpose: 'EVENT_STAND_SALE', record_id: booking.id, event_id: params.eventId },
       })
       providerSessionCreated = true
@@ -575,7 +575,7 @@ export async function eventRoutes(app: FastifyInstance) {
         customerName: `${buyer.firstName} ${buyer.lastName}`,
         customerEmail: buyer.email,
         customerPhone: buyer.phoneE164,
-        returnUrl: `${config.frontendUrl}/evenements/${eventId}?payment=tickets`,
+        returnUrl: `${config.frontendUrl}/billets?payment=tickets`,
         metadata: { purpose: 'EVENT_TICKET_SALE', record_id: booking.id, event_id: eventId },
       })
       providerSessionCreated = true
