@@ -24,13 +24,21 @@ export function MerchantSubscriptionCard() {
   const [loading, setLoading] = useState(true)
   const [sending, setSending] = useState<Plan | null>(null)
   const [selectedPlan, setSelectedPlan] = useState<Plan>('ANNUAL')
-  const load = useCallback(async () => {
-    setLoading(true)
+  const load = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true)
     try { setState(await api<SubscriptionState>('/me/subscription')) }
-    catch (error) { showToast({ tone: 'accent', title: 'Abonnement indisponible', description: userErrorMessage(error, 'Les informations de votre abonnement n’ont pas pu être chargées. Vérifiez votre connexion puis réessayez.') }) }
-    finally { setLoading(false) }
+    catch (error) {
+      if (!silent) showToast({ tone: 'accent', title: 'Abonnement indisponible', description: userErrorMessage(error, 'Les informations de votre abonnement n’ont pas pu être chargées. Vérifiez votre connexion puis réessayez.') })
+    }
+    finally { if (!silent) setLoading(false) }
   }, [showToast])
   useEffect(() => { void load() }, [load])
+  // Synchroniser l'état de l'abonnement avec le webhook SasPay après le retour du checkout.
+  useEffect(() => {
+    if (!state?.pending) return
+    const timer = window.setInterval(() => { void load(true) }, 4000)
+    return () => window.clearInterval(timer)
+  }, [state?.pending, load])
 
   async function startPayment(plan: Plan) {
     setSending(plan)

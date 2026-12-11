@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { CalendarDays, MapPin, Ticket, ChevronDown, ChevronUp } from 'lucide-react'
 import { Card } from '../components/ui/Card'
@@ -10,7 +10,29 @@ export default function MyTicketsPage({ embedded = false }: { embedded?: boolean
   const [standBookings,setStandBookings]=useState<Awaited<ReturnType<typeof eventsApi.myStandBookings>>['bookings']>([])
   const [error,setError]=useState('')
   const [selected,setSelected]=useState<string|null>(null)
-  useEffect(()=>{Promise.all([eventsApi.myTickets(),eventsApi.myStandBookings().catch(()=>({bookings:[]}))]).then(([tickets,stands])=>{setBookings(tickets.bookings);setStandBookings(stands.bookings)}).catch(()=>setError('Impossible de charger vos réservations.'))},[])
+  const loadBookings = useCallback(async (silent = false) => {
+    try {
+      const [tickets, stands] = await Promise.all([
+        eventsApi.myTickets(),
+        eventsApi.myStandBookings().catch(() => ({ bookings: [] })),
+      ])
+      setBookings(tickets.bookings)
+      setStandBookings(stands.bookings)
+      setError('')
+    } catch {
+      if (!silent) setError('Impossible de charger vos réservations.')
+    }
+  }, [])
+  useEffect(() => { void loadBookings() }, [loadBookings])
+  // Les webhooks peuvent arriver après le retour de SasPay : actualiser
+  // billets et stands tant qu'une réservation n'a pas encore son statut final.
+  useEffect(() => {
+    const pending = bookings.some((booking) => booking.paymentStatus === 'PENDING')
+      || standBookings.some((booking) => booking.paymentStatus === 'PENDING')
+    if (!pending) return
+    const timer = window.setInterval(() => { void loadBookings(true) }, 4000)
+    return () => window.clearInterval(timer)
+  }, [bookings, standBookings, loadBookings])
   return <Wrapper className={embedded ? "min-w-0 space-y-6" : "min-h-screen bg-canvas py-8 sm:py-12"}><div className="container-premium max-w-4xl space-y-6">
     <div className="flex items-end justify-between gap-3"><div><p className="text-xs font-black uppercase tracking-[.18em] text-brand-600">Votre espace</p><h1 className="mt-1 text-3xl font-black text-ink">Mes billets</h1><p className="mt-2 text-sm text-ink-muted">Ouvrez une réservation pour consulter les informations de l’événement et son QR code partagé.</p></div><Link to="/evenements" className="text-sm font-black text-brand-700">Événements</Link></div>
     {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
