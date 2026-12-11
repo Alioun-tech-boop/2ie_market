@@ -115,14 +115,9 @@ export default function GlobalSearchPage() {
 
   return <main className="global-search-page min-w-0 bg-canvas pb-16">
     <div className="sticky top-0 z-[60] w-full bg-white">
-      <MarketplaceToolbar value={queryInput} onChange={setQueryInput} onSubmit={() => submit()} />
+      <MarketplaceToolbar value={queryInput} onChange={setQueryInput} onSubmit={() => submit()} showHomeSections={false} />
     </div>
     <div className="container-premium pt-5 lg:pt-7">
-      <div className="mb-5">
-        <p className="text-xs font-black uppercase tracking-[.16em] text-brand-600">Recherche Studify</p>
-        <h1 className="mt-1 text-2xl font-black tracking-tight text-ink sm:text-3xl">{q ? 'Résultats de recherche' : 'Explorer Studify'}</h1>
-        <p className="mt-1 text-sm text-ink-muted">{q ? <>Résultats pour <strong className="text-ink">« {q} »</strong> dans tout Studify.</> : 'Recherchez des annonces, des boutiques et des événements.'}</p>
-      </div>
       <form onSubmit={submit} role="search" className="mb-5 flex h-12 items-center gap-2 rounded-2xl border border-neutral-200 bg-white px-3 shadow-sm">
         <Search className="h-5 w-5 shrink-0 text-neutral-500" />
         <input value={queryInput} onChange={(event) => setQueryInput(event.target.value)} placeholder="Une annonce, une boutique, un événement…" aria-label="Rechercher dans tout Studify" className="h-full min-w-0 flex-1 bg-transparent text-sm font-medium text-ink outline-none placeholder:text-neutral-400" />
