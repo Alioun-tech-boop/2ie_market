@@ -15,7 +15,7 @@ export function HeroSection({
 }) {
   return (
     <section id="accueil" className="sticky top-0 z-[60] w-full bg-white">
-      <MarketplaceToolbar value={query} onChange={onQueryChange} onSubmit={onSubmit} />
+      <MarketplaceToolbar value={query} onChange={onQueryChange} onSubmit={onSubmit} showHomeSections />
     </section>
   )
 }
