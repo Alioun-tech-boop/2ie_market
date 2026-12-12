@@ -1,6 +1,6 @@
 import { config } from '../config'
 import { sendTransactionalEmail } from './email'
-import { formatCentsAsFcfa, formatFcfaAmount } from './money'
+import { formatCentsAsFcfa, formatFcfaAmount, formatSasPayAmount } from './money'
 
 function escapeHtml(value: string): string {
   const entities: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
@@ -96,9 +96,9 @@ export async function sendSasPayTransactionEmail(input: {
   description: string
   chargedAmount?: number | null
 }): Promise<void> {
-  const amount = formatFcfaAmount(input.amount)
+  const amount = formatSasPayAmount(input.amount, input.purpose)
   const charged = input.chargedAmount != null && input.chargedAmount !== input.amount
-    ? '<br><strong>Montant débité par SasPay :</strong> ' + formatFcfaAmount(input.chargedAmount)
+    ? '<br><strong>Montant débité par SasPay :</strong> ' + formatSasPayAmount(input.chargedAmount, input.purpose)
     : ''
   const text = 'Bonjour ' + input.firstName + ', votre paiement Studify via SasPay est confirmé. ' + input.description + '. Montant : ' + amount + '. Référence de transaction : ' + input.transactionId + '.'
   const html = layout('Paiement confirmé', '<p>Bonjour ' + escapeHtml(input.firstName) + ',</p><p>Votre transaction a été confirmée avec succès par SasPay.</p><p><strong>Opération :</strong> ' + escapeHtml(input.purpose) + '<br><strong>Détail :</strong> ' + escapeHtml(input.description) + '<br><strong>Montant :</strong> ' + escapeHtml(amount) + charged + '<br><strong>Référence SasPay :</strong> ' + escapeHtml(input.transactionId) + '</p><p>Conservez cet e-mail comme justificatif de paiement.</p>', { label: 'Accéder à Studify', url: config.frontendUrl })
