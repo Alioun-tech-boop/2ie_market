@@ -85,3 +85,22 @@ export async function sendListingSuspensionEmail(input: {
     : 'Votre article <strong>' + escapeHtml(input.listingTitle) + '</strong> a été suspendu par l’administration et n’est plus visible dans le catalogue.') + '</p><p>Pour toute précision, contactez le support Studify.</p>', { label: 'Gérer mes annonces', url: config.frontendUrl + '/tableau-de-bord?section=catalogue' })
   await deliver(input.to, subject, text, html)
 }
+
+
+export async function sendSasPayTransactionEmail(input: {
+  to: string
+  firstName: string
+  amount: number
+  transactionId: string
+  purpose: string
+  description: string
+  chargedAmount?: number | null
+}): Promise<void> {
+  const amount = formatFcfaAmount(input.amount)
+  const charged = input.chargedAmount != null && input.chargedAmount !== input.amount
+    ? '<br><strong>Montant débité par SasPay :</strong> ' + formatFcfaAmount(input.chargedAmount)
+    : ''
+  const text = 'Bonjour ' + input.firstName + ', votre paiement Studify via SasPay est confirmé. ' + input.description + '. Montant : ' + amount + '. Référence de transaction : ' + input.transactionId + '.'
+  const html = layout('Paiement confirmé', '<p>Bonjour ' + escapeHtml(input.firstName) + ',</p><p>Votre transaction a été confirmée avec succès par SasPay.</p><p><strong>Opération :</strong> ' + escapeHtml(input.purpose) + '<br><strong>Détail :</strong> ' + escapeHtml(input.description) + '<br><strong>Montant :</strong> ' + escapeHtml(amount) + charged + '<br><strong>Référence SasPay :</strong> ' + escapeHtml(input.transactionId) + '</p><p>Conservez cet e-mail comme justificatif de paiement.</p>', { label: 'Accéder à Studify', url: config.frontendUrl })
+  await deliver(input.to, 'Paiement confirmé via SasPay — Studify', text, html)
+}
