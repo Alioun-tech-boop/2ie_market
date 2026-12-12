@@ -333,7 +333,7 @@ export async function eventRoutes(app: FastifyInstance) {
     if (!event || !rep || rep.id !== event.establishmentId) throw new HttpError(403, 'EVENT_REPRESENTATIVE_REQUIRED', 'Seul le représentant de l’établissement peut acheter des lots.')
     if (event.startsAt <= new Date()) throw new HttpError(409, 'EVENT_ALREADY_STARTED', 'La vente de tickets est fermée.')
     const lot = await prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${eventId}, 0))`
+      await tx.$queryRaw`SELECT 1 AS locked FROM (SELECT pg_advisory_xact_lock(hashtextextended(${eventId}, 0))) AS advisory_lock`
       const pending = await tx.eventTicketLot.findFirst({
         where: { eventId, representativeUserId: request.user!.id, status: { in: ['INITIATING', 'PENDING'] } },
         orderBy: { createdAt: 'desc' },
