@@ -193,8 +193,6 @@ export default function HomePage() {
       />
       {activeHomeSection === 'pour-vous' && (
         <>
-          <CategoriesSection categories={categories} loading={loading} onSelect={(slug) => goSearch({ category: slug })} />
-          <PopularProductsSection id="pour-vous" eyebrow="" title="Pour vous" listings={forYou} loading={loading} />
           {homeEvents.length > 0 && (
             <section className="container-premium py-6" aria-labelledby="home-events-title">
               <div className="mb-4 flex items-center justify-between gap-3">
@@ -216,7 +214,7 @@ export default function HomePage() {
                         <button type="button" aria-expanded={expanded} onClick={() => setExpandedEventId(expanded ? null : event.id)} className="mt-3 flex w-full items-center justify-between rounded-xl bg-neutral-50 px-3 py-2.5 text-left text-xs font-extrabold text-ink transition hover:bg-neutral-100">
                           {expanded ? 'Réduire' : 'Afficher les détails'}<ChevronDown className={`h-4 w-4 transition-transform ${expanded ? 'rotate-180' : ''}`} />
                         </button>
-                        {expanded && <div className="mt-3 space-y-3"><p className="text-sm leading-relaxed text-ink-muted">{event.description}</p><Link to="/evenements" className="inline-flex w-full items-center justify-center rounded-xl bg-black px-4 py-3 text-xs font-black text-white transition hover:bg-neutral-800">Découvrir la billetterie</Link></div>}
+                        {expanded && <div className="mt-3 space-y-3"><p className="text-sm leading-relaxed text-ink-muted">{event.description}</p><Link to="/evenements/$id" params={{ id: event.id }} className="inline-flex w-full items-center justify-center rounded-xl bg-black px-4 py-3 text-xs font-black text-white transition hover:bg-neutral-800">Voir l’événement et la billetterie</Link></div>}
                       </div>
                     </article>
                   )
@@ -224,6 +222,8 @@ export default function HomePage() {
               </div>
             </section>
           )}
+          <CategoriesSection categories={categories} loading={loading} onSelect={(slug) => goSearch({ category: slug })} />
+          <PopularProductsSection id="pour-vous" eyebrow="" title="Pour vous" listings={forYou} loading={loading} />
         </>
       )}
       {activeHomeSection === 'a-la-une' && (
