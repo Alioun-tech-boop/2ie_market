@@ -27,7 +27,7 @@ function makeHarness(options: { withStock?: boolean; transactionError?: Error } 
       snapshotClientName: 'Buyer',
     }] : [],
   }
-  const state = { ledgerWrites: 0, webhookWrites: 0, stockRestored: 0, orderCancelled: 0, transactionCalls: 0, isolation: '' }
+  const state = { ledgerWrites: 0, webhookWrites: 0, stockRestored: 0, orderCancelled: 0, transactionCalls: 0, isolation: '', receipts: 0 }
   let queue = Promise.resolve()
   const tx: any = {
     orderGroup: {
@@ -58,7 +58,7 @@ function makeHarness(options: { withStock?: boolean; transactionError?: Error } 
         release()
       }
     },
-    orderGroup: { findUnique: async () => null },
+    orderGroup: { findUnique: async () => ({ ...group, client: { email: 'buyer@example.com', firstName: 'Buyer' } }) },
   }
   return { group, state, fakePrisma }
 }
@@ -81,7 +81,7 @@ function signedPayload(event = 'transaction.success', data: Record<string, unkno
   return { raw, timestamp, signature }
 }
 
-async function makeApp(fakePrisma: any) {
+async function makeApp(fakePrisma: any, onReceipt: () => void = () => undefined) {
   const app = Fastify({ logger: false })
   await saspayWebhookRoutes(app, {
     prisma: fakePrisma,
@@ -89,6 +89,7 @@ async function makeApp(fakePrisma: any) {
     sendNewOrderEmail: async () => undefined,
     sendSubscriptionRenewalEmail: async () => undefined,
     sendTicketPaymentEmail: async () => undefined,
+    sendSasPayTransactionEmail: async () => { onReceipt() },
   })
   return app
 }
@@ -131,6 +132,19 @@ test('acknowledges a replay without duplicating ledger or webhook records', asyn
     assert.equal(replay.statusCode, 200)
     assert.equal(harness.state.ledgerWrites, 1)
     assert.equal(harness.state.webhookWrites, 1)
+  } finally { await app.close() }
+})
+
+test('sends one SasPay receipt to the buyer and never resends it on webhook replay', async () => {
+  const harness = makeHarness()
+  const app = await makeApp(harness.fakePrisma, () => { harness.state.receipts += 1 })
+  try {
+    const signed = signedPayload()
+    const first = await postWebhook(app, signed)
+    const replay = await postWebhook(app, signed)
+    assert.equal(first.statusCode, 200)
+    assert.equal(replay.statusCode, 200)
+    assert.equal(harness.state.receipts, 1)
   } finally { await app.close() }
 })
 
