@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from '@tanstack/react-router'
-import { CalendarDays, CheckCircle2, MapPin, Ticket, Wallet } from 'lucide-react'
+import { CalendarDays, CheckCircle2, MapPin, Share2, Ticket, Wallet } from 'lucide-react'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { eventsApi, type StudifyEvent } from '../lib/events'
@@ -54,6 +54,20 @@ export default function EventDetailPage({ eventId, onBack }: { eventId?: string;
       setIssued({reference:result.booking.reference,quantity:result.booking.quantity??result.booking.tickets.length,qrPayload:`studify-booking:${result.booking.reference}`})
     }catch(e){setError(userErrorMessage(e, 'La réservation n’a pas pu être effectuée. Vérifiez la disponibilité des billets puis réessayez.'))}
     finally{setBusy('')}
+  }
+
+  async function shareEvent(){
+    if(!event)return
+    const url = `${window.location.origin}/evenements/${event.id}`
+    const shareData = { title: event.title, text: `Découvre cet événement sur Studify : ${event.title}`, url }
+    try {
+      if (navigator.share) await navigator.share(shareData)
+      else { await navigator.clipboard.writeText(url); window.alert('Lien de l’événement copié.') }
+    } catch (cause) {
+      if (cause instanceof Error && cause.name === 'AbortError') return
+      try { await navigator.clipboard.writeText(url); window.alert('Lien de l’événement copié.') }
+      catch { window.prompt('Copiez le lien de cet événement :', url) }
+    }
   }
 
   async function retryCreationFee(){
@@ -112,6 +126,7 @@ export default function EventDetailPage({ eventId, onBack }: { eventId?: string;
       <div className="space-y-4 p-5 sm:p-8">
         <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-black text-brand-700">{event.establishment ? (event.establishment.acronym ?? event.establishment.name) : 'Événement public'}</span>
         <h1 className="text-3xl font-black text-ink">{event.title}</h1>
+        <button type="button" onClick={() => void shareEvent()} className="inline-flex items-center gap-2 rounded-xl border border-line px-4 py-2.5 text-sm font-extrabold text-ink transition hover:bg-neutral-50"><Share2 className="h-4 w-4"/>Partager l’événement</button>
         <div className="flex flex-wrap gap-4 text-sm font-semibold text-ink-muted"><span className="flex items-center gap-2"><CalendarDays className="h-4 w-4"/>{new Date(event.startsAt).toLocaleString('fr-FR')}</span><span className="flex items-center gap-2"><MapPin className="h-4 w-4"/>{event.location}</span></div>
         <p className="whitespace-pre-wrap text-sm leading-7 text-ink-muted">{event.description}</p>
       </div>
