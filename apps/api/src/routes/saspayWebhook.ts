@@ -7,7 +7,7 @@ import { config } from '../config'
 import { verifySasPayWebhookSignature } from '../lib/saspayWebhookSecurity'
 import { HttpError } from '../lib/errors'
 import { prisma } from '../lib/prisma'
-import { sendSubscriptionRenewalEmail, sendTicketPaymentEmail, sendNewOrderEmail } from '../lib/transactionalEmails'
+import { sendSubscriptionRenewalEmail, sendTicketPaymentEmail, sendNewOrderEmail, sendSasPayTransactionEmail } from '../lib/transactionalEmails'
 import { publishNotification, toNotificationDto, type NotificationDto } from '../lib/notifications'
 
 const webhookSchema = z.object({
@@ -87,6 +87,7 @@ export async function saspayWebhookRoutes(
     sendSubscriptionRenewalEmail?: typeof sendSubscriptionRenewalEmail
     sendTicketPaymentEmail?: typeof sendTicketPaymentEmail
     sendNewOrderEmail?: typeof sendNewOrderEmail
+    sendSasPayTransactionEmail?: typeof sendSasPayTransactionEmail
   } = {},
 ) {
   const db = dependencies.prisma ?? prisma
@@ -94,6 +95,7 @@ export async function saspayWebhookRoutes(
   const sendRenewalEmail = dependencies.sendSubscriptionRenewalEmail ?? sendSubscriptionRenewalEmail
   const sendTicketEmail = dependencies.sendTicketPaymentEmail ?? sendTicketPaymentEmail
   const sendOrderEmail = dependencies.sendNewOrderEmail ?? sendNewOrderEmail
+  const sendPaymentReceiptEmail = dependencies.sendSasPayTransactionEmail ?? sendSasPayTransactionEmail
   app.post('/webhooks/saspay', {
     bodyLimit: 256 * 1024,
     preParsing: async (request, _reply, payload) => {
@@ -150,6 +152,7 @@ export async function saspayWebhookRoutes(
       return reply.code(200).send({ ok: true })
     }
 
+    let paymentApplied = false
     try {
       await db.$transaction(async (tx) => {
         if (purpose === 'STORE_ORDER_GROUP') {
@@ -214,6 +217,7 @@ export async function saspayWebhookRoutes(
           await tx.sasPayWebhookEvent.create({
             data: { providerTransactionId: data.id, eventType: event.data.event, payload: parsed as Prisma.InputJsonValue },
           })
+          paymentApplied = true
           return
         }
 
@@ -261,6 +265,7 @@ export async function saspayWebhookRoutes(
           await tx.sasPayWebhookEvent.create({
             data: { providerTransactionId: data.id, eventType: event.data.event, payload: parsed as Prisma.InputJsonValue },
           })
+          paymentApplied = true
           return
         }
 
@@ -296,6 +301,7 @@ export async function saspayWebhookRoutes(
           await tx.sasPayWebhookEvent.create({
             data: { providerTransactionId: data.id, eventType: event.data.event, payload: parsed as Prisma.InputJsonValue },
           })
+          paymentApplied = true
           return
         }
 
@@ -332,6 +338,7 @@ export async function saspayWebhookRoutes(
           await tx.sasPayWebhookEvent.create({
             data: { providerTransactionId: data.id, eventType: event.data.event, payload: parsed as Prisma.InputJsonValue },
           })
+          paymentApplied = true
           return
         }
 
@@ -362,6 +369,7 @@ export async function saspayWebhookRoutes(
           await tx.sasPayWebhookEvent.create({
             data: { providerTransactionId: data.id, eventType: event.data.event, payload: parsed as Prisma.InputJsonValue },
           })
+          paymentApplied = true
           return
         }
 
@@ -412,6 +420,7 @@ export async function saspayWebhookRoutes(
         await tx.sasPayWebhookEvent.create({
           data: { providerTransactionId: data.id, eventType: event.data.event, payload: parsed as Prisma.InputJsonValue },
         })
+        paymentApplied = true
       }, {
         // Un paiement peut recevoir plusieurs callbacks distincts en parallèle.
         // Serializable empêche deux transactions de valider le même enregistrement
@@ -428,10 +437,11 @@ export async function saspayWebhookRoutes(
     }
     for (const pending of orderNotifications) notify(pending.userId, pending.notification)
     try {
-      if (succeeded && purpose === 'STORE_ORDER_GROUP') {
+      if (succeeded && paymentApplied && purpose === 'STORE_ORDER_GROUP') {
         const group = await db.orderGroup.findUnique({
           where: { id: recordId },
           include: {
+            client: { select: { email: true, firstName: true } },
             orders: {
               include: {
                 items: true,
@@ -441,6 +451,17 @@ export async function saspayWebhookRoutes(
           },
         })
         if (group?.paymentStatus === 'PAID') {
+          if (group.client?.email) {
+            void sendPaymentReceiptEmail({
+              to: group.client.email,
+              firstName: group.client.firstName,
+              amount: receivedAmount,
+              transactionId: data.id,
+              purpose: 'Commande en ligne',
+              description: 'Commande ' + group.reference,
+              chargedAmount: optionalInteger(data.charged),
+            }).catch((error) => request.log.error({ err: error, orderGroupId: group.id }, 'Unable to send SasPay payment receipt'))
+          }
           for (const order of group.orders) {
             void sendOrderEmail({
               to: order.store.owner.email,
@@ -454,7 +475,7 @@ export async function saspayWebhookRoutes(
           }
         }
       }
-      if (succeeded && purpose === 'MERCHANT_SUBSCRIPTION') {
+      if (succeeded && paymentApplied && purpose === 'MERCHANT_SUBSCRIPTION') {
       const payment = await db.merchantSubscriptionPayment.findUnique({
         where: { id: recordId },
         include: { store: { include: { owner: { select: { email: true, firstName: true } } } } },
@@ -470,7 +491,28 @@ export async function saspayWebhookRoutes(
         }).catch((error) => request.log.error({ err: error, paymentId: recordId }, 'Unable to send subscription renewal email'))
       }
     }
-    if (succeeded && purpose === 'EVENT_TICKET_SALE') {
+    if (succeeded && paymentApplied && purpose === 'EVENT_CREATION_FEE') {
+      const event = await db.event.findUnique({ where: { id: recordId }, include: { createdBy: { select: { email: true, firstName: true } } } })
+      if (event?.createdBy?.email) {
+        void sendPaymentReceiptEmail({ to: event.createdBy.email, firstName: event.createdBy.firstName, amount: receivedAmount, transactionId: data.id, purpose: 'Frais de création d’événement', description: 'Création de l’événement « ' + event.title + ' »', chargedAmount: optionalInteger(data.charged) })
+          .catch((error) => request.log.error({ err: error, eventId: event.id }, 'Unable to send SasPay payment receipt'))
+      }
+    }
+    if (succeeded && paymentApplied && purpose === 'EVENT_TICKET_LOT') {
+      const lot = await db.eventTicketLot.findUnique({ where: { id: recordId }, include: { event: { select: { title: true } }, representative: { select: { email: true, firstName: true } } } })
+      if (lot?.representative?.email) {
+        void sendPaymentReceiptEmail({ to: lot.representative.email, firstName: lot.representative.firstName, amount: receivedAmount, transactionId: data.id, purpose: 'Achat de lots de billets', description: lot.totalTickets + ' billets pour « ' + lot.event.title + ' »', chargedAmount: optionalInteger(data.charged) })
+          .catch((error) => request.log.error({ err: error, lotId: lot.id }, 'Unable to send SasPay payment receipt'))
+      }
+    }
+    if (succeeded && paymentApplied && purpose === 'EVENT_STAND_SALE') {
+      const booking = await db.eventStandBooking.findUnique({ where: { id: recordId }, include: { event: { select: { title: true } }, standOffer: { select: { name: true } }, user: { select: { email: true, firstName: true } } } })
+      if (booking?.user?.email) {
+        void sendPaymentReceiptEmail({ to: booking.user.email, firstName: booking.user.firstName, amount: receivedAmount, transactionId: data.id, purpose: 'Réservation de stand', description: booking.standOffer.name + ' — événement « ' + booking.event.title + ' » (quantité : ' + booking.quantity + ')', chargedAmount: optionalInteger(data.charged) })
+          .catch((error) => request.log.error({ err: error, bookingId: booking.id }, 'Unable to send SasPay payment receipt'))
+      }
+    }
+    if (succeeded && paymentApplied && purpose === 'EVENT_TICKET_SALE') {
       const booking = await db.eventBooking.findUnique({
         where: { id: recordId },
         include: {
