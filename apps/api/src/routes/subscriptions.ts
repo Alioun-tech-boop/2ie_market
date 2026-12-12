@@ -62,7 +62,7 @@ export async function subscriptionRoutes(app: FastifyInstance) {
       throw new HttpError(403, 'MERCHANT_NOT_APPROVED', 'Votre boutique doit être validée avant le renouvellement.')
     }
     const payment = await prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${store.id}, 0))`
+      await tx.$queryRaw`SELECT 1 AS locked FROM (SELECT pg_advisory_xact_lock(hashtextextended(${store.id}, 0))) AS advisory_lock`
       const pending = await tx.merchantSubscriptionPayment.findFirst({
         where: { storeId: store.id, status: 'PENDING' },
         select: { id: true, submittedAt: true, checkoutUrl: true, amount: true, durationMonths: true },
