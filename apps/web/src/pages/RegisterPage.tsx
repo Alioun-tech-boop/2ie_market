@@ -202,19 +202,19 @@ export default function RegisterPage() {
           {isStudent && (
             <div className="relative">
               <label htmlFor="register-establishment" className="mb-2 block text-sm font-semibold text-ink">Université, école ou institut</label>
-              <input id="register-establishment" value={establishmentSearch} onFocus={() => { setEstablishmentMenuOpen(true); setEstablishmentSearch('') }} onChange={(event) => { setEstablishmentSearch(event.target.value); setEstablishmentMenuOpen(true); setEstablishmentId('') }} placeholder="Rechercher un établissement…" autoComplete="off" aria-invalid={Boolean(errorOf('establishmentId'))} className={cn('h-12 w-full rounded-xl border-2 border-line bg-white px-4 text-sm font-semibold text-ink outline-none transition focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10', errorOf('establishmentId') && 'border-rose-400')} />
+              <input id="register-establishment" value={establishmentSearch} onFocus={() => { setEstablishmentMenuOpen(true); setEstablishmentSearch('') }} onChange={(event) => { setEstablishmentSearch(event.target.value); setEstablishmentMenuOpen(true); setEstablishmentId('') }} placeholder="Rechercher un établissement…" autoComplete="off" aria-invalid={Boolean(errorOf('establishmentId'))} className={cn('h-12 w-full rounded-xl border-2 border-line !bg-white px-4 text-sm font-semibold !text-black placeholder:!text-gray-500 outline-none transition focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10', errorOf('establishmentId') && 'border-rose-400')} />
               {establishmentMenuOpen && (
-                <div className="auth-establishment-menu absolute z-30 mt-2 max-h-64 w-full overflow-y-auto rounded-2xl border border-line bg-white p-2 text-black shadow-lift [&_*]:text-black">
-                  {establishmentsLoading ? <p className="px-3 py-4 text-sm text-ink-muted">Chargement des établissements…</p> : filteredEstablishments.length ? filteredEstablishments.map((item) => (
-                    <button key={item.id} type="button" onClick={() => { setEstablishmentId(item.id); setEstablishmentSearch(item.name + (item.acronym ? ' (' + item.acronym + ')' : '')); setEstablishmentMenuOpen(false) }} className={cn('flex w-full items-start justify-between gap-3 rounded-xl px-3 py-3 text-left transition hover:bg-brand-50', establishmentId === item.id && 'bg-brand-50')}>
-                      <span className="min-w-0"><span className="block text-sm font-bold text-ink">{item.name}</span><span className="mt-0.5 block text-xs text-ink-muted">{item.city ?? 'Burkina Faso'} · {item.sector === 'PUBLIC' ? 'Public' : 'Privé'}</span></span>
-                      {item.acronym && <span className="shrink-0 rounded-lg bg-canvas px-2 py-1 text-[10px] font-extrabold text-brand-800">{item.acronym}</span>}
+                <div className="auth-establishment-menu absolute z-30 mt-2 max-h-64 w-full overflow-y-auto rounded-2xl border border-gray-200 !bg-white p-2 !text-black shadow-lift [&_*]:!text-black">
+                  {establishmentsLoading ? <p className="px-3 py-4 text-sm font-medium !text-black">Chargement des établissements…</p> : filteredEstablishments.length ? filteredEstablishments.map((item) => (
+                    <button key={item.id} type="button" onClick={() => { setEstablishmentId(item.id); setEstablishmentSearch(item.name + (item.acronym ? ' (' + item.acronym + ')' : '')); setEstablishmentMenuOpen(false) }} className={cn('flex w-full items-start justify-between gap-3 rounded-xl px-3 py-3 text-left !text-black transition hover:bg-brand-50', establishmentId === item.id && 'bg-brand-50')}>
+                      <span className="min-w-0"><span className="block text-sm font-bold !text-black">{item.name}</span><span className="mt-0.5 block text-xs !text-black">{item.city ?? 'Burkina Faso'} · {item.sector === 'PUBLIC' ? 'Public' : 'Privé'}</span></span>
+                      {item.acronym && <span className="shrink-0 rounded-lg bg-gray-100 px-2 py-1 text-[10px] font-extrabold !text-black">{item.acronym}</span>}
                     </button>
-                  )) : <p className="px-3 py-4 text-sm text-ink-muted">Aucun établissement trouvé. Vérifiez votre recherche.</p>}
+                  )) : <p className="px-3 py-4 text-sm font-medium !text-black">Aucun établissement trouvé. Vérifiez votre recherche.</p>}
                 </div>
               )}
               {errorOf('establishmentId') && <p className="mt-1.5 text-xs font-medium text-rose-600">{errorOf('establishmentId')}</p>}
-              {selectedEstablishment && <p className="mt-2 text-xs text-emerald-700">Établissement sélectionné : {selectedEstablishment.acronym ?? selectedEstablishment.name}</p>}
+              {selectedEstablishment && <p className="mt-2 text-xs font-semibold text-black">Établissement sélectionné : {selectedEstablishment.acronym ?? selectedEstablishment.name}</p>}
             </div>
           )}
         </div>
