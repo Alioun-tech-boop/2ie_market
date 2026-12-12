@@ -404,7 +404,7 @@ export async function eventRoutes(app: FastifyInstance) {
     if (offer.event.startsAt <= new Date()) throw new HttpError(409, 'EVENT_ALREADY_STARTED', 'La réservation des stands est fermée.')
     const buyer = await prisma.user.findUniqueOrThrow({ where: { id: request.user!.id }, select: { firstName: true, lastName: true, email: true, phoneE164: true } })
     const reservation = await prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${offer.id + ':' + request.user!.id}, 0))`
+      await tx.$queryRaw`SELECT 1 AS locked FROM (SELECT pg_advisory_xact_lock(hashtextextended(${${offer.id + ':' + request.user!.id}}, 0))) AS advisory_lock`
       const pending = await tx.eventStandBooking.findFirst({
         where: { standOfferId: offer.id, userId: request.user!.id, paymentStatus: 'PENDING' },
         orderBy: { createdAt: 'desc' },
@@ -509,7 +509,7 @@ export async function eventRoutes(app: FastifyInstance) {
     })
     const reservation = await prisma.$transaction(async (tx) => {
       // Sérialise les réservations d'un même utilisateur pour une catégorie.
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${type.id + ':' + request.user!.id}, 0))`
+      await tx.$queryRaw`SELECT 1 AS locked FROM (SELECT pg_advisory_xact_lock(hashtextextended(${${type.id + ':' + request.user!.id}}, 0))) AS advisory_lock`
       const existing = await tx.eventBooking.findFirst({
         where: { userId: request.user!.id, ticketTypeId: type.id, paymentStatus: 'PENDING' },
         orderBy: { createdAt: 'desc' },
@@ -707,7 +707,7 @@ export async function eventRoutes(app: FastifyInstance) {
     }
     // Verrou transactionnel par réservation : évite deux validations simultanées.
     const scanResult = await prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${booking.id}, 0))`
+      await tx.$queryRaw`SELECT 1 AS locked FROM (SELECT pg_advisory_xact_lock(hashtextextended(${${booking.id}}, 0))) AS advisory_lock`
       const alreadyScanned = await tx.eventTicketScanLog.count({
         where: { eventId: access.eventId, ticketId: { in: booking.tickets.map((ticket) => ticket.id) }, result: { in: ['VALID', 'REPEATED'] } },
       })
@@ -761,7 +761,7 @@ export async function eventRoutes(app: FastifyInstance) {
     }
     // Verrou transactionnel par réservation : évite les doubles validations.
     const scanResult = await prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${booking.id}, 0))`
+      await tx.$queryRaw`SELECT 1 AS locked FROM (SELECT pg_advisory_xact_lock(hashtextextended(${${booking.id}}, 0))) AS advisory_lock`
       const alreadyScanned = await tx.eventTicketScanLog.count({
         where: { eventId: booking.event.id, ticketId: { in: booking.tickets.map((ticket) => ticket.id) }, result: { in: ['VALID', 'REPEATED'] } },
       })
