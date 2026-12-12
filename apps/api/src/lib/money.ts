@@ -10,6 +10,6 @@ export function formatFcfaAmount(amount: number): string {
 
 /** SasPay reprend l'unité de stockage du paiement associé. */
 export function formatSasPayAmount(amount: number, purpose: string): string {
-  const centBasedPurposes = ['STORE_ORDER_GROUP', 'EVENT_STAND_SALE', 'EVENT_TICKET_SALE']
+  const centBasedPurposes = ['STORE_ORDER_GROUP', 'EVENT_STAND_SALE']
   return centBasedPurposes.includes(purpose) ? formatCentsAsFcfa(amount) : formatFcfaAmount(amount)
 }
