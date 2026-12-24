@@ -26,7 +26,7 @@ export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [role, setRole] = useState<'CLIENT' | 'MERCHANT'>('CLIENT')
   const [isStudent, setIsStudent] = useState(true)
-  const [establishmentId, setEstablishmentId] = useState(TWO_IE_ESTABLISHMENT_ID)
+  const [establishmentId, setEstablishmentId] = useState<string>(TWO_IE_ESTABLISHMENT_ID)
   const [establishments, setEstablishments] = useState<Establishment[]>([])
   const [location, setLocation] = useState<LocationValue>(initialLocation)
   const [storeName, setStoreName] = useState('')
