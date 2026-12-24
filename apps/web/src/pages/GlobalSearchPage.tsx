@@ -39,7 +39,7 @@ export default function GlobalSearchPage() {
   const q = (search.q ?? '').trim()
   const category = search.category ?? ''
   const effectiveEstablishmentId = search.establishmentId === 'ALL' ? undefined : search.establishmentId || (status === 'authenticated' ? user?.establishment?.id : undefined)
-  const updateSearch = (patch: Partial<SearchState>) => { void navigate({ to: '/recherche', search: { ...search, ...patch, page: 1 } }) }
+  const updateSearch = (patch: Partial<SearchState>) => { void navigate({ to: '/recherche', search: { ...search, ...patch, page: patch.page ?? 1 } }) }
   const applyPriceRange = () => {
     const min = minPriceInput.trim() === '' ? undefined : Number(minPriceInput)
     const max = maxPriceInput.trim() === '' ? undefined : Number(maxPriceInput)
