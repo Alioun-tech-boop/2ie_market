@@ -163,3 +163,57 @@ body:not(:has(.auth-experience)) a:focus-visible {
     transition-duration: .01ms !important;
   }
 }
+
+
+/* Final consistency layer: neutralize legacy global styles without touching auth. */
+body:not(:has(.auth-experience)) h1,
+body:not(:has(.auth-experience)) h2,
+body:not(:has(.auth-experience)) h3,
+body:not(:has(.auth-experience)) h4,
+body:not(:has(.auth-experience)) h5,
+body:not(:has(.auth-experience)) h6 {
+  color: var(--sf-ink) !important;
+}
+body:not(:has(.auth-experience)) .text-ink { color: var(--sf-ink) !important; }
+body:not(:has(.auth-experience)) .text-ink-muted { color: var(--sf-muted) !important; }
+body:not(:has(.auth-experience)) input,
+body:not(:has(.auth-experience)) textarea,
+body:not(:has(.auth-experience)) select {
+  color: var(--sf-ink) !important;
+  background-color: #fff !important;
+  border-color: var(--sf-line) !important;
+}
+body:not(:has(.auth-experience)) input::placeholder,
+body:not(:has(.auth-experience)) textarea::placeholder {
+  color: #8793a5 !important;
+}
+body:not(:has(.auth-experience)) .bg-\\[\\#000000\\],
+body:not(:has(.auth-experience)) [class*="bg-[#000000]"],
+body:not(:has(.auth-experience)) [class*="bg-[#08080a]"] {
+  background-color: var(--sf-blue-900) !important;
+}
+body:not(:has(.auth-experience)) .text-neutral-400,
+body:not(:has(.auth-experience)) .text-neutral-500,
+body:not(:has(.auth-experience)) .text-neutral-600,
+body:not(:has(.auth-experience)) .text-zinc-400,
+body:not(:has(.auth-experience)) .text-zinc-500,
+body:not(:has(.auth-experience)) .text-zinc-600 {
+  color: var(--sf-muted) !important;
+}
+body:not(:has(.auth-experience)) .border-neutral-100,
+body:not(:has(.auth-experience)) .border-neutral-200,
+body:not(:has(.auth-experience)) .border-neutral-300 {
+  border-color: var(--sf-line) !important;
+}
+body:not(:has(.auth-experience)) :is(button, a, [role="button"]):focus-visible {
+  outline: 3px solid rgba(37,99,235,.35) !important;
+  outline-offset: 3px;
+}
+body:not(:has(.auth-experience)) :is(button, a, input, select, textarea) {
+  min-height: max(2.5rem, 40px);
+}
+@media (max-width: 640px) {
+  body:not(:has(.auth-experience)) :is(button, a[role="button"]) {
+    touch-action: manipulation;
+  }
+}
