@@ -187,7 +187,6 @@ body:not(:has(.auth-experience)) input::placeholder,
 body:not(:has(.auth-experience)) textarea::placeholder {
   color: #8793a5 !important;
 }
-body:not(:has(.auth-experience)) .bg-\\[\\#000000\\],
 body:not(:has(.auth-experience)) [class*="bg-[#000000]"],
 body:not(:has(.auth-experience)) [class*="bg-[#08080a]"] {
   background-color: var(--sf-blue-900) !important;
@@ -209,8 +208,9 @@ body:not(:has(.auth-experience)) :is(button, a, [role="button"]):focus-visible {
   outline: 3px solid rgba(37,99,235,.35) !important;
   outline-offset: 3px;
 }
-body:not(:has(.auth-experience)) :is(button, a, input, select, textarea) {
-  min-height: max(2.5rem, 40px);
+body:not(:has(.auth-experience)) :is(button, input, select, textarea),
+body:not(:has(.auth-experience)) a[role="button"] {
+  min-height: 40px;
 }
 @media (max-width: 640px) {
   body:not(:has(.auth-experience)) :is(button, a[role="button"]) {
