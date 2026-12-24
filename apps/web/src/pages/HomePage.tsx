@@ -184,10 +184,11 @@ export default function HomePage() {
         touchStart.current = touch ? { x: touch.clientX, y: touch.clientY } : null
       }}
       onTouchEnd={(event) => {
-        if (touchStart.current === null) return
+        const start = touchStart.current
+        if (!start) return
         const touch = event.changedTouches[0]
-        const deltaX = (touch?.clientX ?? touchStart.current.x) - touchStart.current.x
-        const deltaY = (touch?.clientY ?? touchStart.current.y) - touchStart.current.y
+        const deltaX = (touch?.clientX ?? start.x) - start.x
+        const deltaY = (touch?.clientY ?? start.y) - start.y
         touchStart.current = null
         if (Math.abs(deltaX) < 65 || Math.abs(deltaX) < Math.abs(deltaY) * 1.25) return
         changeHomeSectionBySwipe(deltaX < 0 ? 'next' : 'previous')
