@@ -785,3 +785,26 @@ body:not(:has(.auth-experience)) :is(
   background-color: #d1fae5 !important;
   border-color: #6ee7b7 !important;
 }
+
+
+/* TOP APP NAVBAR — the bar containing the Studify wordmark and establishment
+   selector is emerald green (not the individual settings/notification actions). */
+body:not(:has(.auth-experience)) header {
+  background: linear-gradient(110deg, #052e22 0%, #064e3b 55%, #047857 100%) !important;
+  background-color: #064e3b !important;
+  border-color: rgba(167,243,208,.22) !important;
+  color: #ffffff !important;
+}
+body:not(:has(.auth-experience)) header :is(.studify-brand, h1, h2, a, button, label, span, p) {
+  color: #ffffff !important;
+}
+body:not(:has(.auth-experience)) header :is(button, [role="button"], select) {
+  background-color: rgba(255,255,255,.12) !important;
+  border-color: rgba(167,243,208,.35) !important;
+}
+body:not(:has(.auth-experience)) header :is(button, [role="button"], select):hover {
+  background-color: rgba(255,255,255,.2) !important;
+}
+body:not(:has(.auth-experience)) header :is(svg, svg *) {
+  stroke: currentColor;
+}
