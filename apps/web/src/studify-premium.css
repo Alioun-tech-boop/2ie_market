@@ -729,3 +729,59 @@ body:not(:has(.auth-experience)) :is(svg [fill="#2563eb"],svg [fill="#3b82f6"],s
   fill: #047857 !important;
   stroke: #047857 !important;
 }
+
+
+/* HEADER ACTIONS — settings and notifications must follow the green accent,
+   including icon strokes/fills and hover/focus states from inline or component styles. */
+body:not(:has(.auth-experience)) :is(
+  button[aria-label*="notification" i],
+  button[title*="notification" i],
+  a[aria-label*="notification" i],
+  a[title*="notification" i],
+  button[aria-label*="param" i],
+  button[title*="param" i],
+  a[aria-label*="param" i],
+  a[title*="param" i]
+) {
+  color: #047857 !important;
+  background-color: #ecfdf5 !important;
+  border-color: #a7f3d0 !important;
+}
+body:not(:has(.auth-experience)) :is(
+  button[aria-label*="notification" i],
+  button[title*="notification" i],
+  a[aria-label*="notification" i],
+  a[title*="notification" i],
+  button[aria-label*="param" i],
+  button[title*="param" i],
+  a[aria-label*="param" i],
+  a[title*="param" i]
+) :is(svg, svg *) {
+  color: #047857 !important;
+  fill: none !important;
+  stroke: #047857 !important;
+}
+body:not(:has(.auth-experience)) :is(
+  button[aria-label*="notification" i],
+  button[title*="notification" i],
+  a[aria-label*="notification" i],
+  a[title*="notification" i],
+  button[aria-label*="param" i],
+  button[title*="param" i],
+  a[aria-label*="param" i],
+  a[title*="param" i]
+):hover,
+body:not(:has(.auth-experience)) :is(
+  button[aria-label*="notification" i],
+  button[title*="notification" i],
+  a[aria-label*="notification" i],
+  a[title*="notification" i],
+  button[aria-label*="param" i],
+  button[title*="param" i],
+  a[aria-label*="param" i],
+  a[title*="param" i]
+):focus-visible {
+  color: #065f46 !important;
+  background-color: #d1fae5 !important;
+  border-color: #6ee7b7 !important;
+}
