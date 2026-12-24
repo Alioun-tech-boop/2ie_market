@@ -722,3 +722,82 @@ body:not(:has(.auth-experience)) .studify-marketplace-toolbar nav[aria-label="Ru
 body:not(:has(.auth-experience)) .studify-marketplace-toolbar nav[aria-label="Rubriques de l’accueil"] button[aria-current="page"] span {
   background: #ef4444 !important;
 }
+
+
+/* PALETTE REVIEW — 17/20 refinement.
+   Red is the action/identity color; white is the main canvas; ink neutrals
+   carry long-form content. This prevents the interface from feeling too red. */
+:root {
+  --sf-red-deep: #991b1b;
+  --sf-red-primary: #c62828;
+  --sf-red-hover: #a61f1f;
+  --sf-red-soft: #fff1f2;
+  --sf-red-line: #fecaca;
+  --sf-surface: #ffffff;
+  --sf-surface-muted: #fafafa;
+  --sf-text: #1f2937;
+  --sf-text-muted: #64748b;
+  --sf-border: #e5e7eb;
+}
+
+/* Keep the marketplace airy: red accents, not red panels everywhere. */
+body:not(:has(.auth-experience)) {
+  background-color: #ffffff;
+  color: var(--sf-text);
+}
+body:not(:has(.auth-experience)) :is(.bg-slate-900,.bg-slate-950,.bg-gray-900,.bg-neutral-900,.bg-zinc-900) {
+  background-color: #1f2937 !important;
+}
+body:not(:has(.auth-experience)) :is(.bg-red-50,.bg-rose-50,.bg-brand-50) {
+  background-color: var(--sf-red-soft) !important;
+}
+body:not(:has(.auth-experience)) :is(.border-red-100,.border-red-200,.border-rose-100,.border-rose-200) {
+  border-color: var(--sf-red-line) !important;
+}
+
+/* Use the same deliberate hierarchy for cards, filters and content surfaces. */
+body:not(:has(.auth-experience)) :is(.listing-card,.store-card,.event-card,.service-card) {
+  border-color: var(--sf-border);
+  box-shadow: 0 5px 18px rgba(15,23,42,.045);
+}
+body:not(:has(.auth-experience)) :is(input,textarea,select):focus-visible {
+  outline: none;
+  border-color: var(--sf-red-primary) !important;
+  box-shadow: 0 0 0 3px rgba(198,40,40,.14) !important;
+}
+body:not(:has(.auth-experience)) :is(button,a,[role="button"]):focus-visible {
+  outline: 2px solid var(--sf-red-primary);
+  outline-offset: 2px;
+}
+
+/* Primary actions stay unmistakably red; secondary actions stay neutral. */
+body:not(:has(.auth-experience)) :is(.listing-desktop-action button,.listing-mobile-buybar button) {
+  background: var(--sf-red-primary) !important;
+  border-color: var(--sf-red-primary) !important;
+  box-shadow: 0 4px 12px rgba(153,27,27,.14);
+}
+body:not(:has(.auth-experience)) :is(.listing-desktop-action button,.listing-mobile-buybar button):hover {
+  background: var(--sf-red-hover) !important;
+  border-color: var(--sf-red-hover) !important;
+}
+body:not(:has(.auth-experience)) .studify-marketplace-toolbar nav[aria-label="Rubriques de l’accueil"] button:not([aria-current="page"]) {
+  color: #475569 !important;
+  background: #f8fafc !important;
+  border: 1px solid transparent;
+}
+body:not(:has(.auth-experience)) .studify-marketplace-toolbar nav[aria-label="Rubriques de l’accueil"] button:not([aria-current="page"]):hover {
+  color: var(--sf-red-deep) !important;
+  background: var(--sf-red-soft) !important;
+  border-color: #fee2e2;
+}
+body:not(:has(.auth-experience)) .studify-marketplace-toolbar nav[aria-label="Rubriques de l’accueil"] button[aria-current="page"] {
+  background: var(--sf-red-deep) !important;
+  box-shadow: 0 3px 10px rgba(153,27,27,.14) !important;
+}
+body:not(:has(.auth-experience)) .studify-marketplace-topbar {
+  box-shadow: 0 2px 10px rgba(15,23,42,.035);
+}
+body:not(:has(.auth-experience)) ::selection {
+  background: var(--sf-red-deep) !important;
+  color: #fff !important;
+}
