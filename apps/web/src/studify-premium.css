@@ -311,3 +311,14 @@ body:not(:has(.auth-experience)) :is(nav, [role="tablist"], .scrollbar-none)::-w
     transition: none !important;
   }
 }
+
+
+/* Keep the Studify wordmark readable on the deep-blue marketplace bar. */
+body:not(:has(.auth-experience)) .studify-brand,
+body:not(:has(.auth-experience)) h1.studify-brand {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .16);
+}
