@@ -9,6 +9,7 @@ import { CartProvider } from './context/CartContext'
 import { NotificationsProvider } from './context/NotificationsContext'
 import { router } from './router'
 import './index.css'
+import './studify-premium.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
