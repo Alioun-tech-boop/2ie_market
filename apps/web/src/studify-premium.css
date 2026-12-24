@@ -1,0 +1,222 @@
+/* STUDIFY PREMIUM BLUE SYSTEM
+   Applied to the product only. Authentication screens remain visually unchanged,
+   except for their blue back buttons. Flat colors only: no gradients. */
+:root {
+  --sf-blue-950: #092b62;
+  --sf-blue-900: #0b3478;
+  --sf-blue-800: #10469f;
+  --sf-blue-700: #1456d9;
+  --sf-blue-600: #1d64e8;
+  --sf-blue-100: #eaf1ff;
+  --sf-blue-050: #f5f8ff;
+  --sf-white: #ffffff;
+  --sf-ink: #172033;
+  --sf-muted: #64748b;
+  --sf-line: #e4eaf2;
+  --sf-red: #df3434;
+  --sf-canvas: #f6f8fc;
+}
+
+body:not(:has(.auth-experience)),
+body:not(:has(.auth-experience)) #root {
+  background: var(--sf-canvas) !important;
+  color: var(--sf-ink) !important;
+  font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif !important;
+  font-weight: 400 !important;
+}
+body:not(:has(.auth-experience)) :is(h1,h2,h3,h4,h5,h6) {
+  color: var(--sf-ink) !important;
+  font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif !important;
+  font-weight: 750 !important;
+  letter-spacing: -.035em !important;
+  line-height: 1.12;
+}
+body:not(:has(.auth-experience)) :is(p,span,label,li,small,a,dt,dd) {
+  font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
+}
+body:not(:has(.auth-experience)) ::selection {
+  color: #fff !important;
+  background: var(--sf-blue-700) !important;
+}
+body:not(:has(.auth-experience)) :focus-visible {
+  outline: 3px solid rgba(20,86,217,.3) !important;
+  outline-offset: 2px;
+}
+
+/* Consistent palette for existing Tailwind utility classes. */
+body:not(:has(.auth-experience)) :is(.bg-black,.bg-\[\#000\],.bg-\[\#050505\],.bg-\[\#08080a\]) {
+  background-color: var(--sf-blue-900) !important;
+}
+body:not(:has(.auth-experience)) :is(.text-black,.text-\[\#000\],.text-\[\#050505\]) {
+  color: var(--sf-ink) !important;
+}
+body:not(:has(.auth-experience)) :is(.text-brand-600,.text-brand-700,.text-brand-800,.text-brand-900) {
+  color: var(--sf-blue-700) !important;
+}
+body:not(:has(.auth-experience)) :is(.bg-brand-50,.bg-brand-100,.bg-blue-50) {
+  background-color: var(--sf-blue-050) !important;
+}
+body:not(:has(.auth-experience)) :is(.border-black,.border-brand-500,.border-brand-600) {
+  border-color: #cbdaf7 !important;
+}
+body:not(:has(.auth-experience)) :is(.bg-rose-50,.bg-red-50) { background-color: #fff1f1 !important; }
+body:not(:has(.auth-experience)) :is(.text-rose-600,.text-red-600) { color: var(--sf-red) !important; }
+
+/* Inputs: quiet surfaces, exact focus states and readable placeholders. */
+body:not(:has(.auth-experience)) :is(input:not([type=checkbox]):not([type=radio]),textarea,select) {
+  color: var(--sf-ink) !important;
+  background: #fff !important;
+  border: 1px solid #d9e1ed !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+  font-weight: 450 !important;
+}
+body:not(:has(.auth-experience)) :is(input,textarea,select):focus {
+  border-color: var(--sf-blue-600) !important;
+  outline: 3px solid rgba(29,100,232,.12) !important;
+}
+body:not(:has(.auth-experience)) :is(input,textarea)::placeholder { color: #94a3b8 !important; }
+
+/* Buttons and interactive controls. */
+body:not(:has(.auth-experience)) button,
+body:not(:has(.auth-experience)) [role=button] {
+  transition: background-color .16s ease, border-color .16s ease, color .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+body:not(:has(.auth-experience)) :is(button,[role=button]).bg-black,
+body:not(:has(.auth-experience)) :is(button,[role=button]).bg-brand-600,
+body:not(:has(.auth-experience)) :is(button,[role=button]).bg-brand-700,
+body:not(:has(.auth-experience)) a.bg-black,
+body:not(:has(.auth-experience)) a.bg-brand-600,
+body:not(:has(.auth-experience)) a.bg-brand-700 {
+  color: #fff !important;
+  background: var(--sf-blue-700) !important;
+  border-color: var(--sf-blue-700) !important;
+  box-shadow: 0 4px 12px rgba(20,86,217,.14);
+}
+body:not(:has(.auth-experience)) :is(button,[role=button]).bg-black:hover,
+body:not(:has(.auth-experience)) :is(button,[role=button]).bg-brand-600:hover,
+body:not(:has(.auth-experience)) :is(button,[role=button]).bg-brand-700:hover,
+body:not(:has(.auth-experience)) a.bg-black:hover,
+body:not(:has(.auth-experience)) a.bg-brand-600:hover,
+body:not(:has(.auth-experience)) a.bg-brand-700:hover {
+  background: var(--sf-blue-800) !important;
+  border-color: var(--sf-blue-800) !important;
+  transform: translateY(-1px);
+}
+body:not(:has(.auth-experience)) :is(button,[role=button]).border,
+body:not(:has(.auth-experience)) a.border {
+  border-color: var(--sf-line);
+}
+body:not(:has(.auth-experience)) :is(button,[role=button]):disabled {
+  cursor: not-allowed;
+  opacity: .48;
+  transform: none;
+}
+
+/* App shell, navigation and page surfaces. */
+body:not(:has(.auth-experience)) .container-premium { color: var(--sf-ink); }
+body:not(:has(.auth-experience)) header,
+body:not(:has(.auth-experience)) [role=banner] {
+  border-color: var(--sf-line) !important;
+  background: rgba(255,255,255,.98) !important;
+  box-shadow: 0 2px 12px rgba(15,35,70,.045) !important;
+  backdrop-filter: blur(14px);
+}
+body:not(:has(.auth-experience)) nav[aria-label] {
+  border-color: var(--sf-line) !important;
+}
+body:not(:has(.auth-experience)) :is(.bg-white,.bg-background,.bg-surface) {
+  background-color: #fff !important;
+}
+body:not(:has(.auth-experience)) :is(.border-line,.border-gray-100,.border-gray-200) {
+  border-color: var(--sf-line) !important;
+}
+body:not(:has(.auth-experience)) :is(.text-ink-muted,.text-gray-500,.text-slate-500) {
+  color: var(--sf-muted) !important;
+}
+body:not(:has(.auth-experience)) :is(.shadow-card,.shadow-lift) {
+  box-shadow: 0 8px 26px rgba(22,45,82,.07) !important;
+}
+
+/* Marketplace cards: restrained radius, thin borders, no heavy black framing. */
+body:not(:has(.auth-experience)) .listing-card {
+  border: 1px solid var(--sf-line) !important;
+  border-radius: 16px !important;
+  background: #fff !important;
+  box-shadow: 0 3px 14px rgba(18,43,82,.045) !important;
+}
+body:not(:has(.auth-experience)) .listing-card:hover {
+  border-color: #bfd0f2 !important;
+  box-shadow: 0 12px 28px rgba(18,43,82,.10) !important;
+}
+body:not(:has(.auth-experience)) .listing-card-title { color: var(--sf-ink) !important; }
+body:not(:has(.auth-experience)) .listing-card-information { background: #fff !important; }
+
+/* Product detail: replace the former dark gallery with a solid, branded blue. */
+body:not(:has(.auth-experience)) .listing-detail-page { background: #fff !important; color: var(--sf-ink) !important; }
+body:not(:has(.auth-experience)) .listing-gallery {
+  color: #fff !important;
+  background: var(--sf-blue-950) !important;
+}
+body:not(:has(.auth-experience)) .listing-gallery-icon,
+body:not(:has(.auth-experience)) .listing-gallery-arrow {
+  color: var(--sf-blue-900) !important;
+  background: #fff !important;
+  border: 1px solid rgba(255,255,255,.5) !important;
+  box-shadow: 0 3px 12px rgba(4,20,48,.16) !important;
+}
+body:not(:has(.auth-experience)) .listing-gallery-thumb.is-active { border-color: #fff !important; }
+body:not(:has(.auth-experience)) .listing-info-panel {
+  color: var(--sf-ink) !important;
+  background: #fff !important;
+  border: 1px solid var(--sf-line);
+  box-shadow: -12px 0 32px rgba(16,43,88,.055) !important;
+}
+body:not(:has(.auth-experience)) .listing-title,
+body:not(:has(.auth-experience)) .listing-price-block > *,
+body:not(:has(.auth-experience)) .listing-section h2,
+body:not(:has(.auth-experience)) .listing-extra-panel h2,
+body:not(:has(.auth-experience)) .listing-fact dd { color: var(--sf-ink) !important; }
+body:not(:has(.auth-experience)) .listing-fact,
+body:not(:has(.auth-experience)) .listing-extra-panel,
+body:not(:has(.auth-experience)) .listing-seller-card {
+  border: 1px solid var(--sf-line) !important;
+  border-radius: 14px !important;
+  background: #fff !important;
+}
+body:not(:has(.auth-experience)) .listing-desktop-action button,
+body:not(:has(.auth-experience)) .listing-mobile-buybar button {
+  background: var(--sf-blue-700) !important;
+  border: 1px solid var(--sf-blue-700) !important;
+  border-radius: 12px !important;
+  color: #fff !important;
+  box-shadow: 0 5px 14px rgba(20,86,217,.18) !important;
+}
+body:not(:has(.auth-experience)) .listing-mobile-buybar {
+  border-color: var(--sf-line) !important;
+  background: rgba(255,255,255,.98) !important;
+}
+
+/* Store profiles and merchant areas. */
+body:not(:has(.auth-experience)) .store-hero { background: var(--sf-blue-950) !important; }
+body:not(:has(.auth-experience)) .store-hero-shade { background: rgba(5,22,52,.34) !important; }
+body:not(:has(.auth-experience)) .store-profile { background: #fff !important; color: var(--sf-ink) !important; }
+body:not(:has(.auth-experience)) .store-profile-title { color: var(--sf-ink) !important; }
+body:not(:has(.auth-experience)) .store-manage-link {
+  color: #fff !important;
+  background: var(--sf-blue-700) !important;
+}
+
+/* Keep the existing authentication experience intact. Only its back controls turn blue. */
+.auth-back-button {
+  color: #fff !important;
+  background: #1456d9 !important;
+  border: 1px solid #1456d9 !important;
+  box-shadow: 0 4px 14px rgba(20,86,217,.25) !important;
+  backdrop-filter: none !important;
+}
+.auth-back-button:hover {
+  color: #fff !important;
+  background: #10469f !important;
+  border-color: #10469f !important;
+}
