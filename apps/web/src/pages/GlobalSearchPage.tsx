@@ -165,9 +165,10 @@ export default function GlobalSearchPage() {
             </select>
           </label>
           <label className="min-w-0 text-xs font-bold text-ink-muted">Établissement
-            <select value={search.establishmentId || (user?.establishment?.id ?? '')} onChange={(event) => updateSearch({ establishmentId: event.target.value || 'ALL' })} className="mt-1 h-10 w-full rounded-xl border border-line bg-white px-2 text-sm text-ink">
-              <option value="">Mon établissement</option><option value="ALL">Tous les établissements</option>
-              {establishments.map((item) => <option key={item.id} value={item.id}>{item.acronym || item.name}</option>)}
+            <select value={search.establishmentId || user?.establishment?.id || 'ALL'} onChange={(event) => updateSearch({ establishmentId: event.target.value })} className="mt-1 h-10 w-full rounded-xl border border-line bg-white px-2 text-sm text-ink">
+              {user?.establishment?.id && <option value={user.establishment.id}>Mon établissement</option>}
+              <option value="ALL">Tous les établissements</option>
+              {establishments.filter((item) => item.id !== user?.establishment?.id).map((item) => <option key={item.id} value={item.id}>{item.acronym || item.name}</option>)}
             </select>
           </label>
           <label className="min-w-0 text-xs font-bold text-ink-muted">Disponibilité
