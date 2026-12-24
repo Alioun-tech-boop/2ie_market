@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { ArrowLeft, ArrowRight, Eye, EyeOff, LockKeyhole, Mail, Phone, Store, UserRound } from 'lucide-react'
+import { ArrowLeft, ArrowRight, EyeOff, LockKeyhole, Mail, Phone, Store, UserRound } from 'lucide-react'
 import { AuthShell } from '../components/layout/AuthShell'
 import { LocationForm, type LocationValue } from '../components/location/LocationForm'
 import { Button } from '../components/ui/Button'
