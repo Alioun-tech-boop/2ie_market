@@ -559,3 +559,53 @@ body:not(:has(.auth-experience)) :is(input, textarea, select):focus-visible {
     to { opacity: 1; transform: translateY(0); }
   }
 }
+
+/* ACCESSIBILITY: strengthen text contrast and keep glyphs crisp.
+   Scoped to the public app; auth screens retain their own visual system. */
+body:not(:has(.auth-experience)) {
+  color: #172033;
+  -webkit-font-smoothing: antialiased;
+  text-shadow: none;
+}
+body:not(:has(.auth-experience)) :is(p, li, label, small, span, a, button, td, th, dt, dd) {
+  text-shadow: none;
+}
+/* Muted copy must remain comfortably readable on white and pale surfaces. */
+body:not(:has(.auth-experience)) :is(.text-ink-muted, .text-gray-400, .text-gray-500, .text-gray-600,
+  .text-slate-400, .text-slate-500, .text-slate-600, .text-neutral-400, .text-neutral-500,
+  .text-neutral-600, .text-zinc-400, .text-zinc-500, .text-zinc-600) {
+  color: #475569 !important;
+}
+/* Secondary/helper copy and placeholders: no washed-out pale grey. */
+body:not(:has(.auth-experience)) :is(.text-xs.text-ink-muted, .text-sm.text-ink-muted, [data-muted="true"]) {
+  color: #475569 !important;
+}
+body:not(:has(.auth-experience)) :is(input, textarea, select)::placeholder {
+  color: #64748b !important;
+  opacity: 1 !important;
+}
+/* Preserve high contrast for labels placed on dark/brand surfaces. */
+body:not(:has(.auth-experience)) :is(.bg-brand-700, .bg-brand-800, .bg-brand-900, .bg-blue-700, .bg-blue-800, .bg-slate-900, .bg-slate-950, .bg-black) {
+  color: #fff;
+}
+body:not(:has(.auth-experience)) :is(.bg-brand-700, .bg-brand-800, .bg-brand-900, .bg-blue-700, .bg-blue-800, .bg-slate-900, .bg-slate-950, .bg-black) :is(p, span, small, label, a, h1, h2, h3, strong) {
+  color: inherit;
+}
+/* Avoid translucent text treatments that can make UI copy look blurred. */
+body:not(:has(.auth-experience)) :is(h1, h2, h3, h4, h5, h6, p, label, small, button, a) {
+  filter: none;
+  -webkit-text-fill-color: currentColor;
+}
+body:not(:has(.auth-experience)) :is(.text-white\/50, .text-white\/60, .text-white\/70, .text-white\/75) {
+  color: rgba(255,255,255,.88) !important;
+}
+@media (prefers-contrast: more) {
+  body:not(:has(.auth-experience)) :is(.text-ink-muted, .text-gray-400, .text-gray-500, .text-gray-600,
+    .text-slate-400, .text-slate-500, .text-slate-600, .text-neutral-400, .text-neutral-500,
+    .text-neutral-600, .text-zinc-400, .text-zinc-500, .text-zinc-600) {
+    color: #263449 !important;
+  }
+  body:not(:has(.auth-experience)) :is(input, textarea, select, button, a) {
+    border-color: #64748b;
+  }
+}
