@@ -208,6 +208,8 @@ body:not(:has(.auth-experience)) .store-manage-link {
 }
 
 /* Keep the existing authentication experience intact. Only its back controls turn blue. */
+.auth-choice-back,
+.auth-wizard button:has(svg.lucide-arrow-left),
 .auth-back-button {
   color: #fff !important;
   background: #1456d9 !important;
@@ -215,6 +217,8 @@ body:not(:has(.auth-experience)) .store-manage-link {
   box-shadow: 0 4px 14px rgba(20,86,217,.25) !important;
   backdrop-filter: none !important;
 }
+.auth-choice-back:hover,
+.auth-wizard button:has(svg.lucide-arrow-left):hover,
 .auth-back-button:hover {
   color: #fff !important;
   background: #10469f !important;
