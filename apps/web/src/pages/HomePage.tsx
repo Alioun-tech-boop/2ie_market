@@ -36,7 +36,7 @@ export default function HomePage() {
   const [expandedEventId, setExpandedEventId] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [activeHomeSection, setActiveHomeSection] = useState('pour-vous')
-  const touchStartX = useRef<number | null>(null)
+  const touchStart = useRef<{ x: number; y: number } | null>(null)
   const homeSectionIds = ['pour-vous', 'a-la-une', 'boutiques', 'services', 'evenements', 'promos']
 
   function changeHomeSectionBySwipe(direction: 'next' | 'previous') {
@@ -177,16 +177,19 @@ export default function HomePage() {
       onTouchStart={(event) => {
         const target = event.target
         if (target instanceof Element && target.closest('button, a, input, textarea, select, [role="button"], [data-no-home-swipe], .overflow-x-auto')) {
-          touchStartX.current = null
+          touchStart.current = null
           return
         }
-        touchStartX.current = event.touches[0]?.clientX ?? null
+        const touch = event.touches[0]
+        touchStart.current = touch ? { x: touch.clientX, y: touch.clientY } : null
       }}
       onTouchEnd={(event) => {
-        if (touchStartX.current === null) return
-        const deltaX = (event.changedTouches[0]?.clientX ?? touchStartX.current) - touchStartX.current
-        touchStartX.current = null
-        if (Math.abs(deltaX) < 65) return
+        if (touchStart.current === null) return
+        const touch = event.changedTouches[0]
+        const deltaX = (touch?.clientX ?? touchStart.current.x) - touchStart.current.x
+        const deltaY = (touch?.clientY ?? touchStart.current.y) - touchStart.current.y
+        touchStart.current = null
+        if (Math.abs(deltaX) < 65 || Math.abs(deltaX) < Math.abs(deltaY) * 1.25) return
         changeHomeSectionBySwipe(deltaX < 0 ? 'next' : 'previous')
       }}
     >
