@@ -80,7 +80,6 @@ export default function GlobalSearchPage() {
     let active = true
     setLoading(true)
     setError('')
-    const establishmentId = user?.establishment?.id || undefined
     Promise.allSettled([
       marketApi.search({ ...defaultSearchState, q, category, type: search.type, site: search.site, establishmentId: effectiveEstablishmentId, availability: search.availability, promoOnly: search.promoOnly, minPriceCents: search.minPriceCents, maxPriceCents: search.maxPriceCents, sort: search.sort, page: search.page, limit: defaultSearchState.limit }),
       marketApi.stores(effectiveEstablishmentId),
