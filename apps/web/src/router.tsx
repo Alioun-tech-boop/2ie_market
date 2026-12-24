@@ -10,6 +10,7 @@ import HomePage from './pages/HomePage'
 import FavoritesPage from './pages/FavoritesPage'
 import ListingPage from './pages/ListingPage'
 import LoginPage from './pages/LoginPage'
+import AuthStartPage from './pages/AuthStartPage'
 import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import OrderDetailPage from './pages/OrderDetailPage'
 import OrdersPage from './pages/OrdersPage'
@@ -45,6 +46,7 @@ const eventDetailRoute = createRoute({ getParentRoute: () => rootRoute, path: '/
 const ticketsRoute = createRoute({ getParentRoute: () => rootRoute, path: '/billets', component: () => <RequireAuth roles={ALL_ROLES}><EventsPage initialView="tickets" /></RequireAuth> })
 const ticketScannerRoute = createRoute({ getParentRoute: () => rootRoute, path: '/evenements/controle', component: () => <RequireAuth roles={ALL_ROLES}><EventsPage initialView="scanner" /></RequireAuth> })
 const sharedTicketScannerRoute = createRoute({ getParentRoute: () => rootRoute, path: '/evenements/scanner/$accessToken', component: () => { const { accessToken } = useParams({ from: '/evenements/scanner/$accessToken' }); return <TicketScannerPage accessToken={accessToken} /> } })
+const authStartRoute = createRoute({ getParentRoute: () => rootRoute, path: '/auth', component: () => <GuestOnly><AuthStartPage /></GuestOnly> })
 const loginRoute = createRoute({ getParentRoute: () => rootRoute, path: '/connexion', component: () => <GuestOnly><LoginPage /></GuestOnly> })
 const registerRoute = createRoute({ getParentRoute: () => rootRoute, path: '/inscription', component: () => <GuestOnly><RegisterPage /></GuestOnly> })
 const verifyEmailRoute = createRoute({ getParentRoute: () => rootRoute, path: '/verification-email/$email', component: VerifyEmailPage })
@@ -217,6 +219,7 @@ export const routeTree = rootRoute.addChildren([
   ticketsRoute,
   ticketScannerRoute,
   sharedTicketScannerRoute,
+  authStartRoute,
   loginRoute,
   registerRoute,
   verifyEmailRoute,
