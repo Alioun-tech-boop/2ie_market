@@ -213,7 +213,7 @@ export default function GlobalSearchPage() {
         </section>}
       </div>}
 
-      {pagination && pagination.pages > 1 && (
+      {showListings && pagination && pagination.pages > 1 && (
         <nav aria-label="Pagination des annonces" className="mt-8 flex items-center justify-center gap-3">
           <button type="button" disabled={pagination.page <= 1} onClick={() => updateSearch({ page: Math.max(1, pagination.page - 1) })} className="min-h-10 rounded-xl border border-line bg-white px-4 py-2 text-sm font-bold text-ink disabled:cursor-not-allowed disabled:opacity-40">Précédent</button>
           <span className="text-sm font-semibold text-ink-muted">Page {pagination.page} sur {pagination.pages}</span>
