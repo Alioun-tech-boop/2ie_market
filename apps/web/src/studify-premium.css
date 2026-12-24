@@ -676,3 +676,112 @@ body:not(:has(.auth-experience)) :is(.bg-slate-900,.bg-slate-950,.bg-gray-900,.b
 body:not(:has(.auth-experience)) :is(.text-sky-600,.text-sky-700,.text-blue-500) {
   color: #2563eb !important;
 }
+
+
+/* RED + GREEN palette: green replaces legacy blue accents; red remains the primary brand. */
+:root {
+  --sf-green-950: #052e22;
+  --sf-green-900: #064e3b;
+  --sf-green-800: #065f46;
+  --sf-green-700: #047857;
+  --sf-green-600: #059669;
+  --sf-green-500: #10b981;
+  --sf-green-100: #d1fae5;
+  --sf-green-050: #ecfdf5;
+}
+body:not(:has(.auth-experience)) :is(
+  .bg-blue-50,.bg-blue-100,.bg-blue-200,.bg-blue-300
+) {
+  background-color: var(--sf-green-050) !important;
+}
+body:not(:has(.auth-experience)) :is(
+  .bg-blue-400,.bg-blue-500,.bg-blue-600,.bg-blue-700,.bg-blue-800,.bg-blue-900
+) {
+  background-color: var(--sf-green-700) !important;
+}
+body:not(:has(.auth-experience)) :is(
+  .text-blue-400,.text-blue-500,.text-blue-600,.text-blue-700,.text-blue-800,.text-blue-900,
+  .text-sky-500,.text-sky-600,.text-sky-700,.text-sky-800
+) {
+  color: var(--sf-green-800) !important;
+}
+body:not(:has(.auth-experience)) :is(
+  .border-blue-100,.border-blue-200,.border-blue-300,.border-blue-400,
+  .border-blue-500,.border-blue-600,.border-blue-700,.border-sky-200,.border-sky-300
+) {
+  border-color: #a7f3d0 !important;
+}
+body:not(:has(.auth-experience)) :is(.ring-blue-400,.ring-blue-500,.ring-sky-400,.ring-sky-500) {
+  --tw-ring-color: rgba(5,150,105,.25) !important;
+}
+body:not(:has(.auth-experience)) :is(.from-blue-500,.from-blue-600,.from-blue-700) {
+  --tw-gradient-from: #047857 var(--tw-gradient-from-position) !important;
+  --tw-gradient-to: rgb(4 120 87 / 0) var(--tw-gradient-to-position) !important;
+}
+body:not(:has(.auth-experience)) :is(.to-blue-500,.to-blue-600,.to-blue-700) {
+  --tw-gradient-to: #10b981 var(--tw-gradient-to-position) !important;
+}
+body:not(:has(.auth-experience)) :is(.via-blue-500,.via-blue-600) {
+  --tw-gradient-via: #059669 var(--tw-gradient-via-position) !important;
+}
+/* Legacy blue inline-style leftovers and SVG accents become green, while branded red stays untouched. */
+body:not(:has(.auth-experience)) :is(svg [fill="#2563eb"],svg [fill="#3b82f6"],svg [stroke="#2563eb"],svg [stroke="#3b82f6"]) {
+  fill: #047857 !important;
+  stroke: #047857 !important;
+}
+
+
+/* HEADER ACTIONS — settings and notifications must follow the green accent,
+   including icon strokes/fills and hover/focus states from inline or component styles. */
+body:not(:has(.auth-experience)) :is(
+  button[aria-label*="notification" i],
+  button[title*="notification" i],
+  a[aria-label*="notification" i],
+  a[title*="notification" i],
+  button[aria-label*="param" i],
+  button[title*="param" i],
+  a[aria-label*="param" i],
+  a[title*="param" i]
+) {
+  color: #047857 !important;
+  background-color: #ecfdf5 !important;
+  border-color: #a7f3d0 !important;
+}
+body:not(:has(.auth-experience)) :is(
+  button[aria-label*="notification" i],
+  button[title*="notification" i],
+  a[aria-label*="notification" i],
+  a[title*="notification" i],
+  button[aria-label*="param" i],
+  button[title*="param" i],
+  a[aria-label*="param" i],
+  a[title*="param" i]
+) :is(svg, svg *) {
+  color: #047857 !important;
+  fill: none !important;
+  stroke: #047857 !important;
+}
+body:not(:has(.auth-experience)) :is(
+  button[aria-label*="notification" i],
+  button[title*="notification" i],
+  a[aria-label*="notification" i],
+  a[title*="notification" i],
+  button[aria-label*="param" i],
+  button[title*="param" i],
+  a[aria-label*="param" i],
+  a[title*="param" i]
+):hover,
+body:not(:has(.auth-experience)) :is(
+  button[aria-label*="notification" i],
+  button[title*="notification" i],
+  a[aria-label*="notification" i],
+  a[title*="notification" i],
+  button[aria-label*="param" i],
+  button[title*="param" i],
+  a[aria-label*="param" i],
+  a[title*="param" i]
+):focus-visible {
+  color: #065f46 !important;
+  background-color: #d1fae5 !important;
+  border-color: #6ee7b7 !important;
+}
