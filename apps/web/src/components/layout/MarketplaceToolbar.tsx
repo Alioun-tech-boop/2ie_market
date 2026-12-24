@@ -88,7 +88,7 @@ export function MarketplaceToolbar({ value, onChange, onSubmit, showHomeSections
           </>}
         </div>
 
-        <h1 className="min-w-0 flex-1 text-center text-xl font-black tracking-tight !text-white sm:text-2xl" style={{ color: "#ffffff" }}>Studify</h1>
+        <h1 className="studify-brand min-w-0 flex-1 text-center text-xl font-black tracking-tight text-white sm:text-2xl" style={{ color: "#ffffff" }}>Studify</h1>
 
         <nav aria-label="Navigation principale" className="hidden lg:flex shrink-0 items-center gap-5 xl:gap-7">
           <a href="/" aria-current={typeof window !== 'undefined' && window.location.pathname === '/' ? 'page' : undefined} className="whitespace-nowrap text-sm font-black tracking-tight text-white transition-opacity hover:opacity-75 xl:text-base">Accueil</a>
