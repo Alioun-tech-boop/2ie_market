@@ -68,7 +68,7 @@ export function MarketplaceToolbar({ value, onChange, onSubmit, showHomeSections
   function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); setPanel(null); onSubmit() }
 
   return <section className="relative w-full bg-white shadow-sm">
-    <div className="w-full bg-[#092b62]">
+    <div className="w-full bg-gradient-to-r from-[#052e22] via-[#064e3b] to-[#047857]">
       <div className="container-premium py-1 sm:py-1.5">
       <div className="flex w-full min-w-0 items-center justify-between gap-2 px-3 py-1.5 text-white sm:px-4">
         <div className="relative min-w-0 shrink-0">
@@ -111,7 +111,7 @@ export function MarketplaceToolbar({ value, onChange, onSubmit, showHomeSections
 
       <div className="container-premium space-y-3 py-3 sm:py-4">
       {showHomeSections && <nav aria-label="Rubriques de l’accueil" className="-mx-1 flex items-center gap-1 overflow-x-auto border-b border-neutral-100 px-1 pb-2 scrollbar-none">
-        {homeSections.map((section) => <button key={section.id} type="button" onClick={() => selectHomeSection(section.id)} aria-current={activeSection === section.id ? 'page' : undefined} className={`relative shrink-0 rounded-xl px-3 py-2 text-xs font-extrabold transition-all sm:px-3.5 sm:text-sm ${activeSection === section.id ? 'bg-[#092b62] text-white shadow-md shadow-neutral-300' : 'bg-neutral-50 text-neutral-600 hover:bg-neutral-100 hover:text-black'}`}>{section.label}{activeSection === section.id && <span className="absolute -bottom-2 left-1/2 h-1 w-5 -translate-x-1/2 rounded-full bg-[#092b62]" />}</button>)}
+        {homeSections.map((section) => <button key={section.id} type="button" onClick={() => selectHomeSection(section.id)} aria-current={activeSection === section.id ? 'page' : undefined} className={`relative shrink-0 rounded-xl px-3 py-2 text-xs font-extrabold transition-all sm:px-3.5 sm:text-sm ${activeSection === section.id ? 'bg-[#047857] text-white shadow-md shadow-emerald-900/20' : 'bg-neutral-50 text-neutral-600 hover:bg-neutral-100 hover:text-black'}`}>{section.label}{activeSection === section.id && <span className="absolute -bottom-2 left-1/2 h-1 w-5 -translate-x-1/2 rounded-full bg-[#10b981]" />}</button>)}
       </nav>}
       {panel === 'search' && <form onSubmit={submit} role="search" className="flex h-11 w-full min-w-0 animate-in slide-in-from-top-1 items-center gap-2 rounded-full bg-neutral-100 px-2 duration-200">
         <Search className="ml-2 h-4 w-4 shrink-0 text-neutral-500" />
