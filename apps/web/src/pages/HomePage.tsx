@@ -37,7 +37,7 @@ export default function HomePage() {
   const [loading, setLoading] = useState(true)
   const [activeHomeSection, setActiveHomeSection] = useState('pour-vous')
   const touchStartX = useRef<number | null>(null)
-  const homeSectionIds = ['pour-vous', 'a-la-une', 'boutiques', 'services', 'evenements', 'nouveautes', 'promos']
+  const homeSectionIds = ['pour-vous', 'a-la-une', 'boutiques', 'services', 'evenements', 'promos']
 
   function changeHomeSectionBySwipe(direction: 'next' | 'previous') {
     const currentIndex = homeSectionIds.indexOf(activeHomeSection)
@@ -174,12 +174,19 @@ export default function HomePage() {
   return (
     <main
       className="min-w-0"
-      onTouchStart={(event) => { touchStartX.current = event.touches[0]?.clientX ?? null }}
+      onTouchStart={(event) => {
+        const target = event.target
+        if (target instanceof Element && target.closest('button, a, input, textarea, select, [role="button"], [data-no-home-swipe], .overflow-x-auto')) {
+          touchStartX.current = null
+          return
+        }
+        touchStartX.current = event.touches[0]?.clientX ?? null
+      }}
       onTouchEnd={(event) => {
         if (touchStartX.current === null) return
         const deltaX = (event.changedTouches[0]?.clientX ?? touchStartX.current) - touchStartX.current
         touchStartX.current = null
-        if (Math.abs(deltaX) < 55) return
+        if (Math.abs(deltaX) < 65) return
         changeHomeSectionBySwipe(deltaX < 0 ? 'next' : 'previous')
       }}
     >
