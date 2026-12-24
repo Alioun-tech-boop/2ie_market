@@ -1,100 +1,158 @@
-/* Header contrast refinement: keep the top bar light and make the brand unmistakable. */
+/* Studify premium palette — loaded after index.css.
+   Keep the authentication experience unchanged. */
+:root {
+  --sf-blue-950: #071d42;
+  --sf-blue-900: #092b62;
+  --sf-blue-800: #10418f;
+  --sf-blue-700: #1456d9;
+  --sf-blue-600: #2563eb;
+  --sf-blue-100: #dbeafe;
+  --sf-blue-050: #eff6ff;
+  --sf-ink: #172033;
+  --sf-muted: #64748b;
+  --sf-line: #e4eaf2;
+  --sf-page: #f6f8fc;
+  --sf-white: #ffffff;
+  --sf-red: #df3434;
+}
+
+body:not(:has(.auth-experience)),
+body:not(:has(.auth-experience)) #root {
+  background: var(--sf-page) !important;
+  color: var(--sf-ink) !important;
+}
+
+/* Main navigation */
 body:not(:has(.auth-experience)) header,
 body:not(:has(.auth-experience)) header.bg-black,
-body:not(:has(.auth-experience)) header [role=banner],
-body:not(:has(.auth-experience)) header .container-premium {
+body:not(:has(.auth-experience)) header [role="banner"] {
   color: var(--sf-ink) !important;
-  background-color: #ffffff !important;
+  background: #fff !important;
   border-color: var(--sf-line) !important;
   box-shadow: 0 2px 14px rgba(15,35,70,.06) !important;
 }
-body:not(:has(.auth-experience)) header a[aria-label="Studify — accueil"] {
+body:not(:has(.auth-experience)) header a,
+body:not(:has(.auth-experience)) header button {
+  color: var(--sf-ink) !important;
+}
+body:not(:has(.auth-experience)) header a[aria-label="Studify — accueil"],
+body:not(:has(.auth-experience)) header a[aria-label="Studify — accueil"] span {
   color: var(--sf-blue-800) !important;
 }
-body:not(:has(.auth-experience)) header a[aria-label="Studify — accueil"] > span,
-body:not(:has(.auth-experience)) header a[aria-label="Studify — accueil"] > span.text-black {
+body:not(:has(.auth-experience)) header nav a[aria-current="page"],
+body:not(:has(.auth-experience)) header nav button[aria-current="page"] {
   color: var(--sf-blue-800) !important;
+  background: var(--sf-blue-050) !important;
 }
-body:not(:has(.auth-experience)) header nav a {
+
+/* Replace the old pure-black identity with the blue/white/soft-ink system. */
+body:not(:has(.auth-experience)) .bg-black,
+body:not(:has(.auth-experience)) .bg-neutral-950,
+body:not(:has(.auth-experience)) .bg-zinc-950,
+body:not(:has(.auth-experience)) .bg-gray-950 {
+  background-color: var(--sf-blue-900) !important;
+}
+body:not(:has(.auth-experience)) .text-black,
+body:not(:has(.auth-experience)) .text-neutral-950,
+body:not(:has(.auth-experience)) .text-zinc-950 {
+  color: var(--sf-ink) !important;
+}
+body:not(:has(.auth-experience)) .border-black,
+body:not(:has(.auth-experience)) .border-neutral-950,
+body:not(:has(.auth-experience)) .border-zinc-950 {
+  border-color: var(--sf-line) !important;
+}
+body:not(:has(.auth-experience)) .bg-white,
+body:not(:has(.auth-experience)) .bg-background,
+body:not(:has(.auth-experience)) .bg-surface {
+  background-color: #fff !important;
+}
+body:not(:has(.auth-experience)) .text-ink,
+body:not(:has(.auth-experience)) .text-ink-muted {
+  color: var(--sf-ink) !important;
+}
+body:not(:has(.auth-experience)) .text-gray-500,
+body:not(:has(.auth-experience)) .text-gray-600,
+body:not(:has(.auth-experience)) .text-slate-500,
+body:not(:has(.auth-experience)) .text-slate-600 {
   color: var(--sf-muted) !important;
 }
-body:not(:has(.auth-experience)) header nav a[aria-current="page"] {
-  color: var(--sf-blue-800) !important;
-  background-color: var(--sf-blue-050) !important;
+
+/* Primary actions: blue instead of black; secondary surfaces remain white. */
+body:not(:has(.auth-experience)) button.bg-black,
+body:not(:has(.auth-experience)) a.bg-black,
+body:not(:has(.auth-experience)) [role="button"].bg-black,
+body:not(:has(.auth-experience)) button[class*="bg-neutral-950"],
+body:not(:has(.auth-experience)) a[class*="bg-neutral-950"] {
+  color: #fff !important;
+  background: var(--sf-blue-700) !important;
+  border-color: var(--sf-blue-700) !important;
+}
+body:not(:has(.auth-experience)) button[class*="bg-brand"],
+body:not(:has(.auth-experience)) a[class*="bg-brand"] {
+  background-color: var(--sf-blue-700) !important;
+}
+body:not(:has(.auth-experience)) button:hover,
+body:not(:has(.auth-experience)) [role="button"]:hover {
+  border-color: var(--sf-blue-600);
+}
+body:not(:has(.auth-experience)) input,
+body:not(:has(.auth-experience)) textarea,
+body:not(:has(.auth-experience)) select {
+  color: var(--sf-ink);
+  border-color: var(--sf-line);
+}
+body:not(:has(.auth-experience)) input:focus,
+body:not(:has(.auth-experience)) textarea:focus,
+body:not(:has(.auth-experience)) select:focus {
+  border-color: var(--sf-blue-600) !important;
+  box-shadow: 0 0 0 4px rgba(37,99,235,.12) !important;
+}
+body:not(:has(.auth-experience)) article,
+body:not(:has(.auth-experience)) [class*="card"] {
+  border-color: var(--sf-line);
+}
+body:not(:has(.auth-experience)) .listing-gallery {
+  background: var(--sf-blue-900) !important;
+}
+body:not(:has(.auth-experience)) .listing-desktop-action button,
+body:not(:has(.auth-experience)) .listing-mobile-buybar button {
+  color: #fff !important;
+  background: var(--sf-blue-700) !important;
+}
+body:not(:has(.auth-experience)) .store-hero-fallback {
+  background: var(--sf-blue-900) !important;
 }
 
-
-/* Studify interaction polish: responsive feedback without heavy animation. */
+/* Smooth, restrained interactions */
 body:not(:has(.auth-experience)) button,
 body:not(:has(.auth-experience)) [role="button"],
 body:not(:has(.auth-experience)) a[class*="rounded"] {
   -webkit-tap-highlight-color: transparent;
-  transition:
-    color 180ms ease,
-    background-color 180ms ease,
-    border-color 180ms ease,
-    box-shadow 220ms ease,
-    transform 180ms cubic-bezier(.2,.8,.2,1),
-    opacity 180ms ease;
+  transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease,
+    box-shadow 220ms ease, transform 180ms cubic-bezier(.2,.8,.2,1), opacity 180ms ease;
 }
-
 body:not(:has(.auth-experience)) button:not(:disabled):hover,
 body:not(:has(.auth-experience)) [role="button"]:not([aria-disabled="true"]):hover,
 body:not(:has(.auth-experience)) a[class*="rounded"]:hover {
   transform: translateY(-2px);
 }
-
 body:not(:has(.auth-experience)) button:not(:disabled):active,
-body:not(:has(.auth-experience)) [role="button"]:not([aria-disabled="true"]):active,
-body:not(:has(.auth-experience)) a[class*="rounded"]:active {
+body:not(:has(.auth-experience)) [role="button"]:not([aria-disabled="true"]):active {
   transform: translateY(0) scale(.97);
   transition-duration: 80ms;
 }
-
 body:not(:has(.auth-experience)) button:focus-visible,
-body:not(:has(.auth-experience)) [role="button"]:focus-visible,
 body:not(:has(.auth-experience)) a:focus-visible {
-  outline: 3px solid rgba(29,100,232,.28);
+  outline: 3px solid rgba(37,99,235,.28);
   outline-offset: 3px;
 }
-
-body:not(:has(.auth-experience)) input,
-body:not(:has(.auth-experience)) textarea,
-body:not(:has(.auth-experience)) select {
-  transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
-}
-
-body:not(:has(.auth-experience)) input:focus,
-body:not(:has(.auth-experience)) textarea:focus,
-body:not(:has(.auth-experience)) select:focus {
-  border-color: var(--sf-blue-600);
-  box-shadow: 0 0 0 4px rgba(29,100,232,.12);
-}
-
-body:not(:has(.auth-experience)) article,
-body:not(:has(.auth-experience)) [class*="card"] {
-  transition: transform 220ms cubic-bezier(.2,.8,.2,1), box-shadow 220ms ease, border-color 180ms ease;
-}
-
 @media (hover: hover) and (pointer: fine) {
   body:not(:has(.auth-experience)) article:hover,
   body:not(:has(.auth-experience)) [class*="card"]:hover {
-    transform: translateY(-3px);
     box-shadow: 0 12px 28px rgba(15,35,70,.09);
   }
 }
-
-@media (prefers-reduced-motion: no-preference) {
-  body:not(:has(.auth-experience)) main {
-    animation: studify-content-enter 260ms ease-out both;
-  }
-
-  @keyframes studify-content-enter {
-    from { opacity: .72; transform: translateY(7px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   body:not(:has(.auth-experience)) *,
   body:not(:has(.auth-experience)) *::before,
