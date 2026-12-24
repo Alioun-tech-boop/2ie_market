@@ -350,3 +350,212 @@ body:not(:has(.auth-experience)) :is(button, input, textarea, select, label) {
 body:not(:has(.auth-experience)) :is(.price, [data-price]) {
   font-variant-numeric: tabular-nums lining-nums;
 }
+
+
+/* RESPONSIVE UX PASS — mobile-first refinements across marketplace and workspaces.
+   Authentication screens are intentionally excluded. */
+body:not(:has(.auth-experience)) {
+  min-width: 320px;
+  overscroll-behavior-x: none;
+}
+body:not(:has(.auth-experience)) #root,
+body:not(:has(.auth-experience)) #root > * {
+  min-width: 0;
+  max-width: 100%;
+}
+body:not(:has(.auth-experience)) :is(main, section, article, form, fieldset, [role="tabpanel"]) {
+  min-width: 0;
+}
+body:not(:has(.auth-experience)) :is(img, video, iframe, canvas) {
+  max-width: 100%;
+}
+body:not(:has(.auth-experience)) :is(p, h1, h2, h3, label, a, button, span, td, th) {
+  overflow-wrap: break-word;
+}
+body:not(:has(.auth-experience)) :is(input, textarea, select, button) {
+  scroll-margin-bottom: 7rem;
+}
+body:not(:has(.auth-experience)) :is(button, a, [role="button"], input, select) {
+  touch-action: manipulation;
+}
+body:not(:has(.auth-experience)) :is(button, a, [role="button"]) {
+  -webkit-user-select: none;
+  user-select: none;
+}
+body:not(:has(.auth-experience)) :is(input, textarea, select):focus-visible {
+  outline: 3px solid rgba(37,99,235,.28);
+  outline-offset: 2px;
+}
+
+/* Keep the six primary mobile destinations readable and reachable. */
+@media (max-width: 767px) {
+  body:not(:has(.auth-experience)) nav[aria-label="Navigation client"],
+  body:not(:has(.auth-experience)) nav[aria-label="Navigation vendeur"] {
+    right: max(8px, env(safe-area-inset-right));
+    bottom: max(8px, env(safe-area-inset-bottom)) !important;
+    left: max(8px, env(safe-area-inset-left));
+    width: auto;
+    padding: 7px 5px calc(7px + env(safe-area-inset-bottom));
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 20px;
+    background: rgba(7,29,66,.96) !important;
+    box-shadow: 0 10px 34px rgba(7,29,66,.25);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+  }
+  body:not(:has(.auth-experience)) nav[aria-label="Navigation client"] > div,
+  body:not(:has(.auth-experience)) nav[aria-label="Navigation vendeur"] > div {
+    max-width: 560px;
+    gap: 2px;
+  }
+  body:not(:has(.auth-experience)) nav[aria-label="Navigation client"] a,
+  body:not(:has(.auth-experience)) nav[aria-label="Navigation vendeur"] button {
+    min-height: 52px;
+    gap: 3px;
+    padding: 3px 1px;
+    border-radius: 13px;
+  }
+  body:not(:has(.auth-experience)) nav[aria-label="Navigation client"] a > span:first-child,
+  body:not(:has(.auth-experience)) nav[aria-label="Navigation vendeur"] button > span:first-child {
+    width: 34px;
+    height: 30px;
+  }
+  body:not(:has(.auth-experience)) nav[aria-label="Navigation client"] a > span:last-child,
+  body:not(:has(.auth-experience)) nav[aria-label="Navigation vendeur"] button > span:last-child {
+    font-size: clamp(8px, 2.35vw, 10px);
+    line-height: 1.1;
+    letter-spacing: -.02em;
+  }
+  body:not(:has(.auth-experience)) .listing-mobile-buybar {
+    bottom: calc(5.4rem + env(safe-area-inset-bottom)) !important;
+    padding-right: max(14px, env(safe-area-inset-right));
+    padding-left: max(14px, env(safe-area-inset-left));
+  }
+  body:not(:has(.auth-experience)) .listing-detail-page {
+    padding-bottom: calc(10rem + env(safe-area-inset-bottom));
+  }
+  body:not(:has(.auth-experience)) .container-premium {
+    padding-right: max(16px, env(safe-area-inset-right));
+    padding-left: max(16px, env(safe-area-inset-left));
+  }
+  body:not(:has(.auth-experience)) main section.container-premium {
+    padding-top: 28px;
+    padding-bottom: 32px;
+  }
+  body:not(:has(.auth-experience)) :is(.listing-title, .store-profile-title) {
+    overflow-wrap: anywhere;
+  }
+  body:not(:has(.auth-experience)) :is(.listing-facts, .grid) > * {
+    min-width: 0;
+  }
+  body:not(:has(.auth-experience)) :is(table, [role="table"]) {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  body:not(:has(.auth-experience)) :is(input, textarea, select) {
+    max-width: 100%;
+  }
+}
+
+/* Compact phones: avoid clipped labels and oversized product hero sections. */
+@media (max-width: 380px) {
+  body:not(:has(.auth-experience)) nav[aria-label="Navigation client"] > div,
+  body:not(:has(.auth-experience)) nav[aria-label="Navigation vendeur"] > div {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  body:not(:has(.auth-experience)) nav[aria-label="Navigation client"] a > span:last-child,
+  body:not(:has(.auth-experience)) nav[aria-label="Navigation vendeur"] button > span:last-child {
+    font-size: 8px;
+  }
+  body:not(:has(.auth-experience)) .listing-gallery {
+    height: 62svh;
+    min-height: 390px;
+  }
+  body:not(:has(.auth-experience)) .listing-info-panel {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+  body:not(:has(.auth-experience)) .listing-mobile-buybar {
+    gap: 8px;
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+  body:not(:has(.auth-experience)) .listing-mobile-buybar button {
+    min-height: 48px;
+    padding-inline: 13px;
+    font-size: 12px;
+  }
+}
+
+/* Tablet workspaces: nav becomes a horizontal, scrollable section switcher. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  body:not(:has(.auth-experience)) .container-premium {
+    padding-right: 24px;
+    padding-left: 24px;
+  }
+  body:not(:has(.auth-experience)) .listing-detail-shell {
+    display: grid;
+    grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr);
+  }
+  body:not(:has(.auth-experience)) .listing-gallery {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    min-height: 560px;
+  }
+  body:not(:has(.auth-experience)) .listing-info-panel {
+    min-height: 100svh;
+    padding: 32px 24px;
+    border-radius: 28px 0 0 28px;
+  }
+  body:not(:has(.auth-experience)) .listing-title {
+    font-size: clamp(27px, 3.6vw, 38px);
+  }
+  body:not(:has(.auth-experience)) .listing-mobile-buybar {
+    display: none;
+  }
+  body:not(:has(.auth-experience)) .listing-desktop-action {
+    display: block;
+  }
+}
+
+/* Dashboard and admin navigation: visible scroll affordance without page overflow. */
+@media (max-width: 1023px) {
+  body:not(:has(.auth-experience)) nav[aria-label="Sections du tableau de bord"],
+  body:not(:has(.auth-experience)) nav[aria-label="Sections d'administration"] {
+    max-width: calc(100vw - 2rem);
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+  }
+  body:not(:has(.auth-experience)) nav[aria-label="Sections du tableau de bord"] > button,
+  body:not(:has(.auth-experience)) nav[aria-label="Sections d'administration"] > button {
+    scroll-snap-align: start;
+    min-height: 44px;
+  }
+  body:not(:has(.auth-experience)) .listing-card {
+    min-width: 0;
+  }
+}
+
+/* Wide screens: keep content calm and readable rather than stretching indefinitely. */
+@media (min-width: 1600px) {
+  body:not(:has(.auth-experience)) main > .container-premium,
+  body:not(:has(.auth-experience)) main section.container-premium {
+    max-width: 1600px;
+  }
+}
+
+/* Motion remains subtle, purposeful and accessible. */
+@media (prefers-reduced-motion: no-preference) {
+  body:not(:has(.auth-experience)) :is(nav[aria-label="Navigation client"], nav[aria-label="Navigation vendeur"]) {
+    animation: sf-nav-enter 420ms cubic-bezier(.2,.8,.2,1) both;
+  }
+  @keyframes sf-nav-enter {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
