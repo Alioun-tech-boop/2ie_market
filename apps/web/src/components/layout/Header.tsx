@@ -43,7 +43,7 @@ export function Header() {
     try {
       await logout()
     } finally {
-      await navigate({ to: '/connexion' })
+      await navigate({ to: '/auth' })
     }
   }
 
@@ -246,7 +246,7 @@ export function Header() {
               <Button variant="ghost" className="hidden sm:inline-flex" onClick={() => void navigate({ to: '/connexion' })}>
                 Connexion
               </Button>
-              <Link to="/inscription" className={buttonStyles({ variant: 'primary', size: 'md' })}>
+              <Link to="/auth" className={buttonStyles({ variant: 'primary', size: 'md' })}>
                 S'inscrire
               </Link>
             </>
