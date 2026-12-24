@@ -59,7 +59,7 @@ export default function LoginPage() {
       footer={
         <p className="text-center text-ink-muted">
           Pas encore de compte ?{' '}
-          <Link to="/inscription" className="font-bold text-brand-700 hover:text-brand-900">
+          <Link to="/auth" className="font-bold text-brand-700 hover:text-brand-900">
             Créer un compte
           </Link>
         </p>
