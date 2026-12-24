@@ -1,0 +1,352 @@
+/* Studify premium palette — loaded after index.css.
+   Keep the authentication experience unchanged. */
+:root {
+  --sf-blue-950: #071d42;
+  --sf-blue-900: #092b62;
+  --sf-blue-800: #10418f;
+  --sf-blue-700: #1456d9;
+  --sf-blue-600: #2563eb;
+  --sf-blue-100: #dbeafe;
+  --sf-blue-050: #eff6ff;
+  --sf-ink: #172033;
+  --sf-muted: #64748b;
+  --sf-line: #e4eaf2;
+  --sf-page: #f6f8fc;
+  --sf-white: #ffffff;
+  --sf-red: #df3434;
+}
+
+body:not(:has(.auth-experience)),
+body:not(:has(.auth-experience)) #root {
+  background: var(--sf-page) !important;
+  color: var(--sf-ink) !important;
+}
+
+/* Main navigation */
+body:not(:has(.auth-experience)) header,
+body:not(:has(.auth-experience)) header.bg-black,
+body:not(:has(.auth-experience)) header [role="banner"] {
+  color: var(--sf-ink) !important;
+  background: #fff !important;
+  border-color: var(--sf-line) !important;
+  box-shadow: 0 2px 14px rgba(15,35,70,.06) !important;
+}
+body:not(:has(.auth-experience)) header a,
+body:not(:has(.auth-experience)) header button {
+  color: var(--sf-ink) !important;
+}
+body:not(:has(.auth-experience)) header a[aria-label="Studify — accueil"],
+body:not(:has(.auth-experience)) header a[aria-label="Studify — accueil"] span {
+  color: var(--sf-blue-800) !important;
+}
+body:not(:has(.auth-experience)) header nav a[aria-current="page"],
+body:not(:has(.auth-experience)) header nav button[aria-current="page"] {
+  color: var(--sf-blue-800) !important;
+  background: var(--sf-blue-050) !important;
+}
+
+/* Replace the old pure-black identity with the blue/white/soft-ink system. */
+body:not(:has(.auth-experience)) .bg-black,
+body:not(:has(.auth-experience)) .bg-neutral-950,
+body:not(:has(.auth-experience)) .bg-zinc-950,
+body:not(:has(.auth-experience)) .bg-gray-950 {
+  background-color: var(--sf-blue-900) !important;
+}
+body:not(:has(.auth-experience)) .text-black,
+body:not(:has(.auth-experience)) .text-neutral-950,
+body:not(:has(.auth-experience)) .text-zinc-950 {
+  color: var(--sf-ink) !important;
+}
+body:not(:has(.auth-experience)) .border-black,
+body:not(:has(.auth-experience)) .border-neutral-950,
+body:not(:has(.auth-experience)) .border-zinc-950 {
+  border-color: var(--sf-line) !important;
+}
+body:not(:has(.auth-experience)) .bg-white,
+body:not(:has(.auth-experience)) .bg-background,
+body:not(:has(.auth-experience)) .bg-surface {
+  background-color: #fff !important;
+}
+body:not(:has(.auth-experience)) .text-ink,
+body:not(:has(.auth-experience)) .text-ink-muted {
+  color: var(--sf-ink) !important;
+}
+body:not(:has(.auth-experience)) .text-gray-500,
+body:not(:has(.auth-experience)) .text-gray-600,
+body:not(:has(.auth-experience)) .text-slate-500,
+body:not(:has(.auth-experience)) .text-slate-600 {
+  color: var(--sf-muted) !important;
+}
+
+/* Primary actions: blue instead of black; secondary surfaces remain white. */
+body:not(:has(.auth-experience)) button.bg-black,
+body:not(:has(.auth-experience)) a.bg-black,
+body:not(:has(.auth-experience)) [role="button"].bg-black,
+body:not(:has(.auth-experience)) button[class*="bg-neutral-950"],
+body:not(:has(.auth-experience)) a[class*="bg-neutral-950"] {
+  color: #fff !important;
+  background: var(--sf-blue-700) !important;
+  border-color: var(--sf-blue-700) !important;
+}
+body:not(:has(.auth-experience)) button[class*="bg-brand"],
+body:not(:has(.auth-experience)) a[class*="bg-brand"] {
+  background-color: var(--sf-blue-700) !important;
+}
+body:not(:has(.auth-experience)) button:hover,
+body:not(:has(.auth-experience)) [role="button"]:hover {
+  border-color: var(--sf-blue-600);
+}
+body:not(:has(.auth-experience)) input,
+body:not(:has(.auth-experience)) textarea,
+body:not(:has(.auth-experience)) select {
+  color: var(--sf-ink);
+  border-color: var(--sf-line);
+}
+body:not(:has(.auth-experience)) input:focus,
+body:not(:has(.auth-experience)) textarea:focus,
+body:not(:has(.auth-experience)) select:focus {
+  border-color: var(--sf-blue-600) !important;
+  box-shadow: 0 0 0 4px rgba(37,99,235,.12) !important;
+}
+body:not(:has(.auth-experience)) article,
+body:not(:has(.auth-experience)) [class*="card"] {
+  border-color: var(--sf-line);
+}
+body:not(:has(.auth-experience)) .listing-gallery {
+  background: var(--sf-blue-900) !important;
+}
+body:not(:has(.auth-experience)) .listing-desktop-action button,
+body:not(:has(.auth-experience)) .listing-mobile-buybar button {
+  color: #fff !important;
+  background: var(--sf-blue-700) !important;
+}
+body:not(:has(.auth-experience)) .store-hero-fallback {
+  background: var(--sf-blue-900) !important;
+}
+
+/* Smooth, restrained interactions */
+body:not(:has(.auth-experience)) button,
+body:not(:has(.auth-experience)) [role="button"],
+body:not(:has(.auth-experience)) a[class*="rounded"] {
+  -webkit-tap-highlight-color: transparent;
+  transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease,
+    box-shadow 220ms ease, transform 180ms cubic-bezier(.2,.8,.2,1), opacity 180ms ease;
+}
+body:not(:has(.auth-experience)) button:not(:disabled):hover,
+body:not(:has(.auth-experience)) [role="button"]:not([aria-disabled="true"]):hover,
+body:not(:has(.auth-experience)) a[class*="rounded"]:hover {
+  transform: translateY(-2px);
+}
+body:not(:has(.auth-experience)) button:not(:disabled):active,
+body:not(:has(.auth-experience)) [role="button"]:not([aria-disabled="true"]):active {
+  transform: translateY(0) scale(.97);
+  transition-duration: 80ms;
+}
+body:not(:has(.auth-experience)) button:focus-visible,
+body:not(:has(.auth-experience)) a:focus-visible {
+  outline: 3px solid rgba(37,99,235,.28);
+  outline-offset: 3px;
+}
+@media (hover: hover) and (pointer: fine) {
+  body:not(:has(.auth-experience)) article:hover,
+  body:not(:has(.auth-experience)) [class*="card"]:hover {
+    box-shadow: 0 12px 28px rgba(15,35,70,.09);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body:not(:has(.auth-experience)) *,
+  body:not(:has(.auth-experience)) *::before,
+  body:not(:has(.auth-experience)) *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+
+/* Final consistency layer: neutralize legacy global styles without touching auth. */
+body:not(:has(.auth-experience)) h1,
+body:not(:has(.auth-experience)) h2,
+body:not(:has(.auth-experience)) h3,
+body:not(:has(.auth-experience)) h4,
+body:not(:has(.auth-experience)) h5,
+body:not(:has(.auth-experience)) h6 {
+  color: var(--sf-ink) !important;
+}
+body:not(:has(.auth-experience)) .text-ink { color: var(--sf-ink) !important; }
+body:not(:has(.auth-experience)) .text-ink-muted { color: var(--sf-muted) !important; }
+body:not(:has(.auth-experience)) input,
+body:not(:has(.auth-experience)) textarea,
+body:not(:has(.auth-experience)) select {
+  color: var(--sf-ink) !important;
+  background-color: #fff !important;
+  border-color: var(--sf-line) !important;
+}
+body:not(:has(.auth-experience)) input::placeholder,
+body:not(:has(.auth-experience)) textarea::placeholder {
+  color: #8793a5 !important;
+}
+body:not(:has(.auth-experience)) [class*="bg-[#000000]"],
+body:not(:has(.auth-experience)) [class*="bg-[#08080a]"] {
+  background-color: var(--sf-blue-900) !important;
+}
+body:not(:has(.auth-experience)) .text-neutral-400,
+body:not(:has(.auth-experience)) .text-neutral-500,
+body:not(:has(.auth-experience)) .text-neutral-600,
+body:not(:has(.auth-experience)) .text-zinc-400,
+body:not(:has(.auth-experience)) .text-zinc-500,
+body:not(:has(.auth-experience)) .text-zinc-600 {
+  color: var(--sf-muted) !important;
+}
+body:not(:has(.auth-experience)) .border-neutral-100,
+body:not(:has(.auth-experience)) .border-neutral-200,
+body:not(:has(.auth-experience)) .border-neutral-300 {
+  border-color: var(--sf-line) !important;
+}
+body:not(:has(.auth-experience)) :is(button, a, [role="button"]):focus-visible {
+  outline: 3px solid rgba(37,99,235,.35) !important;
+  outline-offset: 3px;
+}
+@media (max-width: 640px) {
+  body:not(:has(.auth-experience)) :is(button, a[role="button"]) {
+    touch-action: manipulation;
+  }
+}
+
+
+/* Product-grade refinement: consistent rhythm, surfaces and responsive polish. */
+body:not(:has(.auth-experience)) {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "kern";
+}
+body:not(:has(.auth-experience)) #root {
+  min-height: 100dvh;
+}
+body:not(:has(.auth-experience)) main {
+  min-width: 0;
+}
+body:not(:has(.auth-experience)) :is(h1, h2, h3) {
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+body:not(:has(.auth-experience)) :is(p, label, small) {
+  text-wrap: pretty;
+}
+
+/* Consistent card language without changing the authentication screens. */
+body:not(:has(.auth-experience)) :is(article, [class~="card"], [class*="rounded-2xl"][class*="border"]) {
+  border-color: var(--sf-line);
+}
+@media (hover: hover) and (pointer: fine) {
+  body:not(:has(.auth-experience)) :is(article, [class~="card"]) {
+    transition: border-color 180ms ease, box-shadow 220ms ease, transform 220ms cubic-bezier(.2,.8,.2,1);
+  }
+  body:not(:has(.auth-experience)) :is(article, [class~="card"]):hover {
+    border-color: #cbd9ef;
+    box-shadow: 0 14px 34px rgba(9,43,98,.09);
+  }
+}
+
+/* Image surfaces: keep media crisp and avoid layout jumps. */
+body:not(:has(.auth-experience)) img {
+  max-width: 100%;
+}
+body:not(:has(.auth-experience)) :is(article, [class*="card"]) img {
+  backface-visibility: hidden;
+}
+@media (hover: hover) and (pointer: fine) {
+  body:not(:has(.auth-experience)) :is(article, [class*="card"]) img {
+    transition: transform 320ms cubic-bezier(.2,.8,.2,1);
+  }
+  body:not(:has(.auth-experience)) :is(article, [class*="card"]):hover img {
+    transform: scale(1.025);
+  }
+}
+
+/* Inputs and controls use one accessible focus language. */
+body:not(:has(.auth-experience)) :is(input, textarea, select) {
+  border-radius: 12px;
+  min-width: 0;
+}
+body:not(:has(.auth-experience)) :is(button, [role="button"]) {
+  font-weight: 650;
+}
+body:not(:has(.auth-experience)) :is(button, a, input, textarea, select):focus-visible {
+  outline: 3px solid rgba(37,99,235,.32);
+  outline-offset: 3px;
+}
+body:not(:has(.auth-experience)) button:disabled,
+body:not(:has(.auth-experience)) [aria-disabled="true"] {
+  cursor: not-allowed;
+  transform: none !important;
+  opacity: .58;
+}
+
+/* Horizontal rails remain touch-friendly on narrow screens. */
+body:not(:has(.auth-experience)) :is(nav, [role="tablist"], .scrollbar-none) {
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+body:not(:has(.auth-experience)) :is(nav, [role="tablist"], .scrollbar-none)::-webkit-scrollbar {
+  display: none;
+}
+@media (max-width: 640px) {
+  body:not(:has(.auth-experience)) :is(article, [class~="card"]) {
+    min-width: 0;
+  }
+  body:not(:has(.auth-experience)) :is(input, textarea, select) {
+    font-size: 16px;
+  }
+  body:not(:has(.auth-experience)) :is(button, a[role="button"]) {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* Respect reduced-motion preferences while keeping motion purposeful. */
+@media (prefers-reduced-motion: reduce) {
+  body:not(:has(.auth-experience)) :is(article, [class~="card"]) img {
+    transition: none !important;
+  }
+}
+
+
+/* Keep the Studify wordmark readable on the deep-blue marketplace bar. */
+body:not(:has(.auth-experience)) .studify-brand,
+body:not(:has(.auth-experience)) h1.studify-brand {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .16);
+}
+
+
+/* Studify typography system: crisp product UI + distinctive tech wordmark. */
+body:not(:has(.auth-experience)) {
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-optical-sizing: auto;
+  font-kerning: normal;
+  font-synthesis: none;
+}
+body:not(:has(.auth-experience)) :is(h1, h2, h3, h4, h5, h6) {
+  font-family: "Space Grotesk", "Inter", sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.045em;
+}
+body:not(:has(.auth-experience)) .studify-brand,
+body:not(:has(.auth-experience)) h1.studify-brand {
+  font-family: "Space Grotesk", "Inter", sans-serif !important;
+  font-size: clamp(1.25rem, 2vw, 1.55rem);
+  font-weight: 700 !important;
+  letter-spacing: -0.055em;
+  line-height: 1;
+}
+body:not(:has(.auth-experience)) :is(button, input, textarea, select, label) {
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+body:not(:has(.auth-experience)) :is(.price, [data-price]) {
+  font-variant-numeric: tabular-nums lining-nums;
+}

@@ -43,15 +43,15 @@ export function Header() {
     try {
       await logout()
     } finally {
-      await navigate({ to: '/connexion' })
+      await navigate({ to: '/auth' })
     }
   }
 
   return (
-    <header className="relative z-50 bg-transparent">
+    <header className="relative z-50 border-b border-slate-200 bg-white text-slate-900 shadow-sm">
       <div className="container-premium flex h-14 min-w-0 items-center justify-between gap-2 sm:gap-3 lg:h-16">
         <Link to="/" aria-label="Studify — accueil" className="shrink-0">
-          <Logo />
+          <Logo className="text-blue-800" />
         </Link>
 
 
@@ -246,7 +246,7 @@ export function Header() {
               <Button variant="ghost" className="hidden sm:inline-flex" onClick={() => void navigate({ to: '/connexion' })}>
                 Connexion
               </Button>
-              <Link to="/inscription" className={buttonStyles({ variant: 'primary', size: 'md' })}>
+              <Link to="/auth" className={buttonStyles({ variant: 'primary', size: 'md' })}>
                 S'inscrire
               </Link>
             </>

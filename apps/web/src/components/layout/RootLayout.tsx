@@ -3,7 +3,7 @@ import { usePlatform } from '../../context/PlatformContext'
 import { MobileBottomNav } from './MobileBottomNav'
 import { Header } from './Header'
 
-const AUTH_PATHS = ['/connexion', '/inscription', '/mot-de-passe-oublie', '/verification-email']
+const AUTH_PATHS = ['/auth', '/connexion', '/inscription', '/mot-de-passe-oublie', '/verification-email']
 
 export function RootLayout() {
   const { platform } = usePlatform()

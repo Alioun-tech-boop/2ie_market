@@ -121,18 +121,15 @@ export default function DashboardPage() {
 
   const load = useCallback(async () => {
     try {
-      const [dashboard, analytics] = await Promise.all([
-        marketApi.dashboard(statusFilter || undefined),
-        marketApi.dashboard(),
-      ])
+      const dashboard = await marketApi.dashboard()
       setData(dashboard)
-      setAnalyticsOrders(analytics.orders)
+      setAnalyticsOrders(dashboard.orders)
     } catch {
       showToast({ tone: 'info', title: 'Chargement impossible', description: 'Réessayez dans un instant.' })
     } finally {
       setLoading(false)
     }
-  }, [showToast, statusFilter])
+  }, [showToast])
 
   useEffect(() => {
     void load()
@@ -346,6 +343,7 @@ export default function DashboardPage() {
     const key = date.toLocaleDateString('fr-CA')
     return { label: date.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' }), value: analyticsOrders.filter((order) => new Date(order.createdAt).toLocaleDateString('fr-CA') === key).length }
   })
+  const visibleOrders = statusFilter ? (data?.orders ?? []).filter((order) => order.status === statusFilter) : (data?.orders ?? [])
   const dailyOrderValues = analyticsOrders.length === 0 ? [] : recentDays.map((date) => {
     const key = date.toLocaleDateString('fr-CA')
     const total = analyticsOrders.filter((order) => new Date(order.createdAt).toLocaleDateString('fr-CA') === key).reduce((sum, order) => sum + order.totalCents, 0)
@@ -635,12 +633,12 @@ export default function DashboardPage() {
             })}
           </div>
 
-          {data.orders.length === 0 ? (
+          {visibleOrders.length === 0 ? (
             <EmptyState icon={ShoppingBag} title="Aucune commande pour ce statut" description="Les commandes apparaîtront ici dès qu’un client en enregistrera une." />
           ) : (
             <>
               <div className="grid gap-4 lg:grid-cols-2">
-                {data.orders.map((order) => (
+                {visibleOrders.map((order) => (
                   <article id={`merchant-order-${order.id}`} key={order.id} className={cn('rounded-2xl border bg-white p-5 shadow-soft transition-all duration-300 sm:p-6', highlightedOrderId === order.id ? 'border-brand-500 ring-4 ring-brand-200 shadow-lift' : 'border-line')}>
                     <div className="flex items-start justify-between gap-3">
                       <div>

@@ -112,3 +112,15 @@
 @media (prefers-reduced-motion: reduce) {
   .auth-experience { scroll-behavior: auto; }
 }
+
+.auth-start { min-height: 100svh; padding: max(18px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom)); }
+.auth-start-content { position: relative; z-index: 2; display: grid; min-height: calc(100svh - 36px); width: 100%; place-items: center; }
+.auth-next-button { display: inline-flex; min-width: 190px; min-height: 58px; align-items: center; justify-content: center; gap: 16px; border: 1px solid rgba(255,255,255,.7); border-radius: 16px; padding: 0 28px; color: #101827; background: #fff; font-size: 15px; font-weight: 850; box-shadow: 0 18px 55px rgba(0,0,0,.28); transition: transform .2s ease, box-shadow .2s ease; }
+.auth-next-button:hover { transform: translateY(-2px); box-shadow: 0 22px 65px rgba(0,0,0,.36); }
+.auth-choice-panel { position: relative; display: grid; width: min(100%, 390px); gap: 12px; padding: 34px 22px 22px; border: 1px solid rgba(255,255,255,.25); border-radius: 24px; background: rgba(8,10,16,.42); box-shadow: 0 28px 90px rgba(0,0,0,.45); backdrop-filter: blur(24px); }
+.auth-choice-back { position: absolute; top: 10px; left: 12px; display: grid; width: 34px; height: 34px; place-items: center; border-radius: 50%; color: white; background: rgba(255,255,255,.12); }
+.auth-choice-button { display: flex; min-height: 54px; align-items: center; justify-content: space-between; border: 1px solid white; border-radius: 14px; padding: 0 18px; color: #101827; background: white; font-size: 14px; font-weight: 850; }
+.auth-choice-secondary { color: white; border-color: rgba(255,255,255,.35); background: rgba(255,255,255,.08); }
+.auth-wizard .auth-panel, .auth-wizard { color: white; }
+.auth-wizard input:not([type=checkbox]), .auth-wizard textarea, .auth-wizard select { color: white !important; background: rgba(255,255,255,.1) !important; }
+.auth-wizard input::placeholder, .auth-wizard textarea::placeholder { color: rgba(255,255,255,.5) !important; }

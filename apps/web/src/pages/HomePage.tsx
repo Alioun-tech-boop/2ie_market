@@ -36,8 +36,8 @@ export default function HomePage() {
   const [expandedEventId, setExpandedEventId] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [activeHomeSection, setActiveHomeSection] = useState('pour-vous')
-  const touchStartX = useRef<number | null>(null)
-  const homeSectionIds = ['pour-vous', 'a-la-une', 'boutiques', 'services', 'evenements', 'nouveautes', 'promos']
+  const touchStart = useRef<{ x: number; y: number } | null>(null)
+  const homeSectionIds = ['pour-vous', 'a-la-une', 'boutiques', 'services', 'evenements', 'promos']
 
   function changeHomeSectionBySwipe(direction: 'next' | 'previous') {
     const currentIndex = homeSectionIds.indexOf(activeHomeSection)
@@ -174,12 +174,23 @@ export default function HomePage() {
   return (
     <main
       className="min-w-0"
-      onTouchStart={(event) => { touchStartX.current = event.touches[0]?.clientX ?? null }}
+      onTouchStart={(event) => {
+        const target = event.target
+        if (target instanceof Element && target.closest('button, a, input, textarea, select, [role="button"], [data-no-home-swipe], .overflow-x-auto')) {
+          touchStart.current = null
+          return
+        }
+        const touch = event.touches[0]
+        touchStart.current = touch ? { x: touch.clientX, y: touch.clientY } : null
+      }}
       onTouchEnd={(event) => {
-        if (touchStartX.current === null) return
-        const deltaX = (event.changedTouches[0]?.clientX ?? touchStartX.current) - touchStartX.current
-        touchStartX.current = null
-        if (Math.abs(deltaX) < 55) return
+        const start = touchStart.current
+        if (!start) return
+        const touch = event.changedTouches[0]
+        const deltaX = (touch?.clientX ?? start.x) - start.x
+        const deltaY = (touch?.clientY ?? start.y) - start.y
+        touchStart.current = null
+        if (Math.abs(deltaX) < 65 || Math.abs(deltaX) < Math.abs(deltaY) * 1.25) return
         changeHomeSectionBySwipe(deltaX < 0 ? 'next' : 'previous')
       }}
     >
