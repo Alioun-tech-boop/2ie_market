@@ -22,3 +22,86 @@ body:not(:has(.auth-experience)) header nav a[aria-current="page"] {
   color: var(--sf-blue-800) !important;
   background-color: var(--sf-blue-050) !important;
 }
+
+
+/* Studify interaction polish: responsive feedback without heavy animation. */
+body:not(:has(.auth-experience)) button,
+body:not(:has(.auth-experience)) [role="button"],
+body:not(:has(.auth-experience)) a[class*="rounded"] {
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    color 180ms ease,
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 220ms ease,
+    transform 180ms cubic-bezier(.2,.8,.2,1),
+    opacity 180ms ease;
+}
+
+body:not(:has(.auth-experience)) button:not(:disabled):hover,
+body:not(:has(.auth-experience)) [role="button"]:not([aria-disabled="true"]):hover,
+body:not(:has(.auth-experience)) a[class*="rounded"]:hover {
+  transform: translateY(-2px);
+}
+
+body:not(:has(.auth-experience)) button:not(:disabled):active,
+body:not(:has(.auth-experience)) [role="button"]:not([aria-disabled="true"]):active,
+body:not(:has(.auth-experience)) a[class*="rounded"]:active {
+  transform: translateY(0) scale(.97);
+  transition-duration: 80ms;
+}
+
+body:not(:has(.auth-experience)) button:focus-visible,
+body:not(:has(.auth-experience)) [role="button"]:focus-visible,
+body:not(:has(.auth-experience)) a:focus-visible {
+  outline: 3px solid rgba(29,100,232,.28);
+  outline-offset: 3px;
+}
+
+body:not(:has(.auth-experience)) input,
+body:not(:has(.auth-experience)) textarea,
+body:not(:has(.auth-experience)) select {
+  transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+}
+
+body:not(:has(.auth-experience)) input:focus,
+body:not(:has(.auth-experience)) textarea:focus,
+body:not(:has(.auth-experience)) select:focus {
+  border-color: var(--sf-blue-600);
+  box-shadow: 0 0 0 4px rgba(29,100,232,.12);
+}
+
+body:not(:has(.auth-experience)) article,
+body:not(:has(.auth-experience)) [class*="card"] {
+  transition: transform 220ms cubic-bezier(.2,.8,.2,1), box-shadow 220ms ease, border-color 180ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  body:not(:has(.auth-experience)) article:hover,
+  body:not(:has(.auth-experience)) [class*="card"]:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 28px rgba(15,35,70,.09);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body:not(:has(.auth-experience)) main {
+    animation: studify-content-enter 260ms ease-out both;
+  }
+
+  @keyframes studify-content-enter {
+    from { opacity: .72; transform: translateY(7px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body:not(:has(.auth-experience)) *,
+  body:not(:has(.auth-experience)) *::before,
+  body:not(:has(.auth-experience)) *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
