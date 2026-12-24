@@ -7,7 +7,7 @@ import { EmptyState } from '../components/ui/EmptyState'
 import { Skeleton } from '../components/ui/Skeleton'
 import { useAuth } from '../context/AuthContext'
 import { assetUrl } from '../lib/auth'
-import { AVAILABILITY_FILTERS, SEARCH_SORT_FILTERS, SEARCH_TYPE_FILTERS, SITE_FILTERS, defaultSearchState, marketApi, type Establishment, type Listing, type PublicCategory, type SearchState, type StoreDirectoryItem } from '../lib/market'
+import { AVAILABILITY_FILTERS, SEARCH_SORT_FILTERS, SEARCH_TYPE_FILTERS, SITE_FILTERS, defaultSearchState, marketApi, type Establishment, type Listing, type PublicCategory, type SearchResponse, type SearchState, type StoreDirectoryItem } from '../lib/market'
 import { eventsApi, type StudifyEvent } from '../lib/events'
 
 type SearchTab = 'ALL' | 'LISTINGS' | 'STORES' | 'EVENTS'
@@ -26,6 +26,7 @@ export default function GlobalSearchPage() {
   const [queryInput, setQueryInput] = useState(search.q ?? '')
   const [activeTab, setActiveTab] = useState<SearchTab>('ALL')
   const [listings, setListings] = useState<Listing[]>([])
+  const [pagination, setPagination] = useState<SearchResponse['pagination'] | null>(null)
   const [categories, setCategories] = useState<PublicCategory[]>([])
   const [establishments, setEstablishments] = useState<Establishment[]>([])
   const [minPriceInput, setMinPriceInput] = useState(search.minPriceCents === undefined ? '' : String(search.minPriceCents / 100))
@@ -86,8 +87,8 @@ export default function GlobalSearchPage() {
       eventsApi.list(),
     ]).then(([listingResult, storeResult, eventResult]) => {
       if (!active) return
-      if (listingResult.status === 'fulfilled') setListings(listingResult.value.listings)
-      else setListings([])
+      if (listingResult.status === 'fulfilled') { setListings(listingResult.value.listings); setPagination(listingResult.value.pagination) }
+      else { setListings([]); setPagination(null) }
       if (storeResult.status === 'fulfilled') setStores(storeResult.value.stores)
       else setStores([])
       if (eventResult.status === 'fulfilled') setEvents(eventResult.value.events)
@@ -122,8 +123,8 @@ export default function GlobalSearchPage() {
 
   const visibleTabs = category ? tabs.filter((tab) => tab.id === 'LISTINGS') : tabs
   const counts: Record<SearchTab, number> = {
-    ALL: category ? listings.length : listings.length + matchingStores.length + matchingEvents.length,
-    LISTINGS: listings.length,
+    ALL: category ? (pagination?.total ?? listings.length) : (pagination?.total ?? listings.length) + matchingStores.length + matchingEvents.length,
+    LISTINGS: pagination?.total ?? listings.length,
     STORES: matchingStores.length,
     EVENTS: matchingEvents.length,
   }
@@ -212,6 +213,14 @@ export default function GlobalSearchPage() {
           {matchingEvents.length ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">{matchingEvents.map((event) => <article key={event.id} className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm"><div className="aspect-[16/9] bg-neutral-100">{event.coverUrl && <img src={event.coverUrl} alt={'Affiche de ' + event.title} loading="lazy" className="h-full w-full object-cover" />}</div><div className="space-y-2 p-4"><p className="text-[11px] font-bold text-brand-700">{event.establishment?.acronym ?? event.establishment?.name ?? 'Événement public'}</p><h3 className="line-clamp-2 font-black text-ink">{event.title}</h3><p className="line-clamp-2 text-xs text-ink-muted">{event.description}</p><p className="flex items-center gap-1.5 text-xs text-ink-muted"><MapPin className="h-3.5 w-3.5" />{event.location}</p><p className="flex items-center gap-1.5 text-xs text-ink-muted"><CalendarDays className="h-3.5 w-3.5" />{new Date(event.startsAt).toLocaleDateString('fr-FR', { dateStyle: 'long' })}</p><button type="button" onClick={() => void navigate({ to: '/evenements/$id', params: { id: event.id } })} className="mt-2 w-full rounded-xl bg-black px-4 py-3 text-sm font-black text-white hover:bg-neutral-800">Voir l’événement</button></div></article>)}</div> : <p className="rounded-2xl bg-white p-5 text-sm text-neutral-500">Aucun événement correspondant.</p>}
         </section>}
       </div>}
+
+      {pagination && pagination.pages > 1 && (
+        <nav aria-label="Pagination des annonces" className="mt-8 flex items-center justify-center gap-3">
+          <button type="button" disabled={pagination.page <= 1} onClick={() => updateSearch({ page: Math.max(1, pagination.page - 1) })} className="min-h-10 rounded-xl border border-line bg-white px-4 py-2 text-sm font-bold text-ink disabled:cursor-not-allowed disabled:opacity-40">Précédent</button>
+          <span className="text-sm font-semibold text-ink-muted">Page {pagination.page} sur {pagination.pages}</span>
+          <button type="button" disabled={!pagination.hasMore} onClick={() => updateSearch({ page: pagination.page + 1 })} className="min-h-10 rounded-xl border border-line bg-white px-4 py-2 text-sm font-bold text-ink disabled:cursor-not-allowed disabled:opacity-40">Suivant</button>
+        </nav>
+      )}
     </div>
   </main>
 }
