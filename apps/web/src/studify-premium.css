@@ -208,10 +208,6 @@ body:not(:has(.auth-experience)) :is(button, a, [role="button"]):focus-visible {
   outline: 3px solid rgba(37,99,235,.35) !important;
   outline-offset: 3px;
 }
-body:not(:has(.auth-experience)) :is(button, input, select, textarea),
-body:not(:has(.auth-experience)) a[role="button"] {
-  min-height: 40px;
-}
 @media (max-width: 640px) {
   body:not(:has(.auth-experience)) :is(button, a[role="button"]) {
     touch-action: manipulation;
