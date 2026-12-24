@@ -1,13 +1,13 @@
 /* Studify premium palette — loaded after index.css.
    Keep the authentication experience unchanged. */
 :root {
-  --sf-blue-950: #071d42;
-  --sf-blue-900: #092b62;
-  --sf-blue-800: #10418f;
-  --sf-blue-700: #1456d9;
-  --sf-blue-600: #2563eb;
-  --sf-blue-100: #dbeafe;
-  --sf-blue-050: #eff6ff;
+  --sf-blue-950: #450a0a;
+  --sf-blue-900: #7f1d1d;
+  --sf-blue-800: #991b1b;
+  --sf-blue-700: #b91c1c;
+  --sf-blue-600: #dc2626;
+  --sf-blue-100: #fee2e2;
+  --sf-blue-050: #fef2f2;
   --sf-ink: #172033;
   --sf-muted: #64748b;
   --sf-line: #e4eaf2;
@@ -29,7 +29,7 @@ body:not(:has(.auth-experience)) header [role="banner"] {
   color: var(--sf-ink) !important;
   background: #fff !important;
   border-color: var(--sf-line) !important;
-  box-shadow: 0 2px 14px rgba(15,35,70,.06) !important;
+  box-shadow: 0 2px 14px rgba(69,10,10,.06) !important;
 }
 body:not(:has(.auth-experience)) header a,
 body:not(:has(.auth-experience)) header button {
@@ -45,7 +45,7 @@ body:not(:has(.auth-experience)) header nav button[aria-current="page"] {
   background: var(--sf-blue-050) !important;
 }
 
-/* Replace the old pure-black identity with the blue/white/soft-ink system. */
+/* Replace the old pure-black identity with the red/white/soft-ink system. */
 body:not(:has(.auth-experience)) .bg-black,
 body:not(:has(.auth-experience)) .bg-neutral-950,
 body:not(:has(.auth-experience)) .bg-zinc-950,
@@ -78,7 +78,7 @@ body:not(:has(.auth-experience)) .text-slate-600 {
   color: var(--sf-muted) !important;
 }
 
-/* Primary actions: blue instead of black; secondary surfaces remain white. */
+/* Primary actions: red instead of black; secondary surfaces remain white. */
 body:not(:has(.auth-experience)) button.bg-black,
 body:not(:has(.auth-experience)) a.bg-black,
 body:not(:has(.auth-experience)) [role="button"].bg-black,
@@ -106,7 +106,7 @@ body:not(:has(.auth-experience)) input:focus,
 body:not(:has(.auth-experience)) textarea:focus,
 body:not(:has(.auth-experience)) select:focus {
   border-color: var(--sf-blue-600) !important;
-  box-shadow: 0 0 0 4px rgba(37,99,235,.12) !important;
+  box-shadow: 0 0 0 4px rgba(185,28,28,.12) !important;
 }
 body:not(:has(.auth-experience)) article,
 body:not(:has(.auth-experience)) [class*="card"] {
@@ -144,13 +144,13 @@ body:not(:has(.auth-experience)) [role="button"]:not([aria-disabled="true"]):act
 }
 body:not(:has(.auth-experience)) button:focus-visible,
 body:not(:has(.auth-experience)) a:focus-visible {
-  outline: 3px solid rgba(37,99,235,.28);
+  outline: 3px solid rgba(185,28,28,.28);
   outline-offset: 3px;
 }
 @media (hover: hover) and (pointer: fine) {
   body:not(:has(.auth-experience)) article:hover,
   body:not(:has(.auth-experience)) [class*="card"]:hover {
-    box-shadow: 0 12px 28px rgba(15,35,70,.09);
+    box-shadow: 0 12px 28px rgba(69,10,10,.09);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -205,7 +205,7 @@ body:not(:has(.auth-experience)) .border-neutral-300 {
   border-color: var(--sf-line) !important;
 }
 body:not(:has(.auth-experience)) :is(button, a, [role="button"]):focus-visible {
-  outline: 3px solid rgba(37,99,235,.35) !important;
+  outline: 3px solid rgba(185,28,28,.35) !important;
   outline-offset: 3px;
 }
 @media (max-width: 640px) {
@@ -245,8 +245,8 @@ body:not(:has(.auth-experience)) :is(article, [class~="card"], [class*="rounded-
     transition: border-color 180ms ease, box-shadow 220ms ease, transform 220ms cubic-bezier(.2,.8,.2,1);
   }
   body:not(:has(.auth-experience)) :is(article, [class~="card"]):hover {
-    border-color: #cbd9ef;
-    box-shadow: 0 14px 34px rgba(9,43,98,.09);
+    border-color: #fecaca;
+    box-shadow: 0 14px 34px rgba(127,29,29,.09);
   }
 }
 
@@ -275,7 +275,7 @@ body:not(:has(.auth-experience)) :is(button, [role="button"]) {
   font-weight: 650;
 }
 body:not(:has(.auth-experience)) :is(button, a, input, textarea, select):focus-visible {
-  outline: 3px solid rgba(37,99,235,.32);
+  outline: 3px solid rgba(185,28,28,.32);
   outline-offset: 3px;
 }
 body:not(:has(.auth-experience)) button:disabled,
@@ -313,7 +313,7 @@ body:not(:has(.auth-experience)) :is(nav, [role="tablist"], .scrollbar-none)::-w
 }
 
 
-/* Keep the Studify wordmark readable on the deep-blue marketplace bar. */
+/* Keep the Studify wordmark readable on the deep-red marketplace bar. */
 body:not(:has(.auth-experience)) .studify-brand,
 body:not(:has(.auth-experience)) h1.studify-brand {
   color: #ffffff !important;
@@ -383,7 +383,7 @@ body:not(:has(.auth-experience)) :is(button, a, [role="button"]) {
   user-select: none;
 }
 body:not(:has(.auth-experience)) :is(input, textarea, select):focus-visible {
-  outline: 3px solid rgba(37,99,235,.28);
+  outline: 3px solid rgba(185,28,28,.28);
   outline-offset: 2px;
 }
 
@@ -398,8 +398,8 @@ body:not(:has(.auth-experience)) :is(input, textarea, select):focus-visible {
     padding: 7px 5px calc(7px + env(safe-area-inset-bottom));
     border: 1px solid rgba(255,255,255,.14);
     border-radius: 20px;
-    background: rgba(7,29,66,.96) !important;
-    box-shadow: 0 10px 34px rgba(7,29,66,.25);
+    background: rgba(69,10,10,.96) !important;
+    box-shadow: 0 10px 34px rgba(69,10,10,.25);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
   }
