@@ -609,3 +609,70 @@ body:not(:has(.auth-experience)) :is(.text-white\/50, .text-white\/60, .text-whi
     border-color: #64748b;
   }
 }
+
+
+/* RED BRAND FINISH — replace remaining legacy blue/black brand surfaces.
+   Keep a restrained blue accent only for secondary informational states. */
+body:not(:has(.auth-experience)) :is(
+  .bg-blue-50,.bg-blue-100,.bg-blue-200,.bg-blue-300,
+  .bg-blue-400,.bg-blue-500,.bg-blue-600,.bg-blue-700,.bg-blue-800,.bg-blue-900,
+  .bg-brand-50,.bg-brand-100,.bg-brand-200,.bg-brand-300,
+  .bg-brand-400,.bg-brand-500,.bg-brand-600,.bg-brand-700,.bg-brand-800,.bg-brand-900
+) {
+  background-color: var(--sf-blue-700) !important;
+}
+body:not(:has(.auth-experience)) :is(.bg-blue-50,.bg-blue-100,.bg-blue-200,.bg-brand-50,.bg-brand-100,.bg-brand-200) {
+  background-color: var(--sf-blue-050) !important;
+}
+body:not(:has(.auth-experience)) :is(
+  .text-blue-400,.text-blue-500,.text-blue-600,.text-blue-700,.text-blue-800,.text-blue-900,
+  .text-brand-400,.text-brand-500,.text-brand-600,.text-brand-700,.text-brand-800,.text-brand-900
+) {
+  color: var(--sf-blue-800) !important;
+}
+body:not(:has(.auth-experience)) :is(
+  .border-blue-100,.border-blue-200,.border-blue-300,.border-blue-400,.border-blue-500,
+  .border-blue-600,.border-blue-700,.border-brand-100,.border-brand-200,.border-brand-300,
+  .border-brand-400,.border-brand-500,.border-brand-600,.border-brand-700
+) {
+  border-color: #fecaca !important;
+}
+body:not(:has(.auth-experience)) :is(.ring-blue-400,.ring-blue-500,.ring-brand-400,.ring-brand-500) {
+  --tw-ring-color: rgba(220,38,38,.28) !important;
+}
+body:not(:has(.auth-experience)) :is(.from-blue-500,.from-blue-600,.from-blue-700,.from-brand-500,.from-brand-600,.from-brand-700) {
+  --tw-gradient-from: #b91c1c var(--tw-gradient-from-position) !important;
+  --tw-gradient-to: rgb(185 28 28 / 0) var(--tw-gradient-to-position) !important;
+}
+body:not(:has(.auth-experience)) :is(.to-blue-500,.to-blue-600,.to-blue-700,.to-brand-500,.to-brand-600,.to-brand-700) {
+  --tw-gradient-to: #dc2626 var(--tw-gradient-to-position) !important;
+}
+body:not(:has(.auth-experience)) :is(.via-blue-500,.via-blue-600,.via-brand-500,.via-brand-600) {
+  --tw-gradient-via: #dc2626 var(--tw-gradient-via-position) !important;
+}
+body:not(:has(.auth-experience)) ::selection {
+  color: #fff !important;
+  background: #b91c1c !important;
+}
+body:not(:has(.auth-experience)) .listing-gallery {
+  background: radial-gradient(ellipse at 50% 42%, #991b1b 0%, #450a0a 58%, #240606 100%) !important;
+}
+body:not(:has(.auth-experience)) .listing-detail-page {
+  background: #fff7f7 !important;
+}
+body:not(:has(.auth-experience)) .listing-desktop-action button,
+body:not(:has(.auth-experience)) .listing-mobile-buybar button {
+  background: linear-gradient(135deg,#991b1b,#dc2626) !important;
+  border-color: #991b1b !important;
+}
+body:not(:has(.auth-experience)) .listing-desktop-action button:hover,
+body:not(:has(.auth-experience)) .listing-mobile-buybar button:hover {
+  background: #7f1d1d !important;
+}
+body:not(:has(.auth-experience)) :is(.bg-slate-900,.bg-slate-950,.bg-gray-900,.bg-neutral-900,.bg-zinc-900) {
+  background-color: #450a0a !important;
+}
+/* A little blue remains for secondary informational accents, never as the main identity. */
+body:not(:has(.auth-experience)) :is(.text-sky-600,.text-sky-700,.text-blue-500) {
+  color: #2563eb !important;
+}
