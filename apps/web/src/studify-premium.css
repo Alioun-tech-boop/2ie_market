@@ -213,3 +213,101 @@ body:not(:has(.auth-experience)) :is(button, a, [role="button"]):focus-visible {
     touch-action: manipulation;
   }
 }
+
+
+/* Product-grade refinement: consistent rhythm, surfaces and responsive polish. */
+body:not(:has(.auth-experience)) {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "kern";
+}
+body:not(:has(.auth-experience)) #root {
+  min-height: 100dvh;
+}
+body:not(:has(.auth-experience)) main {
+  min-width: 0;
+}
+body:not(:has(.auth-experience)) :is(h1, h2, h3) {
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+body:not(:has(.auth-experience)) :is(p, label, small) {
+  text-wrap: pretty;
+}
+
+/* Consistent card language without changing the authentication screens. */
+body:not(:has(.auth-experience)) :is(article, [class~="card"], [class*="rounded-2xl"][class*="border"]) {
+  border-color: var(--sf-line);
+}
+@media (hover: hover) and (pointer: fine) {
+  body:not(:has(.auth-experience)) :is(article, [class~="card"]) {
+    transition: border-color 180ms ease, box-shadow 220ms ease, transform 220ms cubic-bezier(.2,.8,.2,1);
+  }
+  body:not(:has(.auth-experience)) :is(article, [class~="card"]):hover {
+    border-color: #cbd9ef;
+    box-shadow: 0 14px 34px rgba(9,43,98,.09);
+  }
+}
+
+/* Image surfaces: keep media crisp and avoid layout jumps. */
+body:not(:has(.auth-experience)) img {
+  max-width: 100%;
+}
+body:not(:has(.auth-experience)) :is(article, [class*="card"]) img {
+  backface-visibility: hidden;
+}
+@media (hover: hover) and (pointer: fine) {
+  body:not(:has(.auth-experience)) :is(article, [class*="card"]) img {
+    transition: transform 320ms cubic-bezier(.2,.8,.2,1);
+  }
+  body:not(:has(.auth-experience)) :is(article, [class*="card"]):hover img {
+    transform: scale(1.025);
+  }
+}
+
+/* Inputs and controls use one accessible focus language. */
+body:not(:has(.auth-experience)) :is(input, textarea, select) {
+  border-radius: 12px;
+  min-width: 0;
+}
+body:not(:has(.auth-experience)) :is(button, [role="button"]) {
+  font-weight: 650;
+}
+body:not(:has(.auth-experience)) :is(button, a, input, textarea, select):focus-visible {
+  outline: 3px solid rgba(37,99,235,.32);
+  outline-offset: 3px;
+}
+body:not(:has(.auth-experience)) button:disabled,
+body:not(:has(.auth-experience)) [aria-disabled="true"] {
+  cursor: not-allowed;
+  transform: none !important;
+  opacity: .58;
+}
+
+/* Horizontal rails remain touch-friendly on narrow screens. */
+body:not(:has(.auth-experience)) :is(nav, [role="tablist"], .scrollbar-none) {
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+body:not(:has(.auth-experience)) :is(nav, [role="tablist"], .scrollbar-none)::-webkit-scrollbar {
+  display: none;
+}
+@media (max-width: 640px) {
+  body:not(:has(.auth-experience)) :is(article, [class~="card"]) {
+    min-width: 0;
+  }
+  body:not(:has(.auth-experience)) :is(input, textarea, select) {
+    font-size: 16px;
+  }
+  body:not(:has(.auth-experience)) :is(button, a[role="button"]) {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* Respect reduced-motion preferences while keeping motion purposeful. */
+@media (prefers-reduced-motion: reduce) {
+  body:not(:has(.auth-experience)) :is(article, [class~="card"]) img {
+    transition: none !important;
+  }
+}
