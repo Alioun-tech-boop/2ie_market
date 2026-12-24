@@ -129,7 +129,7 @@ export default function DashboardPage() {
     } finally {
       setLoading(false)
     }
-  }, [showToast, statusFilter])
+  }, [showToast])
 
   useEffect(() => {
     void load()
